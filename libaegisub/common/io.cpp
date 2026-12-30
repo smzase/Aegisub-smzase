@@ -12,28 +12,22 @@
 // ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-/// @file io.cpp
-/// @brief Windows IO methods.
-/// @ingroup libaegisub
-
 #include "libaegisub/io.h"
 
 #include <libaegisub/access.h>
 #include "libaegisub/fs.h"
 #include "libaegisub/log.h"
-#include "libaegisub/make_unique.h"
 #include "libaegisub/util.h"
 
-#include <boost/filesystem/fstream.hpp>
-#include <boost/filesystem/operations.hpp>
+#include <fstream>
 
-namespace agi {
-	namespace io {
+namespace agi::io {
+using namespace agi::fs;
 
-std::unique_ptr<std::istream> Open(fs::path const& file, bool binary) {
+std::unique_ptr<std::istream> Open(path const& file, bool binary) {
 	LOG_D("agi/io/open/file") << file;
 
-	auto stream = agi::make_unique<boost::filesystem::ifstream>(file, (binary ? std::ios::binary : std::ios::in));
+	auto stream = std::make_unique<std::ifstream>(file, (binary ? std::ios::binary : std::ios::in));
 	if (stream->fail()) {
 		acs::CheckFileRead(file);
 		throw IOFatal("Unknown fatal error occurred opening " + file.string());
@@ -42,13 +36,16 @@ std::unique_ptr<std::istream> Open(fs::path const& file, bool binary) {
 	return std::unique_ptr<std::istream>(stream.release());
 }
 
-Save::Save(fs::path const& file, bool binary)
+Save::Save(path const& file, bool binary, bool disposable)
 : file_name(file)
-, tmp_name(unique_path(file.parent_path()/(file.stem().string() + "_tmp_%%%%" + file.extension().string())))
+, tmp_name(file.parent_path()/(file.stem().string() + ".tmp." + agi::util::ThreadId() + "." + file.extension().string()))
+, disposable(disposable)
+, uncaught_exceptions(std::uncaught_exceptions())
 {
-	LOG_D("agi/io/save/file") << file;
+	if (!disposable)
+		LOG_D("agi/io/save/file") << file;
 
-	fp = agi::make_unique<boost::filesystem::ofstream>(tmp_name, binary ? std::ios::binary : std::ios::out);
+	fp = std::make_unique<std::ofstream>(tmp_name, binary ? std::ios::binary : std::ios::out);
 	if (!fp->good()) {
 		acs::CheckDirWrite(file.parent_path());
 		acs::CheckFileWrite(file);
@@ -57,6 +54,20 @@ Save::Save(fs::path const& file, bool binary)
 }
 
 Save::~Save() noexcept(false) {
+	if (std::uncaught_exceptions() > uncaught_exceptions) {
+		// If Save's destructor was called as part of an unwind when throwing an exception,
+		// we must make sure to not throw a second exception since that will terminate the program.
+		//
+		// We interpret an exception being thrown as the saving process having failed in some way,
+		// so we do not write the final file in this case. If the caller wants the file to be saved
+		// even in the error case, it can catch the exception on its end.
+		try {
+			fs::Remove(tmp_name);
+		} catch (...) { }
+
+		return;
+	}
+
 	fp.reset(); // Need to close before rename on Windows to unlock the file
 	for (int i = 0; i < 10; ++i) {
 		try {
@@ -64,6 +75,11 @@ Save::~Save() noexcept(false) {
 			return;
 		}
 		catch (agi::fs::FileSystemError const&) {
+			if (disposable) {
+				fs::Remove(tmp_name);
+				throw;
+			}
+
 			// Retry up to ten times in case it's just locked by a poorly-written antivirus scanner
 			if (i == 9)
 				throw;
@@ -72,5 +88,4 @@ Save::~Save() noexcept(false) {
 	}
 }
 
-	} // namespace io
-} // namespace agi
+} // namespace agi::io

@@ -33,9 +33,6 @@
 
 #include "audio_renderer.h"
 
-#include <libaegisub/audio/provider.h>
-#include <libaegisub/make_unique.h>
-
 #include <algorithm>
 #include <wx/dc.h>
 
@@ -57,7 +54,7 @@ AudioRendererBitmapCacheBitmapFactory::AudioRendererBitmapCacheBitmapFactory(Aud
 
 std::unique_ptr<wxBitmap> AudioRendererBitmapCacheBitmapFactory::ProduceBlock(int /* i */)
 {
-	return agi::make_unique<wxBitmap>(renderer->cache_bitmap_width, renderer->pixel_height, 24);
+	return std::make_unique<wxBitmap>(renderer->cache_bitmap_width, renderer->pixel_height, 24);
 }
 
 size_t AudioRendererBitmapCacheBitmapFactory::GetBlockSize() const
@@ -147,7 +144,7 @@ void AudioRenderer::ResetBlockCount()
 {
 	if (provider)
 	{
-		const size_t total_blocks = NumBlocks(provider->GetNumSamples());
+		const size_t total_blocks = NumBlocks(provider->GetNumSampleFrames());
 		for (auto& bmp : bitmaps) bmp.SetBlockCount(total_blocks);
 	}
 }
@@ -192,7 +189,7 @@ void AudioRenderer::Render(wxDC &dc, wxPoint origin, const int start, const int 
 	// And the offset in it to start its use at
 	const int firstbitmapoffset = start % cache_bitmap_width;
 	// The last bitmap required
-	const int lastbitmap = std::min<int>(end / cache_bitmap_width, NumBlocks(provider->GetDecodedSamples()) - 1);
+	const int lastbitmap = std::min<int>(end / cache_bitmap_width, NumBlocks(provider->GetDecodedSampleFrames()) - 1);
 
 	// Set a clipping region so that the first and last bitmaps don't draw
 	// outside the requested range

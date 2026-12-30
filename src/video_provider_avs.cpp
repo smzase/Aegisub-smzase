@@ -38,12 +38,12 @@
 #include <libaegisub/fs.h>
 #include <libaegisub/log.h>
 #include <libaegisub/path.h>
-#include <libaegisub/make_unique.h>
 
 #include <boost/algorithm/string/predicate.hpp>
 #include <mutex>
 
 #ifdef _WIN32
+#include <windows.h>
 #include <vfw.h>
 #endif
 
@@ -52,6 +52,8 @@
 #undef VideoFrame
 #include "avisynth_wrap.h"
 
+namespace ycbcr = agi::ycbcr;
+
 namespace {
 class AvisynthVideoProvider: public VideoProvider {
 	AviSynthWrapper avs;
@@ -59,8 +61,8 @@ class AvisynthVideoProvider: public VideoProvider {
 	agi::vfr::Framerate fps;
 	std::vector<int> keyframes;
 	std::string warning;
-	std::string colorspace;
-	std::string real_colorspace;
+	ycbcr::header_colorspace colorspace;
+	ycbcr::header_colorspace real_colorspace = ycbcr::header_colorspace::unspecified();
 	bool has_audio = false;
 
 	AVSValue source_clip;
@@ -68,14 +70,15 @@ class AvisynthVideoProvider: public VideoProvider {
 	VideoInfo vi;
 
 	AVSValue Open(agi::fs::path const& filename);
-	void Init(std::string const& matrix);
+	void Init(ycbcr::Header matrix);
 
 public:
-	AvisynthVideoProvider(agi::fs::path const& filename, std::string const& colormatrix);
+	AvisynthVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix);
 
 	void GetFrame(int n, VideoFrame &frame) override;
 
-	void SetColorSpace(std::string const& matrix) override {
+	void SetColorSpace(ycbcr::Header matrix) override {
+		std::lock_guard<std::mutex> lock(avs.GetMutex());
 		// Can't really do anything if this fails
 		try { Init(matrix); } catch (AvisynthError const&) { }
 	}
@@ -88,12 +91,14 @@ public:
 	std::vector<int> GetKeyFrames() const override { return keyframes; }
 	std::string GetWarning() const override        { return warning; }
 	std::string GetDecoderName() const override    { return decoder_name; }
-	std::string GetColorSpace() const override     { return colorspace; }
-	std::string GetRealColorSpace() const override { return real_colorspace; }
+	ycbcr::header_colorspace GetColorSpace() const override     { return colorspace; }
+	ycbcr::header_colorspace GetRealColorSpace() const override { return real_colorspace; }
 	bool HasAudio() const override                 { return has_audio; }
 };
 
-AvisynthVideoProvider::AvisynthVideoProvider(agi::fs::path const& filename, std::string const& colormatrix) try {
+AvisynthVideoProvider::AvisynthVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix) try {
+	agi::acs::CheckFileRead(filename);
+
 	std::lock_guard<std::mutex> lock(avs.GetMutex());
 
 #ifdef _WIN32
@@ -174,6 +179,8 @@ file_exit:
 
 	try {
 		source_clip = Open(filename);
+		if (!source_clip.IsClip() || !source_clip.AsClip()->GetVideoInfo().HasVideo())
+			throw VideoNotSupported("No video found.");
 		Init(colormatrix);
 	}
 	catch (AvisynthError const& err) {
@@ -181,29 +188,28 @@ file_exit:
 	}
 }
 catch (AvisynthError const& err) {
-	throw VideoProviderError("Avisynth error: " + std::string(err.msg));
+	throw VideoOpenError("Avisynth error: " + std::string(err.msg));
 }
 
-void AvisynthVideoProvider::Init(std::string const& colormatrix) {
+void AvisynthVideoProvider::Init(ycbcr::Header colormatrix) {
 	auto script = source_clip;
 	vi = script.AsClip()->GetVideoInfo();
 	has_audio = vi.HasAudio();
-	if (vi.IsRGB())
-		real_colorspace = colorspace = "None";
+	if (vi.IsRGB()) {
+		real_colorspace = colorspace = {agi::ycbcr_matrix::RGB, agi::ycbcr_range::JPEG};
+		if (!vi.IsRGB32())
+			script = avs.GetEnv()->Invoke("ConvertToRGB32", script);
+	}
 	else {
-		/// @todo maybe read ColorMatrix hints for d2v files?
-		AVSValue args[2] = { script, "Rec709" };
-		bool bt709 = vi.width > 1024 || vi.height >= 600;
-		if (colormatrix == "TV.601") {
-			args[1] = "Rec601";
-			colorspace = "TV.601";
-		}
-		else {
-			colorspace = "TV.709";
-		}
-		real_colorspace = bt709 ? "TV.709" : "TV.601";
+		auto [matrix, range] = real_colorspace;
+		colormatrix.override_colorspace(matrix, range, vi.width, vi.height);
+		bool full = range == agi::ycbcr_range::JPEG;
+		bool bt709 = matrix == agi::ycbcr_matrix::BT709;
+		const char *conversion = bt709 ? (full ? "PC.709" : "Rec709") : (full ? "PC.601" : "Rec601");
+		AVSValue args[2] = { script, conversion };
 		const char *argnames[2] = { 0, "matrix" };
 		script = avs.GetEnv()->Invoke("ConvertToRGB32", AVSValue(args, 2), argnames);
+		colorspace = {bt709 ? agi::ycbcr_matrix::BT709 : agi::ycbcr_matrix::SMPTE170M, range};
 	}
 
 	RGB32Video = avs.GetEnv()->Invoke("Cache", script).AsClip();
@@ -309,7 +315,7 @@ AVSValue AvisynthVideoProvider::Open(agi::fs::path const& filename) {
 	throw VideoNotSupported("No function suitable for opening the video found");
 }
 
-void AvisynthVideoProvider::GetFrame(int n, VideoFrame &out) {
+void AvisynthVideoProvider::GetFrame(int n, VideoFrame &out) try {
 	std::lock_guard<std::mutex> lock(avs.GetMutex());
 
 	auto frame = RGB32Video->GetFrame(n, avs.GetEnv());
@@ -320,10 +326,13 @@ void AvisynthVideoProvider::GetFrame(int n, VideoFrame &out) {
 	out.width = frame->GetRowSize() / 4;
 	out.pitch = frame->GetPitch();
 }
+catch (AvisynthError const& err) {
+	throw VideoDecodeError(err.msg);
+}
 }
 
 namespace agi { class BackgroundRunner; }
-std::unique_ptr<VideoProvider> CreateAvisynthVideoProvider(agi::fs::path const& path, std::string const& colormatrix, agi::BackgroundRunner *) {
-	return agi::make_unique<AvisynthVideoProvider>(path, colormatrix);
+std::unique_ptr<VideoProvider> CreateAvisynthVideoProvider(agi::fs::path const& path, ycbcr::Header colormatrix, agi::BackgroundRunner *) {
+	return std::make_unique<AvisynthVideoProvider>(path, colormatrix);
 }
-#endif // HAVE_AVISYNTH
+#endif // WITH_AVISYNTH

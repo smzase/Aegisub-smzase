@@ -40,83 +40,86 @@
 
 #include <mutex>
 
-#ifndef _WIN32
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <dlfcn.h>
 #endif
 
-#ifdef _WIN32
-#define AVISYNTH_SO "avisynth.dll"
-#else
-#define AVISYNTH_SO "libavisynth.so"
-#endif
+const AVS_Linkage *AVS_linkage = nullptr;
 
 // Allocate storage for and initialise static members
 namespace {
 	int avs_refcount = 0;
-	bool failed = false;
 #ifdef _WIN32
 	HINSTANCE hLib = nullptr;
 #else
-	void* hLib = nullptr;
+	void *hLib = nullptr;
 #endif
 	IScriptEnvironment *env = nullptr;
 	std::mutex AviSynthMutex;
+
+	void UnloadAviSynth() {
+		if (env) env->DeleteScriptEnvironment();
+		env = nullptr;
+		AVS_linkage = nullptr;
+#ifdef _WIN32
+		if (hLib) FreeLibrary(hLib);
+#else
+		if (hLib) dlclose(hLib);
+#endif
+		hLib = nullptr;
+	}
 }
-// This needs to be visible so Avisynth sees it
-const AVS_Linkage *AVS_linkage = nullptr;
 
 typedef IScriptEnvironment* __stdcall FUNC(int);
 
-AviSynthWrapper::AviSynthWrapper() try {
-	if (!avs_refcount++) {
+AviSynthWrapper::AviSynthWrapper() {
+	if (avs_refcount) {
+		++avs_refcount;
+		return;
+	}
+
+	try {
 #ifdef _WIN32
-#define CONCATENATE(x, y) x ## y
-#define _Lstr(x) CONCATENATE(L, x)
-		hLib = LoadLibraryW(_Lstr(AVISYNTH_SO));
-#undef _Lstr
-#undef CONCATENATE
-#else
-		hLib = dlopen(AVISYNTH_SO, RTLD_LAZY | RTLD_LOCAL | RTLD_DEEPBIND);
-#endif
+		hLib = LoadLibraryExW(L"avisynth.dll", nullptr,
+			LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
 
 		if (!hLib)
-			throw AvisynthError("Could not load " AVISYNTH_SO);
+			throw AvisynthError("Could not load avisynth.dll from the application or Windows system directory");
 
-#ifdef _WIN32
-		FUNC* CreateScriptEnv = (FUNC*)GetProcAddress(hLib, "CreateScriptEnvironment");
+		FUNC *CreateScriptEnv = (FUNC*)GetProcAddress(hLib, "CreateScriptEnvironment");
 #else
-		FUNC* CreateScriptEnv = (FUNC*)dlsym(hLib, "CreateScriptEnvironment");
+		hLib = dlopen("libavisynth.so", RTLD_LAZY | RTLD_LOCAL);
+		if (!hLib)
+			throw AvisynthError("Could not load libavisynth.so");
+		FUNC *CreateScriptEnv = (FUNC*)dlsym(hLib, "CreateScriptEnvironment");
 #endif
 		if (!CreateScriptEnv)
-			throw AvisynthError("Failed to get address of CreateScriptEnv from " AVISYNTH_SO);
+			throw AvisynthError("Could not find CreateScriptEnvironment in AviSynth");
 
 		env = CreateScriptEnv(AVISYNTH_INTERFACE_VERSION);
 
 		if (!env)
 			throw AvisynthError("Failed to create a new avisynth script environment. Avisynth is too old?");
-
 		AVS_linkage = env->GetAVSLinkage();
 
 		// Set memory limit
-		const int memoryMax = OPT_GET("Provider/Avisynth/Memory Max")->GetInt();
+		const int memoryMax = static_cast<int>(OPT_GET("Provider/Avisynth/Memory Max")->GetInt());
 		if (memoryMax)
 			env->SetMemoryMax(memoryMax);
+
+		avs_refcount = 1;
 	}
-} catch (AvisynthError const&) {
-	avs_refcount--;
-	throw;
+	catch (...) {
+		UnloadAviSynth();
+		throw;
+	}
 }
 
 AviSynthWrapper::~AviSynthWrapper() {
-	if (!--avs_refcount) {
-		env->DeleteScriptEnvironment();
-#ifdef _WIN32
-		FreeLibrary(hLib);
-#else
-		dlclose(hLib);
-#endif
-		AVS_linkage = nullptr;
-	}
+	if (!--avs_refcount)
+		UnloadAviSynth();
 }
 
 std::mutex& AviSynthWrapper::GetMutex() const {

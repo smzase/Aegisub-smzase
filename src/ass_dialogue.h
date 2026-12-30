@@ -28,6 +28,8 @@
 // Aegisub Project http://www.aegisub.org/
 #pragma once
 
+#pragma once
+
 #include "ass_entry.h"
 #include "ass_override.h"
 #include "fold_controller.h"

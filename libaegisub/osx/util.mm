@@ -22,29 +22,27 @@
 #import <Foundation/Foundation.h>
 
 static std::string EmptyIfNil(NSString *string) {
-	return string ? [string UTF8String] : "";
+	return [string UTF8String] ?: "";
 }
 
-namespace agi { namespace osx {
+namespace agi::osx {
 AppNapDisabler::AppNapDisabler(std::string reason) : handle(nullptr) {
 	if (reason.empty()) reason = "Loading";
 	auto processInfo = [NSProcessInfo processInfo];
 	if ([processInfo respondsToSelector:@selector(beginActivityWithOptions:reason:)])
-		handle = [[processInfo beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep
-		                                         reason:[NSString stringWithUTF8String:reason.c_str()]]
-		          retain];
+		handle = (__bridge_retained void *)[processInfo beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep
+		                                                                  reason:[NSString stringWithUTF8String:reason.c_str()]];
 }
 
 AppNapDisabler::~AppNapDisabler() {
 	auto processInfo = [NSProcessInfo processInfo];
+	id activity = (__bridge_transfer id)handle;
 	if (handle && [processInfo respondsToSelector:@selector(endActivity:)])
-		[processInfo endActivity:(id)handle];
-	[(id)handle release];
+		[processInfo endActivity:activity];
 }
+} // namespace agi::osx
 
-}
-namespace util {
-
+namespace agi::util {
 std::string GetBundleResourcesDirectory() {
 	@autoreleasepool {
 		return EmptyIfNil([[[NSBundle mainBundle] resourceURL] path]);
@@ -63,4 +61,4 @@ std::string GetApplicationSupportDirectory() {
 	}
 }
 
-} }
+} // namespace agi::util

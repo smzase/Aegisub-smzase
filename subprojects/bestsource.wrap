@@ -1,8 +1,9 @@
 [wrap-git]
+directory = bestsource-r19
 url = https://github.com/vapoursynth/bestsource
-revision = R8
-clone-recursive = true
-diff_files = bestsource/0001.patch
+revision = R19
+depth = 1
+diff_files = bestsource/audio-format.patch
 
 [provide]
 bestsource = bestsource_dep

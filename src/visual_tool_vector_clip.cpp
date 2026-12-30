@@ -18,13 +18,10 @@
 
 #include "ass_dialogue.h"
 #include "compat.h"
-#include "dpi.h"
 #include "include/aegisub/context.h"
 #include "libresrc/libresrc.h"
 #include "options.h"
 #include "selection_controller.h"
-
-#include <libaegisub/make_unique.h>
 
 #include <algorithm>
 #include <boost/range/algorithm/copy.hpp>
@@ -40,13 +37,10 @@ VisualToolVectorClip::VisualToolVectorClip(VideoDisplay *parent, agi::Context *c
 {
 }
 
-// Having the mode as an extra argument here isn't the cleanest, but using a counter instead
-// as is done in toolbar.cpp feels like too big of a hack. At least this way the button's actions
-// are not purely controlled by the order they're added in.
 void VisualToolVectorClip::AddTool(std::string command_name, VisualToolVectorClipMode mode) {
 	cmd::Command *command = cmd::get(command_name);
 	int icon_size = OPT_GET("App/Toolbar Icon Size")->GetInt();
-	toolBar->AddTool(BUTTON_ID_BASE + mode, command->StrDisplay(c), command->Icon(icon_size, dpi::IconScale(toolBar)), command->GetTooltip("Video"), wxITEM_CHECK);
+	toolBar->AddTool(BUTTON_ID_BASE + mode, command->StrDisplay(c), command->Icon(icon_size), command->GetTooltip("Video"), wxITEM_CHECK);
 }
 
 
@@ -69,8 +63,12 @@ void VisualToolVectorClip::SetToolbar(wxToolBar *toolBar) {
 	toolBar->ToggleTool(BUTTON_ID_BASE + VCLIP_DRAG, true);
 	toolBar->Realize();
 	toolBar->Show(true);
-	toolBar->Bind(wxEVT_TOOL, [=](wxCommandEvent& e) { SetSubTool(e.GetId() - BUTTON_ID_BASE); });
-	SetSubTool(VCLIP_LINE);
+	toolBar->Bind(wxEVT_TOOL, &VisualToolVectorClip::OnSubTool, this);
+	SetSubTool(features.empty() ? VCLIP_LINE : VCLIP_DRAG);
+}
+
+void VisualToolVectorClip::OnSubTool(wxCommandEvent& event) {
+	SetSubTool(event.GetId() - BUTTON_ID_BASE);
 }
 
 void VisualToolVectorClip::SetSubTool(int subtool) {
@@ -110,7 +108,7 @@ void VisualToolVectorClip::Draw() {
 	gl.SetFillColour(*wxBLACK, shaded_alpha);
 
 	// draw the shade over clipped out areas and line showing the clip
-	gl.DrawMultiPolygon(points, start, count, video_pos, video_res, !inverse);
+	gl.DrawMultiPolygon(points, start, count, video_pos, video_size, !inverse);
 
 	if (mode == VCLIP_DRAG && holding && drag_start && mouse_pos) {
 		// Draw drag-select box
@@ -181,7 +179,7 @@ void VisualToolVectorClip::Draw() {
 }
 
 void VisualToolVectorClip::MakeFeature(size_t idx) {
-	auto feat = agi::make_unique<Feature>();
+	auto feat = std::make_unique<Feature>();
 	feat->idx = idx;
 
 	auto const& curve = spline[idx];
@@ -202,7 +200,7 @@ void VisualToolVectorClip::MakeFeature(size_t idx) {
 		feat->type = DRAG_SMALL_SQUARE;
 		features.push_back(*feat.release());
 
-		feat = agi::make_unique<Feature>();
+		feat = std::make_unique<Feature>();
 		feat->idx = idx;
 		feat->pos = curve.p3;
 		feat->point = 2;
@@ -210,7 +208,7 @@ void VisualToolVectorClip::MakeFeature(size_t idx) {
 		features.push_back(*feat.release());
 
 		// End point
-		feat = agi::make_unique<Feature>();
+		feat = std::make_unique<Feature>();
 		feat->idx = idx;
 		feat->pos = curve.p4;
 		feat->point = 3;

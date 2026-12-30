@@ -19,6 +19,8 @@
 /// @ingroup visual_ts
 ///
 
+#pragma once
+
 #include "visual_feature.h"
 #include "visual_tool.h"
 
@@ -70,7 +72,7 @@ class VisualToolDrag final : public VisualTool<VisualToolDragDraggableFeature> {
 	void OnFrameChanged() override;
 	void OnFileChanged() override;
 	void OnLineChanged() override;
-	void OnCoordinateSystemsChanged() override { OnFileChanged(); }
+	void OnDisplayAreaChanged(Vector2D old_pos, Vector2D old_size) override;
 
 	bool InitializeDrag(Feature *feature) override;
 	void UpdateDrag(Feature *feature) override;

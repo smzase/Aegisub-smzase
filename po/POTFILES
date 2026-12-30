@@ -1,14 +1,16 @@
 packages/desktop/aegisub.desktop.in.in
-packages/desktop/aegisub.appdata.xml.in.in
+packages/desktop/aegisub.metainfo.xml.in.in
 
 src/ass_style.cpp
 src/audio_box.cpp
 src/audio_karaoke.cpp
+src/audio_provider_bestsource.cpp
 src/audio_renderer_waveform.cpp
 src/audio_timing_dialogue.cpp
 src/audio_timing_karaoke.cpp
 src/auto4_base.cpp
 src/auto4_lua.cpp
+src/bestsource_common.cpp
 src/charset_detect.cpp
 src/command/app.cpp
 src/command/audio.cpp
@@ -24,7 +26,9 @@ src/command/timecode.cpp
 src/command/time.cpp
 src/command/tool.cpp
 src/command/video.cpp
+src/command/vis_tool.cpp
 src/dialog_about.cpp
+src/dialog_align.cpp
 src/dialog_attachments.cpp
 src/dialog_automation.cpp
 src/dialog_autosave.cpp
@@ -57,6 +61,7 @@ src/dialog_video_properties.cpp
 src/export_fixstyle.cpp
 src/export_framerate.cpp
 src/ffmpegsource_common.cpp
+src/fold_controller.cpp
 src/font_file_lister.cpp
 src/font_file_lister_fontconfig.cpp
 src/font_file_lister_gdi.cpp
@@ -68,6 +73,7 @@ src/mkv_wrap.cpp
 src/preferences_base.cpp
 src/preferences.cpp
 src/project.cpp
+src/provider_file_formats.cpp
 src/resolution_resampler.cpp
 src/search_replace_engine.cpp
 src/subs_controller.cpp
@@ -78,6 +84,9 @@ src/subtitle_format_ebu3264.cpp
 src/subtitles_provider_libass.cpp
 src/timeedit_ctrl.cpp
 src/video_box.cpp
+src/video_display.cpp
+src/video_provider_bestsource.cpp
+src/video_provider_vs.cpp
 src/visual_tool.cpp
 src/visual_tool_cross.cpp
 src/visual_tool_drag.cpp

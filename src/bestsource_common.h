@@ -14,16 +14,13 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
-/// @file ffmpegsource_common.h
-/// @see ffmpegsource_common.cpp
-/// @ingroup video_input audio_input ffms
-///
+#pragma once
 
 #ifdef WITH_BESTSOURCE
 
 #include <bsshared.h>
 
-#include <libaegisub/fs_fwd.h>
+#include <libaegisub/fs.h>
 #include <libaegisub/background_runner.h>
 
 namespace provider_bs {
@@ -37,7 +34,8 @@ enum class TrackSelection : int {
 };
 
 std::pair<TrackSelection, bool> SelectTrack(agi::fs::path const& filename, bool audio);
-std::string GetCacheFile(agi::fs::path const& filename);
+agi::fs::path GetCacheFile(agi::fs::path const& filename);
+void Index(agi::BackgroundRunner *br, std::string const& message, std::function<void(ProgressFunction const&)> load);
 void CleanBSCache();
 
 }

@@ -21,12 +21,14 @@
 #include "ass_info.h"
 #include "ass_style.h"
 #include "ass_style_storage.h"
+#include "async_video_provider.h"
 #include "options.h"
+#include "project.h"
+#include "include/aegisub/context.h"
 
 #include <algorithm>
 #include <boost/algorithm/string/case_conv.hpp>
 #include <boost/algorithm/string/predicate.hpp>
-#include <boost/filesystem/path.hpp>
 #include <cassert>
 #include <unordered_map>
 #include <unordered_set>
@@ -47,7 +49,6 @@ void AssFile::LoadDefault(bool include_dialogue_line, std::string const& style_c
 		Info.emplace_back("PlayResX", std::to_string(OPT_GET("Subtitle/Default Resolution/Width")->GetInt()));
 		Info.emplace_back("PlayResY", std::to_string(OPT_GET("Subtitle/Default Resolution/Height")->GetInt()));
 	}
-	Info.emplace_back("YCbCr Matrix", "None");
 
 	// Add default style
 	Styles.push_back(*new AssStyle);
@@ -108,7 +109,7 @@ void AssFile::InsertAttachment(agi::fs::path const& filename) {
 	Attachments.emplace_back(filename, group);
 }
 
-std::string AssFile::GetScriptInfo(std::string const& key) const {
+std::string_view AssFile::GetScriptInfo(std::string_view key) const {
 	for (auto const& info : Info) {
 		if (boost::iequals(key, info.Key()))
 			return info.Value();
@@ -117,11 +118,11 @@ std::string AssFile::GetScriptInfo(std::string const& key) const {
 	return "";
 }
 
-int AssFile::GetScriptInfoAsInt(std::string const& key) const {
-	return atoi(GetScriptInfo(key).c_str());
+int AssFile::GetScriptInfoAsInt(std::string_view key) const {
+	return atoi(std::string(GetScriptInfo(key)).c_str());
 }
 
-void AssFile::SetScriptInfo(std::string const& key, std::string const& value) {
+void AssFile::SetScriptInfo(std::string_view key, std::string_view value) {
 	for (auto it = Info.begin(); it != Info.end(); ++it) {
 		if (boost::iequals(key, it->Key())) {
 			if (value.empty())
@@ -136,12 +137,16 @@ void AssFile::SetScriptInfo(std::string const& key, std::string const& value) {
 		Info.emplace_back(key, value);
 }
 
+agi::ycbcr::Header AssFile::GetYCbCrMatrix() const {
+	return agi::ycbcr::Header(std::string(GetScriptInfo("YCbCr Matrix")));
+}
+
 void AssFile::GetResolution(int &sw, int &sh) const {
 	sw = GetScriptInfoAsInt("PlayResX");
 	sh = GetScriptInfoAsInt("PlayResY");
 
 	// Gabest logic: default is 384x288, assume 1280x1024 if either height or
-	// width are that, otherwise assume 4:3 if only heigh or width are set.
+	// width are that, otherwise assume 4:3 if only height or width are set.
 	// Why 1280x1024? Who the fuck knows. Clearly just Gabest trolling everyone.
 	if (sw == 0 && sh == 0) {
 		sw = 384;
@@ -151,6 +156,23 @@ void AssFile::GetResolution(int &sw, int &sh) const {
 		sw = sh == 1024 ? 1280 : sh * 4 / 3;
 	else if (sh == 0)
 		sh = sw == 1280 ? 1024 : sw * 3 / 4;
+}
+
+void AssFile::GetLayoutResolution(int &lw, int &lh) const {
+	lw = GetScriptInfoAsInt("LayoutResX");
+	lh = GetScriptInfoAsInt("LayoutResY");
+}
+
+void AssFile::GetEffectiveLayoutResolution(agi::Context *c, int &lw, int &lh) const {
+	GetLayoutResolution(lw, lh);
+	if (lw == 0 || lh == 0) {
+		if (c->project->VideoProvider()) {
+			lw = c->project->VideoProvider()->GetWidth();
+			lh = c->project->VideoProvider()->GetHeight();
+		} else {
+			GetResolution(lw, lh);
+		}
+	}
 }
 
 std::vector<std::string> AssFile::GetStyles() const {
@@ -205,15 +227,13 @@ bool AssFile::CompLayer(AssDialogue const& lft, AssDialogue const& rgt) {
 bool AssFile::CompText(AssDialogue const& lft, AssDialogue const& rgt) {
 	return lft.Text < rgt.Text;
 }
-bool AssFile::CompTextStripped(AssDialogue const& lft, AssDialogue const& rgt) {
-	return lft.GetStrippedText() < rgt.GetStrippedText();
-}
 
 void AssFile::Sort(CompFunc comp, std::set<AssDialogue*> const& limit) {
 	Sort(Events, comp, limit);
 }
 
-void AssFile::Sort(EntryList<AssDialogue> &lst, CompFunc comp, std::set<AssDialogue*> const& limit) {
+template<typename Compare>
+static void sort_lines(EntryList<AssDialogue> &lst, Compare comp, std::set<AssDialogue*> const& limit) {
 	if (limit.empty()) {
 		lst.sort(comp);
 		return;
@@ -235,14 +255,29 @@ void AssFile::Sort(EntryList<AssDialogue> &lst, CompFunc comp, std::set<AssDialo
 	}
 }
 
-uint32_t AssFile::AddExtradata(std::string const& key, std::string const& value) {
+void AssFile::Sort(EntryList<AssDialogue> &lst, CompFunc comp, std::set<AssDialogue*> const& limit) {
+	sort_lines(lst, comp, limit);
+}
+
+void AssFile::SortByStrippedText(std::set<AssDialogue*> const& limit) {
+	std::unordered_map<AssDialogue const*, std::string> keys;
+	for (auto& line : Events) {
+		if (limit.empty() || limit.count(&line))
+			keys.emplace(&line, line.GetStrippedText());
+	}
+	sort_lines(Events, [&keys](AssDialogue const& left, AssDialogue const& right) {
+		return keys.at(&left) < keys.at(&right);
+	}, limit);
+}
+
+uint32_t AssFile::AddExtradata(std::string_view key, std::string_view value) {
 	for (auto const& data : Extradata) {
 		// perform brute-force deduplication by simple key and value comparison
 		if (key == data.key && value == data.value) {
 			return data.id;
 		}
 	}
-	Extradata.push_back(ExtradataEntry{next_extradata_id, 0, key, value});
+	Extradata.push_back(ExtradataEntry{next_extradata_id, 0, std::string(key), std::string(value)});
 	return next_extradata_id++; // return old value, then post-increment
 }
 
@@ -349,7 +384,7 @@ void AssFile::CleanExtradata() {
 	if (ids_used.size() != Extradata.size()) {
 		// Erase all no-longer-used extradata entries
 		Extradata.erase(std::remove_if(begin(Extradata), end(Extradata), [&](ExtradataEntry const& e) {
-			return e.expiration_counter >= 10;
+			return e.expiration_counter >= EXTRADATA_EXPIRATION_LIMIT;
 		}), end(Extradata));
 	}
 }

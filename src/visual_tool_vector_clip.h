@@ -59,6 +59,7 @@ class VisualToolVectorClip final : public VisualTool<VisualToolVectorClipDraggab
 	void Commit(wxString message="") override;
 
 	void AddTool(std::string command_name, VisualToolVectorClipMode mode);
+	void OnSubTool(wxCommandEvent& event);
 
 	void MakeFeature(size_t idx);
 	void MakeFeatures();

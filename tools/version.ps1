@@ -11,7 +11,7 @@ $lastSvnRevision = 6962
 $lastSvnHash = '16cd907fe7482cb54a7374cd28b8501f138116be'
 $defineNumberMatch = [regex] '^#define\s+(\w+)\s+(\d+)$'
 $defineStringMatch = [regex] "^#define\s+(\w+)\s+[`"']?(.+?)[`"']?$"
-$semVerMatch = [regex] 'v?(\d+)\.(\d+).(\d+)(?:-(\w+))?'
+$semVerMatch = [regex] '^v?(\d+)\.(\d+)\.(\d+)(?:-([\w.-]+))?$'
 
 $repositoryRootPath = Join-Path $PSScriptRoot .. | Resolve-Path
 if (!(git -C $repositoryRootPath rev-parse --is-inside-work-tree 2>$null)) {
@@ -44,29 +44,35 @@ if (Test-Path $gitVersionHeaderPath) {
 }
 
 $gitRevision = $lastSvnRevision + ((git -C $repositoryRootPath log --pretty=oneline "$($lastSvnHash)..HEAD" 2>$null | Measure-Object).Count)
-$gitBranch = git -C $repositoryRootPath symbolic-ref --short HEAD 2>$null
+$gitBranch = [string](git -C $repositoryRootPath symbolic-ref --short HEAD 2>$null)
+if ([string]::IsNullOrEmpty($gitBranch)) {
+  $gitBranch = [Environment]::GetEnvironmentVariable('AEGISUB_BUILD_BRANCH')
+}
+$gitBranch = (($gitBranch -replace '[^A-Za-z0-9._-]', '-') -replace '-+', '-').Trim('-')
+if ([string]::IsNullOrEmpty($gitBranch)) {
+  $gitBranch = 'unnamed-branch'
+}
 $gitHash = git -C $repositoryRootPath rev-parse --short HEAD 2>$null
 $gitVersionString = $gitRevision, $gitBranch, $gitHash -join '-'
 $exactGitTag = git -C $repositoryRootPath describe --exact-match --tags 2>$null
 
-if ($gitVersionString -eq $version['BUILD_GIT_VERSION_STRING']) {
-  exit 0
-}
-
+$previousInstallerVersion = $version['INSTALLER_VERSION']
 if ($exactGitTag -match $semVerMatch) {
   $version['TAGGED_RELEASE'] = $true
   $version['RESOURCE_BASE_VERSION'] = $Matches[1..3]
-  $version['INSTALLER_VERSION'] = $gitVersionString = ($Matches[1..3] -join '.') + @("-$($Matches[4])",'')[!$Matches[4]]
+  $joinedVersion = $Matches[1..3] -join '.'
+
+  $gitVersionString = $joinedVersion + @("-$($Matches[4])",'')[!$Matches[4]]
+  $version['INSTALLER_VERSION'] = $joinedVersion
 } else {
-  foreach ($rev in (git -C $repositoryRootPath rev-list --tags 2>$null)) {
-    $tag = git -C $repositoryRootPath describe --exact-match --tags $rev 2>$null
-    if ($tag -match $semVerMatch) {#
-      $version['TAGGED_RELEASE'] = $false
-      $version['RESOURCE_BASE_VERSION'] = $Matches[1..3]
-      $version['INSTALLER_VERSION'] = ($Matches[1..3] -join '.')
-      break;
-    }
-  }
+  $projectVersion = Select-String -Path (Join-Path $repositoryRootPath 'meson.build') -Pattern "^\s*version: '([0-9.]+)'" | Select-Object -First 1
+  $version['TAGGED_RELEASE'] = $false
+  $version['INSTALLER_VERSION'] = $projectVersion.Matches[0].Groups[1].Value
+  $version['RESOURCE_BASE_VERSION'] = @($version['INSTALLER_VERSION'].Split('.'))
+}
+
+if ($gitVersionString -eq $version['BUILD_GIT_VERSION_STRING'] -and $previousInstallerVersion -eq $version['INSTALLER_VERSION']) {
+  exit 0
 }
 
 $version['BUILD_GIT_VERSION_NUMBER'] = $gitRevision

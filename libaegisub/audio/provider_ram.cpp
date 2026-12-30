@@ -16,7 +16,6 @@
 
 #include "libaegisub/audio/provider.h"
 
-#include "libaegisub/make_unique.h"
 
 #include <array>
 #include <boost/container/stable_vector.hpp>
@@ -28,7 +27,7 @@ using namespace agi;
 #define CacheBits 22
 #define CacheBlockSize (1 << CacheBits)
 
-class RAMAudioProvider final : public AudioProviderWrapper {
+class RAMAudioProvider final : public AudioProviderWrapper<> {
 #ifdef _MSC_VER
 	boost::container::stable_vector<char[CacheBlockSize]> blockcache;
 #else
@@ -37,33 +36,36 @@ class RAMAudioProvider final : public AudioProviderWrapper {
 	std::atomic<bool> cancelled = {false};
 	std::thread decoder;
 
+	// If the number of channels is not a power of two, sample frames may not cleanly fit into blocks
+	int64_t sample_frames_per_block = 0;
+
 	void FillBuffer(void *buf, int64_t start, int64_t count) const override;
 
 public:
 	RAMAudioProvider(std::unique_ptr<AudioProvider> src)
 	: AudioProviderWrapper(std::move(src))
+	, sample_frames_per_block(CacheBlockSize / source->GetChannels() / source->GetBytesPerSample())
 	{
-		decoded_samples = 0;
+		decoded_sample_frames = 0;
 
 		try {
-			blockcache.resize((num_samples * bytes_per_sample * channels + CacheBlockSize - 1) >> CacheBits);
+			blockcache.resize((source->GetNumSampleFrames() + sample_frames_per_block - 1) / sample_frames_per_block);
 		}
 		catch (std::bad_alloc const&) {
 			throw AudioProviderError("Not enough memory available to cache in RAM");
 		}
 
 		decoder = std::thread([&] {
-			int64_t readsize = CacheBlockSize / bytes_per_sample / channels;
 			for (size_t i = 0; i < blockcache.size(); i++) {
 				if (cancelled) break;
-				auto actual_read = std::min<int64_t>(readsize, num_samples - i * readsize);
-				source->GetAudio(&blockcache[i][0], i * readsize, actual_read);
-				decoded_samples += actual_read;
+				auto actual_read = std::min<int64_t>(sample_frames_per_block, num_sample_frames - i * sample_frames_per_block);
+				source->GetAudio(&blockcache[i][0], i * sample_frames_per_block, actual_read);
+				decoded_sample_frames += actual_read;
 			}
 		});
 	}
 
-	~RAMAudioProvider() {
+	~RAMAudioProvider() override {
 		cancelled = true;
 		decoder.join();
 	}
@@ -71,28 +73,27 @@ public:
 
 void RAMAudioProvider::FillBuffer(void *buf, int64_t start, int64_t count) const {
 	auto charbuf = static_cast<char *>(buf);
-	for (int64_t bytes_remaining = count * bytes_per_sample * channels; bytes_remaining; ) {
-		if (start >= decoded_samples) {
-			memset(charbuf, 0, bytes_remaining);
+	for (int64_t sample_frames_remaining = count; sample_frames_remaining; ) {
+		if (start >= decoded_sample_frames) {
+			memset(charbuf, 0, sample_frames_remaining * channels * bytes_per_sample);
 			break;
 		}
 
-		const int64_t samples_per_block = CacheBlockSize / bytes_per_sample / channels;
+		const int64_t i = start / sample_frames_per_block;
+		const int64_t start_offset = start % sample_frames_per_block;
+		const int64_t read_count = std::min(sample_frames_remaining, sample_frames_per_block - start_offset);
+		const int64_t read_size = read_count * channels * bytes_per_sample;
 
-		const size_t i = start / samples_per_block;
-		const int start_offset = (start % samples_per_block) * bytes_per_sample * channels;
-		const int read_size = std::min<int>(bytes_remaining, samples_per_block * bytes_per_sample * channels - start_offset);
-
-		memcpy(charbuf, &blockcache[i][start_offset], read_size);
+		memcpy(charbuf, &blockcache[i][start_offset * channels * bytes_per_sample], read_size);
 		charbuf += read_size;
-		bytes_remaining -= read_size;
-		start += read_size / bytes_per_sample / channels;
+		sample_frames_remaining -= read_count;
+		start += read_count;
 	}
 }
 }
 
 namespace agi {
 std::unique_ptr<AudioProvider> CreateRAMAudioProvider(std::unique_ptr<AudioProvider> src) {
-	return agi::make_unique<RAMAudioProvider>(std::move(src));
+	return std::make_unique<RAMAudioProvider>(std::move(src));
 }
 }

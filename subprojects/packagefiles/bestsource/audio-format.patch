@@ -1,0 +1,14 @@
+diff --git a/src/audiosource.cpp b/src/audiosource.cpp
+index b834371..ce0da00 100644
+--- a/src/audiosource.cpp
++++ b/src/audiosource.cpp
+@@ -1053,3 +1053,3 @@ void BestAudioSource::GetPackedAudio(uint8_t *Data, int64_t Start, int64_t Count
+     // FIXME, relax the restriction to only requiring the same format within the range if anyone complains
+-    if (AP.Format == 0 || AP.BitsPerSample == 0 || AP.Channels == 0 || AP.ChannelLayout == 0 || AP.SampleRate == 0)
++    if (AP.Format == AV_SAMPLE_FMT_NONE || AP.BitsPerSample == 0 || AP.Channels == 0 || AP.ChannelLayout == 0 || AP.SampleRate == 0)
+         throw BestSourceException("GetPackedAudio() can only be used when variable format is disabled");
+@@ -1083,3 +1083,3 @@ void BestAudioSource::GetPackedAudio(uint8_t *Data, int64_t Start, int64_t Count
+ void BestAudioSource::GetPlanarAudio(uint8_t *const *const Data, int64_t Start, int64_t Count) {
+-    if (AP.Format == 0 || AP.BitsPerSample == 0 || AP.Channels == 0 || AP.ChannelLayout == 0 || AP.SampleRate == 0)
++    if (AP.Format == AV_SAMPLE_FMT_NONE || AP.BitsPerSample == 0 || AP.Channels == 0 || AP.ChannelLayout == 0 || AP.SampleRate == 0)
+         throw BestSourceException("GetPlanarAudio() can only be used when variable format is disabled");

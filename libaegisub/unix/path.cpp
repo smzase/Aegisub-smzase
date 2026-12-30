@@ -17,9 +17,9 @@
 #include <libaegisub/path.h>
 
 #include <libaegisub/exception.h>
+#include <libaegisub/util.h>
 #include <libaegisub/util_osx.h>
 
-#include <boost/filesystem/operations.hpp>
 #include <pwd.h>
 
 #ifndef __APPLE__
@@ -31,15 +31,30 @@
 namespace {
 #ifndef __APPLE__
 std::string home_dir() {
-	const char *env = getenv("HOME");
-	if (env) return env;
+	if (auto home = agi::util::GetEnv("HOME")) return *home;
 
-	if ((env = getenv("USER")) || (env = getenv("LOGNAME"))) {
-		if (passwd *user_info = getpwnam(env))
+	auto user = agi::util::GetEnv("USER");
+	if (!user) user = agi::util::GetEnv("LOGNAME");
+	if (user) {
+		if (passwd *user_info = getpwnam(user->c_str()))
 			return user_info->pw_dir;
 	}
 
 	throw agi::EnvironmentError("Could not get home directory. Make sure HOME is set.");
+}
+
+agi::fs::path xdg_dir(const char *env_name, agi::fs::path const& fallback) {
+	auto env = agi::util::GetEnv(env_name);
+
+	if (!env || env->empty())
+		return fallback;
+
+	agi::fs::path path{*env};
+
+	if (!path.is_absolute())
+		return fallback;
+
+	return path;
 }
 
 #ifdef APPIMAGE_BUILD
@@ -71,26 +86,48 @@ namespace agi {
 void Path::FillPlatformSpecificPaths() {
 #ifndef __APPLE__
 	agi::fs::path home = home_dir();
-	SetToken("?user", home/".aegisub");
-	SetToken("?local", home/".aegisub");
+	agi::fs::path old_root = home/".aegisub";
+
+	agi::fs::path xdg_config = xdg_dir("XDG_CONFIG_HOME", home/".config");
+	agi::fs::path xdg_cache = xdg_dir("XDG_CACHE_HOME", home/".cache");
+	agi::fs::path xdg_state = xdg_dir("XDG_STATE_HOME", home/".local/state");
+	agi::fs::path xdg_data = xdg_dir("XDG_DATA_HOME", home/".local/share");
+
+	if (agi::fs::DirectoryExists(old_root)) {
+		SetToken("?user", old_root);
+		SetToken("?cache", old_root);
+		SetToken("?state", old_root);
+	} else {
+		SetToken("?user", xdg_config/"aegisub");
+		SetToken("?cache", xdg_cache/"aegisub");
+		SetToken("?state", xdg_state/"aegisub");
+	}
 
 #ifdef APPIMAGE_BUILD
-	agi::fs::path exe = exe_dir();
-	agi::fs::path data_from_bin = agi::fs::path(P_DATA).lexically_relative(P_BIN);
-	SetToken("?data", (exe != "" ? exe/data_from_bin : home/".aegisub").make_preferred());
+	agi::fs::path data = exe_dir();
+	if (data == "") {
+		if (agi::fs::DirectoryExists(old_root)) {
+			data = old_root;
+		} else {
+			data = xdg_data/"aegisub";
+		}
+	}
+	SetToken("?data", data);
+	SetToken("?dictionary", Decode("?data/dictionaries"));
 #else
 	SetToken("?data", P_DATA);
-#endif
 	SetToken("?dictionary", "/usr/share/hunspell");
+#endif
 
 #else
 	agi::fs::path app_support = agi::util::GetApplicationSupportDirectory();
 	SetToken("?user", app_support/"Aegisub");
-	SetToken("?local", app_support/"Aegisub");
+	SetToken("?cache", app_support/"Aegisub");
+	SetToken("?state", app_support/"Aegisub");
 	SetToken("?data", agi::util::GetBundleSharedSupportDirectory());
 	SetToken("?dictionary", Decode("?data/dictionaries"));
 #endif
-	SetToken("?temp", boost::filesystem::temp_directory_path());
+	SetToken("?temp", agi::fs::path(std::filesystem::temp_directory_path()));
 }
 
 }

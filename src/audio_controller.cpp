@@ -51,7 +51,7 @@ AudioController::AudioController(agi::Context *context)
 	Bind(wxEVT_POWER_RESUME, &AudioController::OnComputerResuming, this);
 #endif
 
-	OPT_SUB("Audio/Player", &AudioController::OnAudioPlayerChanged, this);
+	BindConnection(OPT_SUB("Audio/Player", &AudioController::OnAudioPlayerChanged, this));
 }
 
 AudioController::~AudioController()
@@ -121,7 +121,9 @@ void AudioController::SetTimingController(std::unique_ptr<AudioTimingController>
 {
 	timing_controller = std::move(new_controller);
 	if (timing_controller)
-		timing_controller->AddUpdatedPrimaryRangeListener(&AudioController::OnTimingControllerUpdatedPrimaryRange, this);
+		timing_controller_connection = timing_controller->AddUpdatedPrimaryRangeListener(&AudioController::OnTimingControllerUpdatedPrimaryRange, this);
+	else
+		timing_controller_connection = agi::signal::Connection();
 
 	AnnounceTimingControllerChanged();
 }
@@ -162,7 +164,7 @@ void AudioController::PlayToEnd(int start_ms)
 	if (!player) return;
 
 	int64_t start_sample = SamplesFromMilliseconds(start_ms);
-	player->Play(start_sample, provider->GetNumSamples()-start_sample);
+	player->Play(start_sample, provider->GetNumSampleFrames()-start_sample);
 	playback_mode = PM_ToEnd;
 	playback_timer.Start(20);
 
@@ -195,7 +197,7 @@ int AudioController::GetPlaybackPosition()
 int AudioController::GetDuration() const
 {
 	if (!provider) return 0;
-	return (provider->GetNumSamples() * 1000 + provider->GetSampleRate() - 1) / provider->GetSampleRate();
+	return (provider->GetNumSampleFrames() * 1000 + provider->GetSampleRate() - 1) / provider->GetSampleRate();
 }
 
 TimeRange AudioController::GetPrimaryPlaybackRange() const

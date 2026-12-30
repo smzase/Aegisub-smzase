@@ -14,11 +14,6 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
-/// @file ffmpegsource_common.cpp
-/// @brief Shared code for ffms video and audio providers
-/// @ingroup video_input audio_input ffms
-///
-
 #ifdef WITH_BESTSOURCE
 #include "bestsource_common.h"
 #include "tracklist.h"
@@ -27,6 +22,7 @@ extern "C" {
 #include <libavutil/avutil.h>
 }
 
+#include "compat.h"
 #include "format.h"
 #include "options.h"
 #include "utils.h"
@@ -35,13 +31,16 @@ extern "C" {
 #include <libaegisub/path.h>
 
 #include <boost/crc.hpp>
-#include <boost/filesystem/path.hpp>
+#include <exception>
+#include <wx/choicdlg.h>
+
+#undef CreateDirectory
 
 namespace provider_bs {
 
 std::pair<TrackSelection, bool> SelectTrack(agi::fs::path const& filename, bool audio) {
 	std::map<std::string, std::string> opts;
-	BestTrackList tracklist(filename.string(), &opts);
+	BestTrackList tracklist(filename, &opts);
 
 	int n = tracklist.GetNumTracks();
 	AVMediaType type = audio ? AVMEDIA_TYPE_AUDIO : AVMEDIA_TYPE_VIDEO;
@@ -51,12 +50,16 @@ std::pair<TrackSelection, bool> SelectTrack(agi::fs::path const& filename, bool 
 	bool has_audio = false;
 
 	for (int i = 0; i < n; i++) {
-		BestTrackList::TrackInfo info = tracklist.GetTrackInfo(i);
+		auto const& info = tracklist.GetTrackInfo(i);
 		has_audio = has_audio || (info.MediaType == AVMEDIA_TYPE_AUDIO);
 
 		if (info.MediaType == type) {
 			TrackNumbers.push_back(i);
-			Choices.Add(agi::wxformat(_("Track %02d: %s"), i, info.CodecString));
+			auto metadata = tracklist.GetTrackMetadata(i);
+			auto description = info.CodecString;
+			if (!metadata["language"].empty()) description += " - [" + metadata["language"] + "]";
+			if (!metadata["title"].empty()) description += " - " + metadata["title"];
+			Choices.Add(agi::wxformat(_("Track %02d: %s"), i, description));
 		}
 	}
 
@@ -81,25 +84,41 @@ std::pair<TrackSelection, bool> SelectTrack(agi::fs::path const& filename, bool 
 	return std::make_pair(result, has_audio);
 }
 
-std::string GetCacheFile(agi::fs::path const& filename) {
+agi::fs::path GetCacheFile(agi::fs::path const& filename) {
+	auto key = filename.lexically_normal().string();
 	boost::crc_32_type hash;
-	hash.process_bytes(filename.string().c_str(), filename.string().size());
+	hash.process_bytes(key.data(), key.size());
 
-	auto result = config::path->Decode("?local/bsindex/" + filename.filename().string() + "_" + std::to_string(hash.checksum()) + "_" + std::to_string(agi::fs::ModifiedTime(filename)));
+	auto modified = agi::fs::ModifiedTime(filename).time_since_epoch().count();
+	auto result = config::path->Decode("?cache/bsindex/" + std::to_string(hash.checksum()) + "_" + std::to_string(modified));
 	agi::fs::CreateDirectory(result.parent_path());
 
-	return result.string();
+	return result;
+}
+
+void Index(agi::BackgroundRunner *br, std::string const& message, std::function<void(ProgressFunction const&)> load) {
+	std::exception_ptr error;
+	br->Run([&](agi::ProgressSink *ps) {
+		ps->SetTitle(from_wx(_("Indexing")));
+		ps->SetMessage(message);
+		try {
+			load([ps](int, int64_t current, int64_t total) {
+				if (total > 0) ps->SetProgress(current, total);
+				return !ps->IsCancelled();
+			});
+		}
+		catch (...) {
+			error = std::current_exception();
+		}
+	});
+	if (error) std::rethrow_exception(error);
 }
 
 void CleanBSCache() {
-	CleanCache(config::path->Decode("?local/bsindex/"),
+	CleanCache(config::path->Decode("?cache/bsindex/"),
 		"*.bsindex",
 		OPT_GET("Provider/BestSource/Cache/Size")->GetInt(),
 		OPT_GET("Provider/BestSource/Cache/Files")->GetInt());
-
-	// Delete old cache files: TODO remove this after a while
-	CleanCache(config::path->Decode("?local/bsindex/"),
-		"*.json", 0, 0);
 }
 }
 

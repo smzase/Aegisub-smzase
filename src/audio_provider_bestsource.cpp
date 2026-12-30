@@ -30,9 +30,7 @@
 #include "options.h"
 
 #include <libaegisub/fs.h>
-#include <libaegisub/make_unique.h>
-#include <libaegisub/background_runner.h>
-#include <libaegisub/log.h>
+#include <wx/translation.h>
 
 #include <map>
 
@@ -40,9 +38,8 @@ namespace {
 class BSAudioProvider final : public agi::AudioProvider {
 	std::map<std::string, std::string> bsopts;
 	std::unique_ptr<BestAudioSource> bs;
-	BSAudioProperties properties;
 
-	void FillBuffer(void *Buf, int64_t Start, int64_t Count) const override;
+	void FillBuffer(void *buf, int64_t start, int64_t count) const override;
 public:
 	BSAudioProvider(agi::fs::path const& filename, agi::BackgroundRunner *br);
 
@@ -62,47 +59,42 @@ BSAudioProvider::BSAudioProvider(agi::fs::path const& filename, agi::BackgroundR
 	else if (track == provider_bs::TrackSelection::None)
 		throw agi::UserCancelException("audio loading cancelled by user");
 
-	bool cancelled = false;
-	br->Run([&](agi::ProgressSink *ps) {
-		ps->SetTitle(from_wx(_("Indexing")));
-		ps->SetMessage(from_wx(_("Indexing file... This will take a while!")));
-		try {
-			bs = agi::make_unique<BestAudioSource>(filename.string(), static_cast<int>(track), -1, false, 0, 1, provider_bs::GetCacheFile(filename), &bsopts, 0, [=](int Track, int64_t Current, int64_t Total) {
-				ps->SetProgress(Current, Total);
-				return !ps->IsCancelled();
-			});
-		} catch (BestSourceException const& err) {
-			if (std::string(err.what()) == "Indexing canceled by user")
-				cancelled = true;
-			else
-				throw err;
-		}
+	auto cache = provider_bs::GetCacheFile(filename);
+	provider_bs::Index(br, from_wx(_("Indexing file... This will take a while!")), [&](auto const& progress) {
+		bs = std::make_unique<BestAudioSource>(filename, static_cast<int>(track), -1, 0,
+		                                       bcmAutoAbsolutePath, cache, &bsopts, 0, progress);
 	});
-	if (cancelled)
-		throw agi::UserCancelException("audio loading cancelled by user");
 
+	if (bs->GetFormatSets().size() != 1)
+		throw agi::AudioProviderError("Variable audio format");
+	bs->SelectFormatSet(0);
 	bs->SetMaxCacheSize(OPT_GET("Provider/Audio/BestSource/Max Cache Size")->GetInt() << 20);
-	properties = bs->GetAudioProperties();
+	auto const& properties = bs->GetAudioProperties();
 	float_samples = properties.AF.Float;
 	bytes_per_sample = properties.AF.BytesPerSample;
 	sample_rate = properties.SampleRate;
 	channels = properties.Channels;
-	num_samples = properties.NumSamples;
-	decoded_samples = OPT_GET("Provider/Audio/BestSource/Aegisub Cache")->GetBool() ? 0 : num_samples;
+	channel_layout = properties.ChannelLayout;
+	num_sample_frames = properties.NumSamples;
+	decoded_sample_frames = num_sample_frames;
+	if (channels <= 0 || sample_rate <= 0 || num_sample_frames <= 0 || properties.NumFrames <= 0)
+		throw agi::AudioDataNotFound("Invalid BestSource audio stream");
 }
-catch (BestSourceException const& err) {
-	throw agi::AudioProviderError("Failed to create BestAudioSource");
+catch (std::exception const& err) {
+	throw agi::AudioProviderError(std::string("Failed to create BestAudioSource: ") + err.what());
 }
 
-void BSAudioProvider::FillBuffer(void *Buf, int64_t Start, int64_t Count) const {
-	bs->GetPackedAudio(reinterpret_cast<uint8_t *>(Buf), Start, Count);
+void BSAudioProvider::FillBuffer(void *buf, int64_t start, int64_t count) const try {
+	bs->GetPackedAudio(static_cast<uint8_t *>(buf), start, count);
+}
+catch (BestSourceException const& err) {
+	throw agi::AudioDecodeError(err.what());
 }
 
 }
 
 std::unique_ptr<agi::AudioProvider> CreateBSAudioProvider(agi::fs::path const& file, agi::BackgroundRunner *br) {
-	return agi::make_unique<BSAudioProvider>(file, br);
+	return std::make_unique<BSAudioProvider>(file, br);
 }
 
 #endif /* WITH_BESTSOURCE */
-

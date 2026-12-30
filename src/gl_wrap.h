@@ -19,6 +19,8 @@
 /// @ingroup video_output
 ///
 
+#pragma once
+
 #include "vector2d.h"
 
 #include <vector>
@@ -48,7 +50,7 @@ public:
 
 	void SetScale(Vector2D scale);
 	void SetOrigin(Vector2D origin);
-	void SetRotation(float x, float y, float z);
+	void SetRotation(float x, float y, float z, float zScale = 1);
 	void SetShear(float x, float y);
 	void ResetTransform();
 

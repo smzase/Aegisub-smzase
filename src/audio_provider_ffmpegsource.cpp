@@ -39,8 +39,8 @@
 #include "options.h"
 
 #include <libaegisub/fs.h>
-#include <libaegisub/make_unique.h>
 
+#include <algorithm>
 #include <map>
 
 namespace {
@@ -149,10 +149,11 @@ void FFmpegSourceAudioProvider::LoadAudio(agi::fs::path const& filename) {
 	const FFMS_AudioProperties AudioInfo = *FFMS_GetAudioProperties(AudioSource);
 
 	channels	= AudioInfo.Channels;
+	channel_layout = AudioInfo.ChannelLayout;
 	sample_rate	= AudioInfo.SampleRate;
-	num_samples = AudioInfo.NumSamples;
-	decoded_samples = AudioInfo.NumSamples;
-	if (channels <= 0 || sample_rate <= 0 || num_samples <= 0)
+	num_sample_frames = AudioInfo.NumSamples;
+	decoded_sample_frames = AudioInfo.NumSamples;
+	if (channels <= 0 || sample_rate <= 0 || num_sample_frames <= 0)
 		throw agi::AudioProviderError("sanity check failed, consult your local psychiatrist");
 
 	switch (AudioInfo.SampleFormat) {
@@ -165,20 +166,18 @@ void FFmpegSourceAudioProvider::LoadAudio(agi::fs::path const& filename) {
 			throw agi::AudioProviderError("unknown or unsupported sample format");
 	}
 
-	if (OPT_GET("Provider/Audio/FFmpegSource/Downmix")->GetBool()) {
-		if (channels > 2 || bytes_per_sample != 2 || float_samples) {
-			std::unique_ptr<FFMS_ResampleOptions, decltype(&FFMS_DestroyResampleOptions)>
-				opt(FFMS_CreateResampleOptions(AudioSource), FFMS_DestroyResampleOptions);
-			if (channels > 2)
-				opt->ChannelLayout = FFMS_CH_FRONT_LEFT | FFMS_CH_FRONT_RIGHT;
-			opt->SampleFormat = FFMS_FMT_S16;
-
-			// Might fail if FFMS2 wasn't built with libavresample
-			if (!FFMS_SetOutputFormatA(AudioSource, opt.get(), nullptr)) {
-				channels = channels > 2 ? 2 : channels;
-				bytes_per_sample = 2;
-				float_samples = false;
-			}
+	if (OPT_GET("Provider/Audio/FFmpegSource/Downmix")->GetBool() && (channels > 2 || bytes_per_sample != 2 || float_samples)) {
+		std::unique_ptr<FFMS_ResampleOptions, decltype(&FFMS_DestroyResampleOptions)>
+			opt(FFMS_CreateResampleOptions(AudioSource), FFMS_DestroyResampleOptions);
+		if (!opt) return;
+		if (channels > 2)
+			opt->ChannelLayout = FFMS_CH_FRONT_LEFT | FFMS_CH_FRONT_RIGHT;
+		opt->SampleFormat = FFMS_FMT_S16;
+		if (!FFMS_SetOutputFormatA(AudioSource, opt.get(), &ErrInfo)) {
+			channels = std::min(channels, 2);
+			channel_layout = opt->ChannelLayout;
+			bytes_per_sample = 2;
+			float_samples = false;
 		}
 	}
 }
@@ -186,7 +185,7 @@ void FFmpegSourceAudioProvider::LoadAudio(agi::fs::path const& filename) {
 }
 
 std::unique_ptr<agi::AudioProvider> CreateFFmpegSourceAudioProvider(agi::fs::path const& file, agi::BackgroundRunner *br) {
-	return agi::make_unique<FFmpegSourceAudioProvider>(file, br);
+	return std::make_unique<FFmpegSourceAudioProvider>(file, br);
 }
 
 #endif /* WITH_FFMS2 */

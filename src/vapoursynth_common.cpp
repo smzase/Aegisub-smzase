@@ -19,24 +19,24 @@
 
 #include "vapoursynth_wrap.h"
 #include "options.h"
+#include "provider_file_formats.h"
 #include "utils.h"
 #include <libaegisub/background_runner.h>
 #include <libaegisub/format.h>
 #include <libaegisub/fs.h>
+#include <libaegisub/log.h>
 #include <libaegisub/path.h>
 #include <libaegisub/scoped_ptr.h>
 #include <libaegisub/util.h>
 
-#include <boost/algorithm/string/replace.hpp>
-
-void SetStringVar(const VSAPI *api, VSMap *map, std::string variable, std::string value) {
+static void SetStringVar(const VSAPI *api, VSMap *map, std::string const& variable, std::string const& value) {
 	if (api->mapSetData(map, variable.c_str(), value.c_str(), -1, dtUtf8, 1))
 		throw VapourSynthError("Failed to set VSMap entry");
 }
 
-int OpenScriptOrVideo(const VSAPI *api, const VSSCRIPTAPI *sapi, VSScript *script, agi::fs::path const& filename, std::string default_script) {
+int OpenScriptOrVideo(const VSAPI *api, const VSSCRIPTAPI *sapi, VSScript *script, agi::fs::path const& filename, std::string const& default_script) {
 	int result;
-	if (agi::fs::HasExtension(filename, "py") || agi::fs::HasExtension(filename, "vpy")) {
+	if (IsVapourSynthScript(filename)) {
 		result = sapi->evaluateFile(script, filename.string().c_str());
 	} else {
 		agi::scoped_holder<VSMap *> map(api->createMap(), api->freeMap);
@@ -44,15 +44,15 @@ int OpenScriptOrVideo(const VSAPI *api, const VSSCRIPTAPI *sapi, VSScript *scrip
 			throw VapourSynthError("Failed to create VSMap for script info");
 
 		SetStringVar(api, map, "filename", filename.string());
-		auto vscache = config::path->Decode("?local/vscache");
+		auto vscache = config::path->Decode("?cache/vscache");
 		agi::fs::CreateDirectory(vscache);
 		SetStringVar(api, map, "__aegi_vscache", vscache.string());
-#ifdef WIN32
+#ifdef _WIN32
 		SetStringVar(api, map, "__aegi_vsplugins", config::path->Decode("?data/vapoursynth").string());
 #else
 		SetStringVar(api, map, "__aegi_vsplugins", "");
 #endif
-		for (std::string dir : { "data", "dictionary", "local", "script", "temp", "user", })
+		for (std::string dir : { "cache", "data", "dictionary", "local", "script", "state", "temp", "user" })
 			// Don't include ?audio and ?video in here since these only hold the paths to the previous audio/video files.
 			SetStringVar(api, map, "__aegi_" + dir, config::path->Decode("?" + dir).string());
 
@@ -69,12 +69,12 @@ int OpenScriptOrVideo(const VSAPI *api, const VSSCRIPTAPI *sapi, VSScript *scrip
 	return result;
 }
 
-void VSLogToProgressSink(int msgType, const char *msg, void *userData) {
+void VS_CC VSLogToProgressSink(int msgType, const char *msg, void *userData) {
 	auto sink = reinterpret_cast<agi::ProgressSink *>(userData);
 
 	std::string msgStr(msg);
-	int commaPos = msgStr.find(',');
-	if (commaPos) {
+	auto commaPos = msgStr.find(',');
+	if (commaPos != std::string::npos) {
 		std::string command = msgStr.substr(0, commaPos);
 		std::string tail = msgStr.substr(commaPos + 1, msgStr.length());
 
@@ -112,11 +112,11 @@ void VSLogToProgressSink(int msgType, const char *msg, void *userData) {
 	if (msgType < loglevel)
 		return;
 
-	sink->Log(msgStr);
+	LOG_I("vapoursynth/video") << msgStr;
 }
 
 void VSCleanCache() {
-	CleanCache(config::path->Decode("?local/vscache/"),
+	CleanCache(config::path->Decode("?cache/vscache/"),
 		"",
 		OPT_GET("Provider/VapourSynth/Cache/Size")->GetInt(),
 		OPT_GET("Provider/VapourSynth/Cache/Files")->GetInt());

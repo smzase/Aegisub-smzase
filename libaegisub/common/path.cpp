@@ -18,38 +18,51 @@
 
 #include "libaegisub/fs.h"
 
-#include <boost/algorithm/string/predicate.hpp>
+#include <algorithm>
+#include <optional>
+#include <utility>
 #include <boost/range/distance.hpp>
 
 namespace {
-static const char *tokens[] = {
+constexpr std::array<std::string_view, 9> tokens = {
 	"?audio",
+	"?cache",		// ?cache also has the legacy alias ?local
 	"?data",
 	"?dictionary",
-	"?local",
 	"?script",
+	"?state",
 	"?temp",
 	"?user",
-	"?video"
+	"?video",
 };
 
-int find_token(const char *str, size_t len) {
-	if (len < 5 || str[0] != '?') return -1;
-	int idx;
-	switch (str[1] + str[4]) {
-	case 'a' + 'i': idx = 0; break;
-	case 'd' + 'a': idx = 1; break;
-	case 'd' + 't': idx = 2; break;
-	case 'l' + 'a': idx = 3; break;
-	case 's' + 'i': idx = 4; break;
-	case 't' + 'p': idx = 5; break;
-	case 'u' + 'r': idx = 6; break;
-	case 'v' + 'e': idx = 7; break;
-	default: return -1;
+// Returns a pair (token index, remaining string).
+std::optional<std::pair<int, std::string_view>> find_token(std::string_view str) {
+	if (str.size() < 5 || str[0] != '?') return std::nullopt;
+
+	// ?cache used to be called ?local but was renamed for better consistency.
+	// Preserve the alias here for backwards compatibility with older configurations and automation scripts.
+	if (str.starts_with("?local")) {
+		constexpr int idx = 1;
+		static_assert(tokens[idx] == "?cache");
+
+		return std::make_pair(idx, str.substr(std::string_view{"?local"}.size()));
 	}
 
-	return strncmp(str, tokens[idx], strlen(tokens[idx])) == 0 ? idx : -1;
+	auto it = std::ranges::find_if(tokens, [&](auto const& tok) { return str.starts_with(tok); });
+
+	if (it == tokens.end())
+		return std::nullopt;
+
+	return std::make_pair(std::distance(tokens.begin(), it), str.substr(it->size()));
 }
+
+std::pair<int, std::string_view> checked_find_token(std::string_view str) {
+	auto result = find_token(str);
+	if (!result) throw agi::InternalError("Bad token: " + std::string(str));
+	return *result;
+}
+
 }
 
 namespace agi {
@@ -60,25 +73,31 @@ Path::Path() {
 	FillPlatformSpecificPaths();
 }
 
-fs::path Path::Decode(std::string const& path) const {
-	int idx = find_token(path.c_str(), path.size());
-	if (idx == -1 || paths[idx].empty())
+fs::path Path::Decode(std::string_view path) const {
+	auto result = find_token(path);
+	if (!result || paths[result->first].empty())
 		return fs::path(path).make_preferred();
-	return (paths[idx]/path.substr(strlen(tokens[idx]))).make_preferred();
+
+	auto [idx, tail] = *result;
+
+	if (tail.size() && (tail[0] == '/' || tail[0] == std::filesystem::path::preferred_separator)) tail.remove_prefix(1);
+	if (tail.empty()) return paths[idx];
+	return (paths[idx]/tail).make_preferred();
 }
 
-fs::path Path::MakeRelative(fs::path const& path, std::string const& token) const {
-	int idx = find_token(token.c_str(), token.size());
-	if (idx == -1) throw agi::InternalError("Bad token: " + token);
+bool Path::IsDummyPath(fs::path const& path) {
+	const auto str = path.string();
+	return str.starts_with("?dummy") || str.starts_with("dummy-audio:");
+}
 
-	return MakeRelative(path, paths[idx]);
+fs::path Path::MakeRelative(fs::path const& path, std::string_view token) const {
+	return MakeRelative(path, paths[checked_find_token(token).first]);
 }
 
 fs::path Path::MakeRelative(fs::path const& path, fs::path const& base) const {
 	if (path.empty() || base.empty()) return path;
 
-	const auto str = path.string();
-	if (boost::starts_with(str, "?dummy") || boost::starts_with(str, "dummy-audio:"))
+	if (IsDummyPath(path))
 		return path;
 
 	// Paths on different volumes can't be made relative to each other
@@ -98,16 +117,16 @@ fs::path Path::MakeRelative(fs::path const& path, fs::path const& base) const {
 	return result;
 }
 
-fs::path Path::MakeAbsolute(fs::path path, std::string const& token) const {
+fs::path Path::MakeAbsolute(fs::path path, std::string_view token) const {
 	if (path.empty()) return path;
-	int idx = find_token(token.c_str(), token.size());
-	if (idx == -1) throw agi::InternalError("Bad token: " + token);
+	auto [idx, _] = checked_find_token(token);
 
 	path.make_preferred();
-	const auto str = path.string();
-	if (boost::starts_with(str, "?dummy") || boost::starts_with(str, "dummy-audio:"))
+	if (IsDummyPath(path))
 		return path;
-	return (paths[idx].empty() || path.is_absolute()) ? path : paths[idx]/path;
+	if (!paths[idx].empty() && !path.is_absolute())
+		path = paths[idx]/path;
+	return path.lexically_normal();
 }
 
 std::string Path::Encode(fs::path const& path) const {
@@ -128,9 +147,8 @@ std::string Path::Encode(fs::path const& path) const {
 	return shortest;
 }
 
-void Path::SetToken(const char *token_name, fs::path const& token_value) {
-	int idx = find_token(token_name, strlen(token_name));
-	if (idx == -1) throw agi::InternalError("Bad token: " + std::string(token_name));
+void Path::SetToken(std::string_view token_name, fs::path const& token_value) {
+	auto [idx, _] = checked_find_token(token_name);
 
 	if (token_value.empty())
 		paths[idx] = token_value;
@@ -142,6 +160,12 @@ void Path::SetToken(const char *token_name, fs::path const& token_value) {
 		if (fs::FileExists(paths[idx]))
 			paths[idx] = paths[idx].parent_path();
 	}
+}
+
+void Path::SetUserDir(fs::path const& dir) {
+	SetToken("?user", dir);
+	SetToken("?cache", dir);
+	SetToken("?state", dir);
 }
 
 }

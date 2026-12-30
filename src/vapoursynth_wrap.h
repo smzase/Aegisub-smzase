@@ -19,6 +19,8 @@
 /// @ingroup video_input audio_input
 ///
 
+#pragma once
+
 #ifdef WITH_VAPOURSYNTH
 
 #include <mutex>

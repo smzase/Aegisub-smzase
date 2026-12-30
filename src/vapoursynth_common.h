@@ -14,13 +14,15 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
+#pragma once
+
 #ifdef WITH_VAPOURSYNTH
 #include "VSScript4.h"
 
-#include <libaegisub/fs_fwd.h>
+#include <libaegisub/fs.h>
 
-int OpenScriptOrVideo(const VSAPI *api, const VSSCRIPTAPI *sapi, VSScript *script, agi::fs::path const& filename, std::string default_script);
+int OpenScriptOrVideo(const VSAPI *api, const VSSCRIPTAPI *sapi, VSScript *script, agi::fs::path const& filename, std::string const& default_script);
 void VSCleanCache();
-void VSLogToProgressSink(int msgType, const char *msg, void *userData);
+void VS_CC VSLogToProgressSink(int msgType, const char *msg, void *userData);
 
 #endif // WITH_VAPOURSYNTH

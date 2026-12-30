@@ -260,6 +260,9 @@
 		]
 	},
 	"Subtitle Grid" : {
+		"time/align" : [
+			"KP_Tab"
+		],
 		"subtitle/select/all" : [
 			"Ctrl-A"
 		],
@@ -289,9 +292,6 @@
 		],
 		"video/frame/prev/large" : [
 			"Alt-Left"
-		],
-		"time/align" : [
-			"KP_TAB"
 		]
 	},
 	"Translation Assistant" : {
@@ -319,6 +319,9 @@
 		]
 	},
 	"Video" : {
+		"time/align" : [
+			"KP_Tab"
+		],
 		"video/frame/next" : [
 			"Right"
 		],

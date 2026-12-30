@@ -28,6 +28,7 @@
 
 extern "C" {
 #include <libavutil/frame.h>
+#include <libavutil/mathematics.h>
 #include <libavutil/pixfmt.h>
 #include <libswscale/swscale.h>
 }
@@ -40,11 +41,15 @@ namespace agi { class BackgroundRunner; }
 #include <libaegisub/fs.h>
 #include <libaegisub/path.h>
 #include <libaegisub/dispatch.h>
-#include <libaegisub/make_unique.h>
+#include <algorithm>
+#include <limits>
+#include <wx/msgdlg.h>
 #include <libaegisub/background_runner.h>
 #include <libaegisub/log.h>
 #include <libaegisub/format.h>
 #include <libaegisub/scoped_ptr.h>
+
+namespace ycbcr = agi::ycbcr;
 
 namespace {
 
@@ -60,9 +65,9 @@ class BSVideoProvider final : public VideoProvider {
 	std::vector<int> Keyframes;
 	agi::vfr::Framerate Timecodes;
 	AVPixelFormat pixfmt;
-	std::string colorspace;
-	int video_cs = -1;		// Reported or guessed color matrix of first frame
-	int video_cr = -1;		// Reported or guessed color range of first frame
+	ycbcr::Header matrix{ycbcr::header_none{}};
+	ycbcr::header_colorspace source_colorspace;
+	bool hdr = false;
 	bool has_audio = false;
 
 	bool is_linear = false;
@@ -70,35 +75,37 @@ class BSVideoProvider final : public VideoProvider {
 	agi::scoped_holder<SwsContext *> sws_context;
 
 public:
-	BSVideoProvider(agi::fs::path const& filename, std::string const& colormatrix, agi::BackgroundRunner *br);
+	BSVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br);
 
 	void GetFrame(int n, VideoFrame &out) override;
 
-	void SetColorSpace(std::string const& matrix) override { colorspace = matrix; }
+	void SetColorSpace(ycbcr::Header value) override { matrix = value; }
 
-	int GetFrameCount() const override { return properties.NumFrames; };
+	int GetFrameCount() const override { return static_cast<int>(apply_rff ? properties.NumRFFFrames : properties.NumFrames); }
 
 	int GetWidth() const override { return properties.Width; };
 	int GetHeight() const override { return properties.Height; };
-	double GetDAR() const override { return ((double) properties.Width * properties.SAR.Num) / (properties.Height * properties.SAR.Den); };
+	double GetDAR() const override {
+		if (properties.SAR.Num <= 0 || properties.SAR.Den <= 0) return 0;
+		return double(properties.Width) * properties.SAR.Num / (double(properties.Height) * properties.SAR.Den);
+	}
 
 	agi::vfr::Framerate GetFPS() const override { return Timecodes; };
-	std::string GetColorSpace() const override { return colorspace; };
-	std::string GetRealColorSpace() const override {
-		std::string result = ColorMatrix::colormatrix_description(video_cs, video_cr);
-		if (result == "") {
-			return "None";
-		}
-		return result;
-	};
+	ycbcr::header_colorspace GetColorSpace() const override {
+		auto cs = source_colorspace;
+		matrix.override_colorspace(cs.matrix, cs.range, properties.Width, properties.Height);
+		return cs;
+	}
+	ycbcr::header_colorspace GetRealColorSpace() const override { return source_colorspace; }
+	bool IsHDRorWCG() const override { return hdr; }
 	std::vector<int> GetKeyFrames() const override { return Keyframes; };
 	std::string GetDecoderName() const override { return "BestSource"; };
 	bool WantsCaching() const override { return false; };
 	bool HasAudio() const override { return has_audio; };
 };
 
-BSVideoProvider::BSVideoProvider(agi::fs::path const& filename, std::string const& colormatrix, agi::BackgroundRunner *br) try
-: apply_rff(OPT_GET("Provider/Video/BestSource/Apply RFF"))
+BSVideoProvider::BSVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br) try
+: apply_rff(OPT_GET("Provider/Video/BestSource/Apply RFF")->GetBool())
 , sws_context(nullptr, sws_freeContext)
 {
 	provider_bs::CleanBSCache();
@@ -111,81 +118,83 @@ BSVideoProvider::BSVideoProvider(agi::fs::path const& filename, std::string cons
 	else if (track_info.first == provider_bs::TrackSelection::None)
 		throw agi::UserCancelException("video loading cancelled by user");
 
-	bool cancelled = false;
-	br->Run([&](agi::ProgressSink *ps) {
-		ps->SetTitle(from_wx(_("Indexing")));
-		ps->SetMessage(from_wx(_("Decoding the full track to ensure perfect frame accuracy. This will take a while!")));
-		try {
-			bs = agi::make_unique<BestVideoSource>(filename.string(), "", 0, static_cast<int>(track_info.first), false, OPT_GET("Provider/Video/BestSource/Threads")->GetInt(), 1, provider_bs::GetCacheFile(filename), &bsopts, [=](int Track, int64_t Current, int64_t Total) {
-				ps->SetProgress(Current, Total);
-				return !ps->IsCancelled();
-			});
-		} catch (BestSourceException const& err) {
-			if (std::string(err.what()) == "Indexing canceled by user")
-				cancelled = true;
-			else
-				throw err;
-		}
+	auto cache = provider_bs::GetCacheFile(filename);
+	auto threads = OPT_GET("Provider/Video/BestSource/Threads")->GetInt();
+	provider_bs::Index(br, from_wx(_("Decoding the full track to ensure perfect frame accuracy. This will take a while!")), [&](auto const& progress) {
+		bs = std::make_unique<BestVideoSource>(filename, "", 0, static_cast<int>(track_info.first), 0,
+		                                       threads, bcmAutoAbsolutePath, cache, &bsopts, progress);
 	});
-	if (cancelled)
-		throw agi::UserCancelException("video loading cancelled by user");
 
+	if (bs->GetFormatSets().size() != 1)
+		throw VideoOpenError("Variable video format");
+	bs->SelectFormatSet(0);
 	bs->SetMaxCacheSize(OPT_GET("Provider/Video/BestSource/Max Cache Size")->GetInt() << 20);
 	bs->SetSeekPreRoll(OPT_GET("Provider/Video/BestSource/Seek Preroll")->GetInt());
 
 	properties = bs->GetVideoProperties();
 
+	apply_rff = apply_rff && properties.NumRFFFrames > 0 && properties.NumRFFFrames != properties.NumFrames;
+	if (properties.NumFrames <= 0 || properties.NumFrames > std::numeric_limits<int>::max() ||
+	    (apply_rff && properties.NumRFFFrames > std::numeric_limits<int>::max()))
+		throw VideoOpenError("Invalid BestSource frame count");
+
+	std::vector<int> timecodes;
+	timecodes.reserve(properties.NumFrames);
 	br->Run([&](agi::ProgressSink *ps) {
 		ps->SetTitle(from_wx(_("Scanning")));
 		ps->SetMessage(from_wx(_("Reading timecodes and frame/sample data")));
+		int64_t fields = 0;
+		for (int n = 0; n < properties.NumFrames; ++n) {
+			const auto& info = bs->GetFrameInfo(n);
+			if (info.KeyFrame)
+				Keyframes.push_back(apply_rff ? static_cast<int>(fields / 2) : n);
+			fields += 2 + info.RepeatPict;
 
-		std::vector<int> TimecodesVector;
-		for (int n = 0; n < properties.NumFrames; n++) {
-			const BestVideoSource::FrameInfo &info = bs->GetFrameInfo(n);
-			if (info.KeyFrame) {
-				Keyframes.push_back(n);
-			}
-
-			TimecodesVector.push_back(1000 * info.PTS * properties.TimeBase.Num / properties.TimeBase.Den);
-
-			if (n % 16 == 0) {
-				if (ps->IsCancelled())
-					return;
+			if (!apply_rff && info.PTS != AV_NOPTS_VALUE && properties.TimeBase.Den)
+				timecodes.push_back(av_rescale_q(info.PTS, {properties.TimeBase.Num, properties.TimeBase.Den}, {1, 1000}));
+			if (n % 256 == 0) {
+				if (ps->IsCancelled()) return;
 				ps->SetProgress(n, properties.NumFrames);
 			}
 		}
-
-		if (TimecodesVector.size() < 2 || TimecodesVector.front() == TimecodesVector.back()) {
-			Timecodes = (double) properties.FPS.Num / properties.FPS.Den;
-		} else {
-			Timecodes = agi::vfr::Framerate(TimecodesVector);
-		}
 	});
+	if (std::ssize(timecodes) == properties.NumFrames && timecodes.size() >= 2 && timecodes.front() != timecodes.back())
+		Timecodes = agi::vfr::Framerate(std::move(timecodes));
+	else if (properties.FPS.Num > 0 && properties.FPS.Den > 0)
+		Timecodes = agi::vfr::Framerate(properties.FPS.Num, properties.FPS.Den);
+	else
+		Timecodes = 25.0;
 
 	// Decode the first frame to get the color space and pixel format
 	std::unique_ptr<BestVideoFrame> frame(bs->GetFrame(0));
+	if (!frame) throw VideoOpenError("Could not decode the first frame");
 	auto avframe = frame->GetAVFrame();
-	video_cs = avframe->colorspace;
-	video_cr = avframe->color_range;
-	ColorMatrix::guess_colorspace(video_cs, video_cr, properties.Width, properties.Height);
+	if (avframe->width <= 0 || avframe->height <= 0 || avframe->width > std::numeric_limits<int>::max() / 4 ||
+	    avframe->width != properties.Width || avframe->height != properties.Height)
+		throw VideoOpenError("Invalid BestSource frame dimensions");
+	source_colorspace = {static_cast<agi::ycbcr_matrix>(avframe->colorspace), static_cast<agi::ycbcr_range>(avframe->color_range)};
+	hdr = avframe->color_trc == AVCOL_TRC_SMPTE2084 || avframe->color_trc == AVCOL_TRC_ARIB_STD_B67 ||
+	      avframe->color_primaries == AVCOL_PRI_BT2020 || avframe->color_primaries == AVCOL_PRI_SMPTE431 ||
+	      avframe->color_primaries == AVCOL_PRI_SMPTE432 || frame->DolbyVisionRPUSize;
 	pixfmt = (AVPixelFormat) avframe->format;
 
 	sws_context = sws_getContext(
 			properties.Width, properties.Height, pixfmt,
 			properties.Width, properties.Height, AV_PIX_FMT_BGR0,
-			SWS_BICUBIC, nullptr, nullptr, nullptr);
+			SWS_FULL_CHR_H_INT | SWS_FULL_CHR_H_INP | SWS_ACCURATE_RND | SWS_BICUBIC, nullptr, nullptr, nullptr);
 
 	if (sws_context == nullptr) {
-		throw VideoDecodeError("Cannot convert frame to RGB!");
+		throw VideoOpenError("Cannot convert frame to RGB!");
 	}
 
 	SetColorSpace(colormatrix);
 }
-catch (BestSourceException const& err) {
-	throw VideoOpenError(agi::format("Failed to create BestVideoSource: %s",  + err.what()));
+catch (std::exception const& err) {
+	throw VideoOpenError(agi::format("Failed to create BestVideoSource: %s", err.what()));
 }
 
-void BSVideoProvider::GetFrame(int n, VideoFrame &out) {
+void BSVideoProvider::GetFrame(int n, VideoFrame &out) try {
+	n = std::clamp(n, 0, GetFrameCount() - 1);
 	std::unique_ptr<BestVideoFrame> bsframe(apply_rff ? bs->GetFrameWithRFF(n) : bs->GetFrame(n));
 	if (bsframe == nullptr) {
 		throw VideoDecodeError("Couldn't read frame!");
@@ -201,34 +210,38 @@ void BSVideoProvider::GetFrame(int n, VideoFrame &out) {
 
 	const AVFrame *frame = bsframe->GetAVFrame();
 
-	int cs = frame->colorspace;
-	int cr = frame->color_range;
-	ColorMatrix::override_colormatrix(cs, cr, colorspace, properties.Width, properties.Height);
-	const int *coefficients = sws_getCoefficients(cs);
+	auto cs = static_cast<agi::ycbcr_matrix>(frame->colorspace);
+	auto cr = static_cast<agi::ycbcr_range>(frame->color_range);
+	matrix.override_colorspace(cs, cr, properties.Width, properties.Height);
+	const int *coefficients = sws_getCoefficients(static_cast<int>(cs));
 
 	if (frame->format != pixfmt || frame->width != properties.Width || frame->height != properties.Height)
 		throw VideoDecodeError("Video has variable format!");
 
 	sws_setColorspaceDetails(sws_context,
-		coefficients, cr == AVCOL_RANGE_JPEG,
-		coefficients, cr == AVCOL_RANGE_JPEG,
+		coefficients, cr == agi::ycbcr_range::JPEG,
+		coefficients, cr == agi::ycbcr_range::JPEG,
 		0, 1 << 16, 1 << 16);
 
-	out.data.resize(frame->width * frame->height * 4);
-	uint8_t *data[1] = {&out.data[0]};
-	int stride[1] = {frame->width * 4};
-	sws_scale(sws_context, frame->data, frame->linesize, 0, frame->height, data, stride);
+	out.data.resize(size_t(frame->width) * frame->height * 4);
+	uint8_t *data[4] = {out.data.data()};
+	int stride[4] = {frame->width * 4};
+	if (sws_scale(sws_context, frame->data, frame->linesize, 0, frame->height, data, stride) != frame->height)
+		throw VideoDecodeError("Failed to convert frame to RGB");
 
 	out.width = frame->width;
 	out.height = frame->height;
 	out.pitch = stride[0];
-	out.flipped = false; 		// TODO figure out flipped
+	out.flipped = false;
+}
+catch (BestSourceException const& err) {
+	throw VideoDecodeError(err.what());
 }
 
 }
 
-std::unique_ptr<VideoProvider> CreateBSVideoProvider(agi::fs::path const& path, std::string const& colormatrix, agi::BackgroundRunner *br) {
-	return agi::make_unique<BSVideoProvider>(path, colormatrix, br);
+std::unique_ptr<VideoProvider> CreateBSVideoProvider(agi::fs::path const& path, ycbcr::Header colormatrix, agi::BackgroundRunner *br) {
+	return std::make_unique<BSVideoProvider>(path, colormatrix, br);
 }
 
 #endif /* WITH_BESTSOURCE */

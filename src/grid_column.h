@@ -14,6 +14,8 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
+#pragma once
+
 #include "flyweight_hash.h"
 #include "wx/event.h"
 
@@ -21,10 +23,10 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
+#include <wx/string.h>
 
 class AssDialogue;
 class wxDC;
-class wxString;
 namespace agi { struct Context; }
 
 class WidthHelper {

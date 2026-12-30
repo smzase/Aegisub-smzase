@@ -27,11 +27,6 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
-/// @file audio_player.h
-/// @brief Declaration of base-class for audio players
-/// @ingroup main_headers audio_output
-///
-
 #pragma once
 
 #include <libaegisub/exception.h>
@@ -45,11 +40,7 @@ namespace agi { class AudioProvider; }
 class wxWindow;
 
 class AudioPlayer {
-protected:
-	agi::AudioProvider *provider;
-
 public:
-	AudioPlayer(agi::AudioProvider *provider) : provider(provider) { }
 	virtual ~AudioPlayer() = default;
 
 	virtual void Play(int64_t start,int64_t count)=0;	// Play sample range

@@ -14,10 +14,11 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
-#include <libaegisub/fs_fwd.h>
+#pragma once
+
+#include <libaegisub/fs.h>
 #include <libaegisub/scoped_ptr.h>
 
-#include <boost/filesystem/path.hpp>
 #include <functional>
 #include <map>
 #include <string>
@@ -45,7 +46,6 @@ struct CollectionResult {
 class GdiFontFileLister {
 	agi::scoped_holder<HDC> dc_sh;
 	agi::scoped_holder<IDWriteFactory*> dwrite_factory_sh;
-	agi::scoped_holder<IDWriteFontCollection*> font_collection_sh;
 	agi::scoped_holder<IDWriteGdiInterop*> gdi_interop_sh;
 
 public:

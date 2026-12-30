@@ -40,10 +40,12 @@
 #include "utils.h"
 
 #include <libaegisub/ass/time.h>
-#include <libaegisub/make_unique.h>
 
 #include <boost/range/algorithm.hpp>
+
+#include <algorithm>
 #include <unordered_set>
+
 #include <wx/pen.h>
 
 namespace {
@@ -278,7 +280,7 @@ void DialogueTimingMarker::SetPosition(int new_position) {
 /// addition, any markers for inactive lines that start/end at the same time
 /// as the active line starts/ends can optionally be dragged along with the
 /// active line's markers, updating those lines as well.
-class AudioTimingControllerDialogue final : public AudioTimingController {
+class AudioTimingControllerDialogue final : public AudioTimingController, private agi::signal::ConnectionScope {
 	/// The rendering style for the active line's start marker
 	Pen style_left{"Colour/Audio Display/Line boundary Start", "Audio/Line Boundaries Thickness"};
 	/// The rendering style for the active line's end marker
@@ -380,7 +382,7 @@ public:
 
 	// AudioTimingController interface
 	void GetRenderingStyles(AudioRenderingStyleRanges &ranges) const override;
-	void GetLabels(TimeRange const& range, std::vector<AudioLabel> &out) const override { }
+	void GetLabels(TimeRange const&, std::vector<AudioLabel> &) const override { }
 	void Next(NextMode mode) override;
 	void Prev() override;
 	void Revert() override;
@@ -416,9 +418,9 @@ AudioTimingControllerDialogue::AudioTimingControllerDialogue(agi::Context *c)
 , active_line_connection(c->selectionController->AddActiveLineListener(&AudioTimingControllerDialogue::Revert, this))
 , selection_connection(c->selectionController->AddSelectionListener(&AudioTimingControllerDialogue::OnSelectedSetChanged, this))
 {
-	keyframes_provider.AddMarkerMovedListener([=]{ AnnounceMarkerMoved(); });
-	video_position_provider.AddMarkerMovedListener([=](int from, int to) { AnnounceMarkerMoved(from, to); });
-	seconds_provider.AddMarkerMovedListener([=]{ AnnounceMarkerMoved(); });
+	BindConnection(keyframes_provider.AddMarkerMovedListener([this]{ AnnounceMarkerMoved(); }));
+	BindConnection(video_position_provider.AddMarkerMovedListener([this](TimeRange from, TimeRange to) { AnnounceMarkerMoved(from, to); }));
+	BindConnection(seconds_provider.AddMarkerMovedListener([this]{ AnnounceMarkerMoved(); }));
 
 	Revert();
 }
@@ -434,8 +436,8 @@ void AudioTimingControllerDialogue::GetMarkers(const TimeRange &range, AudioMark
 	auto last = std::upper_bound(first, markers.end(), range.end(), marker_ptr_cmp());
 	out_markers.insert(out_markers.end(), first, last);
 
-	keyframes_provider.GetMarkers(range, out_markers);
 	video_position_provider.GetMarkers(range, out_markers);
+	keyframes_provider.GetMarkers(range, out_markers);
 }
 
 void AudioTimingControllerDialogue::OnSelectedSetChanged()
@@ -634,7 +636,7 @@ std::vector<AudioMarker*> AudioTimingControllerDialogue::OnLeftClick(int ms, boo
 	return ret;
 }
 
-std::vector<AudioMarker*> AudioTimingControllerDialogue::OnRightClick(int ms, bool, int sensitivity, int snap_range)
+std::vector<AudioMarker*> AudioTimingControllerDialogue::OnRightClick(int ms, bool, int, int snap_range)
 {
 	clicked_ms = INT_MIN;
 	std::vector<AudioMarker*> ret = GetRightMarkers();
@@ -852,8 +854,8 @@ int AudioTimingControllerDialogue::GetSnapDistance(int snap_range, std::vector<A
 		};
 		snap_markers.clear();
 		TimeRange range(pos - snap_range, pos + snap_range);
-		keyframes_provider.GetMarkers(range, snap_markers);
-		video_position_provider.GetMarkers(range, snap_markers);
+		keyframes_provider.GetSnapMarkers(range, snap_markers);
+		video_position_provider.GetSnapMarkers(range, snap_markers);
 		for (auto marker : snap_markers) check(marker->GetPosition());
 
 		auto next = boost::lower_bound(candidates, pos);
@@ -868,5 +870,5 @@ int AudioTimingControllerDialogue::GetSnapDistance(int snap_range, std::vector<A
 
 std::unique_ptr<AudioTimingController> CreateDialogueTimingController(agi::Context *c)
 {
-	return agi::make_unique<AudioTimingControllerDialogue>(c);
+	return std::make_unique<AudioTimingControllerDialogue>(c);
 }

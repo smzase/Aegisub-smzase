@@ -18,18 +18,19 @@
 
 #include "libaegisub/format.h"
 #include "libaegisub/log.h"
+#include "libaegisub/string.h"
 
-#include <boost/algorithm/string/join.hpp>
-#include <boost/algorithm/string/predicate.hpp>
+#include <algorithm>
 #include <boost/range/adaptor/reversed.hpp>
-#include <boost/regex.hpp>
+#include <cstring>
+#include <string_view>
 
 #ifdef _MSC_VER
 // Disable warnings for noreturn functions having return types
 #pragma warning(disable: 4645 4646)
 #endif
 
-namespace agi { namespace lua {
+namespace agi::lua {
 std::string get_string_or_default(lua_State *L, int idx) {
 	size_t len = 0;
 	const char *str = lua_tolstring(L, idx, &len);
@@ -60,7 +61,7 @@ std::string check_string(lua_State *L, int idx) {
 	return std::string(str, len);
 }
 
-int check_int(lua_State *L, int idx) {
+long check_int(lua_State *L, int idx) {
 	auto v = lua_tointeger(L, idx);
 	if (v == 0 && !lua_isnumber(L, idx))
 		typerror(L, idx, "number");
@@ -113,7 +114,7 @@ static int moon_line(lua_State *L, int lua_line, std::string const& file) {
 
 	// The moonscript line tables give us a character offset into the file,
 	// so now we need to map that to a line number
-	lua_getfield(L, LUA_REGISTRYINDEX, ("raw moonscript: " + file).c_str());
+	lua_getfield(L, LUA_REGISTRYINDEX, ("lua file source: " + file).c_str());
 	if (!lua_isstring(L, -1)) {
 		lua_pop(L, 1);
 		return lua_line;
@@ -122,6 +123,21 @@ static int moon_line(lua_State *L, int lua_line, std::string const& file) {
 	size_t moon_len;
 	auto moon = lua_tolstring(L, -1, &moon_len);
 	return std::count(moon, moon + std::min(moon_len, char_pos), '\n') + 1;
+}
+
+/// Remove the location at the start of a message, like [string "test.lua"]:123:
+static void strip_location(std::string &message) {
+	static constexpr std::string_view start = "[string \"", end = "\"]:";
+	if (!message.starts_with(start)) return;
+	auto pos = message.find(end, start.size());
+	if (pos == message.npos) return;
+
+	auto const line = pos + end.size();
+	pos = line;
+	while (pos < message.size() && message[pos] >= '0' && message[pos] <= '9')
+		++pos;
+	if (pos > line && std::string_view(message).substr(pos).starts_with(": "))
+		message.erase(0, pos + 2);
 }
 
 int add_stack_trace(lua_State *L) {
@@ -140,8 +156,7 @@ int add_stack_trace(lua_State *L) {
 
 	// Strip the location from the error message since it's redundant with
 	// the stack trace
-	boost::regex location(R"(^\[string ".*"\]:[0-9]+: )");
-	message = regex_replace(message, location, "", boost::format_first_only);
+	strip_location(message);
 
 	std::vector<std::string> frames;
 	frames.emplace_back(std::move(message));
@@ -157,7 +172,7 @@ int add_stack_trace(lua_State *L) {
 			std::string file = ar.source;
 			if (file == "=[C]")
 				file = "<C function>";
-			else if (boost::ends_with(file, ".moon"))
+			else if (file.ends_with(".moon"))
 				is_moon = true;
 
 			auto real_line = [&](int line) {
@@ -176,12 +191,12 @@ int add_stack_trace(lua_State *L) {
 		}
 	}
 
-	push_value(L, join(frames | boost::adaptors::reversed, "\n"));
+	push_value(L, agi::Join("\n", frames | boost::adaptors::reversed));
 
 	return 1;
 }
 
-int BOOST_NORETURN error(lua_State *L, const char *fmt, ...) {
+[[noreturn]] int error(lua_State *L, const char *fmt, ...) {
 	va_list argp;
 	va_start(argp, fmt);
 	luaL_where(L, 1);
@@ -191,7 +206,7 @@ int BOOST_NORETURN error(lua_State *L, const char *fmt, ...) {
 	throw error_tag();
 }
 
-int BOOST_NORETURN argerror(lua_State *L, int narg, const char *extramsg) {
+[[noreturn]] int argerror(lua_State *L, int narg, const char *extramsg) {
 	lua_Debug ar;
 	if (!lua_getstack(L, 0, &ar))
 		error(L, "bad argument #%d (%s)", narg, extramsg);
@@ -203,7 +218,7 @@ int BOOST_NORETURN argerror(lua_State *L, int narg, const char *extramsg) {
 		narg, ar.name, extramsg);
 }
 
-int BOOST_NORETURN typerror(lua_State *L, int narg, const char *tname) {
+[[noreturn]] int typerror(lua_State *L, int narg, const char *tname) {
 	const char *msg = lua_pushfstring(L, "%s expected, got %s",
 		tname, luaL_typename(L, narg));
 	argerror(L, narg, msg);
@@ -260,5 +275,4 @@ void LuaStackcheck::dump() {
 }
 #endif
 
-}
 }

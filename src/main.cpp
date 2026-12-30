@@ -56,19 +56,18 @@
 #include "utils.h"
 #include "value_event.h"
 #include "version.h"
+#include "xdg_desktop_portal_utils.h"
 
 #include <libaegisub/dispatch.h>
 #include <libaegisub/format_path.h>
 #include <libaegisub/fs.h>
 #include <libaegisub/io.h>
 #include <libaegisub/log.h>
-#include <libaegisub/make_unique.h>
 #include <libaegisub/path.h>
 #include <libaegisub/util.h>
 
 #include <boost/interprocess/streams/bufferstream.hpp>
-#include <boost/locale.hpp>
-#include <locale>
+#include <optional>
 #include <wx/clipbrd.h>
 #include <wx/msgdlg.h>
 #include <wx/stackwalk.h>
@@ -83,7 +82,45 @@ namespace config {
 
 wxIMPLEMENT_APP(AegisubApp);
 
-static const char *LastStartupState = nullptr;
+[[maybe_unused]] static const char *LastStartupState = nullptr;
+
+/// Get an absolute path from an environment variable, if it's set and non-empty
+/// @param directory Whether the path should be a directory, so that it's
+///                  ignored if it's a file (which agi::Path would treat as
+///                  meaning its parent directory)
+static std::optional<agi::fs::path> PathFromEnv(const char *name, bool directory) {
+	auto value = agi::util::GetEnv(name);
+	if (!value || value->empty())
+		return std::nullopt;
+	auto absolute = agi::fs::Absolute(agi::fs::path(*value));
+	if (directory && agi::fs::FileExists(absolute)) {
+		LOG_W("main") << name << " is set to " << absolute << ", which is a file rather than a directory; ignoring it";
+		return std::nullopt;
+	}
+	return absolute;
+}
+
+static void MigrateVideoScrollOptions() {
+	auto disable_scroll = OPT_SET("Video/Disable Scroll Zoom");
+	auto zoom_by_default = OPT_SET("Video/Default to Video Zoom");
+	auto reverse_zoom = OPT_SET("Video/Reverse Zoom");
+	if (disable_scroll->GetBool()) {
+		OPT_SET("Video/Scroll Action")->SetInt(6);
+		OPT_SET("Video/Ctrl Scroll Action")->SetInt(6);
+		OPT_SET("Video/Shift Scroll Action")->SetInt(6);
+	}
+	else if (zoom_by_default->GetBool() || reverse_zoom->GetBool()) {
+		int content_zoom = reverse_zoom->GetBool() ? 3 : 2;
+		int window_zoom = reverse_zoom->GetBool() ? 1 : 0;
+		OPT_SET("Video/Scroll Action")->SetInt(zoom_by_default->GetBool() ? content_zoom : window_zoom);
+		OPT_SET("Video/Ctrl Scroll Action")->SetInt(zoom_by_default->GetBool() ? window_zoom : content_zoom);
+	}
+	else return;
+
+	disable_scroll->Reset();
+	zoom_by_default->Reset();
+	reverse_zoom->Reset();
+}
 
 #ifdef WITH_STARTUPLOG
 #define StartupLog(a) MessageBox(0, L ## a, L"Aegisub startup log", 0)
@@ -92,13 +129,33 @@ static const char *LastStartupState = nullptr;
 #endif
 
 void AegisubApp::OnAssertFailure(const wxChar *file, int line, const wxChar *func, const wxChar *cond, const wxChar *msg) {
-	LOG_A("wx/assert") << file << ":" << line << ":" << func << "() " << cond << ": " << msg;
+	LOG_A("wx/assert") << wxString(file) << ":" << line << ":" << wxString(func) << "() " << wxString(cond) << ": " << wxString(msg);
 	wxApp::OnAssertFailure(file, line, func, cond, msg);
 }
 
 AegisubApp::AegisubApp() {
 	// http://trac.wxwidgets.org/ticket/14302
 	wxSetEnv("UBUNTU_MENUPROXY", "0");
+
+	// Fallback to X11 if wxGTK implementation is build without Wayland EGL support
+	// Fix https://github.com/TypesettingTools/Aegisub/issues/233
+	#if defined(__WXGTK__) && !wxUSE_GLCANVAS_EGL && !wxHAS_EGL
+		std::string xdg_session_type = agi::util::GetEnv("XDG_SESSION_TYPE").value_or("");
+		std::string wayland_display  = agi::util::GetEnv("WAYLAND_DISPLAY").value_or("");
+		std::string gdk_backend  = agi::util::GetEnv("GDK_BACKEND").value_or("");	// Do not override GDK_BACKEND if it's already manually set
+
+		if ((xdg_session_type == "wayland" || wayland_display.find("wayland") != std::string::npos) && gdk_backend != "x11") {
+			printf("Warning: Running on Wayland, but wxWidgets is not compiled with EGL support.");
+			if (gdk_backend.empty()) {
+				printf(" Falling back to X11.");
+				wxSetEnv("GDK_BACKEND", "x11");
+			} else {
+				printf(" Set GDK_BACKEND=x11 to run Aegisub under X11.");
+			}
+			printf("\n");
+		}
+	#endif
+
 }
 
 namespace {
@@ -122,34 +179,9 @@ bool AegisubApp::OnInit() {
 	// be created now
 	(void)wxLog::GetActiveTarget();
 
-	{
-		// Try to get the UTF-8 version of the current locale
-		auto locale = boost::locale::generator().generate("");
+	agi::util::InitLocale();
 
-		// Check if we actually got a UTF-8 locale
-		using codecvt = std::codecvt<wchar_t, char, std::mbstate_t>;
-		int result = std::codecvt_base::error;
-		if (std::has_facet<codecvt>(locale)) {
-			wchar_t test[] = L"\xFFFE";
-			char buff[8];
-			auto mb = std::mbstate_t();
-			const wchar_t* from_next;
-			char* to_next;
-			result = std::use_facet<codecvt>(locale).out(mb,
-				test, std::end(test), from_next,
-				buff, std::end(buff), to_next);
-		}
-
-		// If we didn't get a UTF-8 locale, force it to a known one
-		if (result != std::codecvt_base::ok)
-			locale = boost::locale::generator().generate("en_US.UTF-8");
-		std::locale::global(locale);
-	}
-
-	boost::filesystem::path::imbue(std::locale());
-
-	// Pointless `this` capture required due to http://gcc.gnu.org/bugzilla/show_bug.cgi?id=51494
-	agi::dispatch::Init([this](agi::dispatch::Thunk f) {
+	agi::dispatch::Init([](agi::dispatch::Thunk f) {
 		auto evt = new ValueEvent<agi::dispatch::Thunk>(EVT_CALL_THUNK, -1, std::move(f));
 		wxTheApp->QueueEvent(evt);
 	});
@@ -164,44 +196,60 @@ bool AegisubApp::OnInit() {
 	});
 
 	config::path = new agi::Path;
-	crash_writer::Initialize(config::path->Decode("?user"));
 
 	agi::log::log = new agi::log::LogSink;
 #ifdef _DEBUG
-	agi::log::log->Subscribe(agi::make_unique<agi::log::EmitSTDOUT>());
+	agi::log::log->Subscribe(std::make_unique<agi::log::EmitSTDOUT>());
 #endif
+
+	// Let the environment relocate Aegisub's files, e.g. to run an uninstalled
+	// build against the source tree or to start with a clean profile:
+	// AEGISUB_DATA_DIR replaces ?data (the bundled files), AEGISUB_USER_DIR
+	// is used for all per-user files instead of the platform's default
+	// locations (or the install dir in portable mode), and AEGISUB_CONFIG is
+	// the config file to use instead of the one in the user dir
+	if (auto data_dir = PathFromEnv("AEGISUB_DATA_DIR", true))
+		config::path->SetToken("?data", *data_dir);
+	auto user_dir = PathFromEnv("AEGISUB_USER_DIR", true);
+	if (user_dir)
+		config::path->SetUserDir(*user_dir);
+	auto config_file = PathFromEnv("AEGISUB_CONFIG", false);
 
 	// Set config file
 	StartupLog("Load local configuration");
 #ifdef __WXMSW__
-	// Try loading configuration from the install dir if one exists there
-	try {
-		auto conf_local(config::path->Decode("?data/config.json"));
-		std::unique_ptr<std::istream> localConfig(agi::io::Open(conf_local));
-		config::opt = new agi::Options(conf_local, GET_DEFAULT_CONFIG(default_config));
+	// Try loading configuration from the install dir if one exists there,
+	// unless the user dir has explicitly been put somewhere else
+	if (!user_dir) {
+		try {
+			auto conf_local(config::path->Decode("?data/config.json"));
+			std::unique_ptr<std::istream> localConfig(agi::io::Open(conf_local));
+			config::opt = new agi::Options(config_file.value_or(conf_local), GET_DEFAULT_CONFIG(default_config));
 
-		// Local config, make ?user mean ?data so all user settings are placed in install dir
-		config::path->SetToken("?user", config::path->Decode("?data"));
-		config::path->SetToken("?local", config::path->Decode("?data"));
-		crash_writer::Initialize(config::path->Decode("?user"));
-	} catch (agi::fs::FileSystemError const&) {
-		// File doesn't exist or we can't read it
-		// Might be worth displaying an error in the second case
+			// Local config, so place all user files in the install dir
+			config::path->SetUserDir(config::path->Decode("?data"));
+		} catch (agi::fs::FileSystemError const&) {
+			// File doesn't exist or we can't read it
+			// Might be worth displaying an error in the second case
+		}
 	}
 #endif
+	crash_writer::Initialize(config::path->Decode("?state"));
 
 	StartupLog("Create log writer");
-	auto path_log = config::path->Decode("?user/log/");
-	agi::fs::CreateDirectory(path_log);
-	agi::log::log->Subscribe(agi::make_unique<agi::log::JsonEmitter>(path_log));
+	auto path_log = config::path->Decode("?state/log/");
+	agi::log::log->Subscribe(std::make_unique<agi::log::JsonEmitter>(path_log));
 	CleanCache(path_log, "*.json", 10, 100);
+
+	LOG_D("path/init") << "Filled platform paths:";
+	for (auto const token : { "?data", "?user", "?state", "?cache", "?dictionary" }) {
+		LOG_D("path/init") << agi::format("  %s = %s", token, config::path->Decode(token).string());
+	}
 
 	StartupLog("Load user configuration");
 	try {
 		if (!config::opt)
-			config::opt = new agi::Options(config::path->Decode("?user/config.json"), GET_DEFAULT_CONFIG(default_config));
-		boost::interprocess::ibufferstream stream((const char *)default_config_platform, sizeof(default_config_platform));
-		config::opt->ConfigNext(stream);
+			config::opt = new agi::Options(config_file.value_or(config::path->Decode("?user/config.json")), GET_DEFAULT_CONFIG(default_config));
 	} catch (agi::Exception& e) {
 		LOG_E("config/init") << "Caught exception: " << e.GetMessage();
 	}
@@ -210,7 +258,7 @@ bool AegisubApp::OnInit() {
 		config::opt->ConfigUser();
 	}
 	catch (agi::Exception const& err) {
-		wxMessageBox("Configuration file is invalid. Error reported:\n" + to_wx(err.GetMessage()), "Error");
+		wxMessageBox(fmt_tl("Configuration file is invalid. Error reported:\n%s", err.GetMessage()), _("Error"));
 	}
 
 #ifdef _WIN32
@@ -224,6 +272,11 @@ bool AegisubApp::OnInit() {
 		}
 	}
 #endif
+
+	if (OPT_GET("Audio/Player")->GetString() == "Xaudio2")
+		OPT_SET("Audio/Player")->SetString("XAudio2");
+
+	MigrateVideoScrollOptions();
 
 #ifdef __WXMSW__
 	dpi::enabled = OPT_GET("App/High DPI")->GetBool();
@@ -242,7 +295,7 @@ bool AegisubApp::OnInit() {
 	hotkey::init();
 
 	StartupLog("Load MRU");
-	config::mru = new agi::MRUManager(config::path->Decode("?user/mru.json"), GET_DEFAULT_CONFIG(default_mru), config::opt);
+	config::mru = new agi::MRUManager(config::path->Decode("?state/mru.json"), GET_DEFAULT_CONFIG(default_mru), config::opt);
 
 	agi::util::SetThreadName("AegiMain");
 
@@ -286,14 +339,16 @@ bool AegisubApp::OnInit() {
 
 		exception_message = _("Oops, Aegisub has crashed!\n\nAn attempt has been made to save a copy of your file to:\n\n%s\n\nAegisub will now close.");
 
+		agi::xdp_utils::Initialize();
+
 		// Load plugins
-		Automation4::ScriptFactory::Register(agi::make_unique<Automation4::LuaScriptFactory>());
+		Automation4::ScriptFactory::Register(std::make_unique<Automation4::LuaScriptFactory>());
 		libass::CacheFonts();
 
 		// Load export filters
 		StartupLog("Register export filters");
-		AssExportFilterChain::Register(agi::make_unique<AssFixStylesFilter>());
-		AssExportFilterChain::Register(agi::make_unique<AssTransformFramerateFilter>());
+		AssExportFilterChain::Register(std::make_unique<AssFixStylesFilter>());
+		AssExportFilterChain::Register(std::make_unique<AssTransformFramerateFilter>());
 
 		StartupLog("Start loading global Automation scripts");
 		config::global_scripts = new Automation4::AutoloadScriptManager(OPT_GET("Path/Automation/Autoload")->GetString());
@@ -373,6 +428,8 @@ int AegisubApp::OnExit() {
 
 	AssExportFilterChain::Clear();
 
+	agi::xdp_utils::Cleanup();
+
 	// Keep this last!
 	delete agi::log::log;
 	crash_writer::Cleanup();
@@ -382,7 +439,7 @@ int AegisubApp::OnExit() {
 
 agi::Context& AegisubApp::NewProjectContext() {
 	auto frame = new FrameMain;
-	frame->Bind(wxEVT_DESTROY, [=](wxWindowDestroyEvent& evt) {
+	frame->Bind(wxEVT_DESTROY, [=, this](wxWindowDestroyEvent& evt) {
 		if (evt.GetWindow() != frame) {
 			evt.Skip();
 			return;
@@ -404,7 +461,7 @@ void AegisubApp::CloseAll() {
 	}
 }
 
-void AegisubApp::UnhandledException(bool stackWalk) {
+void AegisubApp::UnhandledException([[maybe_unused]] bool stackWalk) {
 #if (!defined(_DEBUG) || defined(WITH_EXCEPTIONS)) && (wxUSE_ON_FATAL_EXCEPTION+0)
 	bool any = false;
 	agi::fs::path path;
@@ -412,7 +469,7 @@ void AegisubApp::UnhandledException(bool stackWalk) {
 		auto c = frame->context.get();
 		if (!c || !c->ass || !c->subsController) continue;
 
-		path = config::path->Decode("?user/recovered");
+		path = config::path->Decode("?state/recovered");
 		agi::fs::CreateDirectory(path);
 
 		auto filename = c->subsController->Filename().stem();

@@ -108,13 +108,13 @@ aegisub_src = files(
     'preferences.cpp',
     'preferences_base.cpp',
     'project.cpp',
+    'provider_file_formats.cpp',
     'resolution_resampler.cpp',
     'search_replace_engine.cpp',
     'selection_controller.cpp',
     'spellchecker.cpp',
     'spline.cpp',
     'spline_curve.cpp',
-    'string_codec.cpp',
     'subs_controller.cpp',
     'subs_edit_box.cpp',
     'subs_edit_ctrl.cpp',
@@ -124,7 +124,6 @@ aegisub_src = files(
     'subtitle_format_ebu3264.cpp',
     'subtitle_format_encore.cpp',
     'subtitle_format_microdvd.cpp',
-    'subtitle_format_mkv.cpp',
     'subtitle_format_srt.cpp',
     'subtitle_format_ssa.cpp',
     'subtitle_format_transtation.cpp',
@@ -139,7 +138,7 @@ aegisub_src = files(
     'timeedit_ctrl.cpp',
     'toggle_bitmap.cpp',
     'toolbar.cpp',
-    'tooltip_manager.cpp',
+    'tooltip_binding.cpp',
     'utils.cpp',
     'validators.cpp',
     'vector2d.cpp',
@@ -171,15 +170,17 @@ if host_machine.system() == 'darwin'
     aegisub_src += files(
         'font_file_lister_coretext.mm',
         'osx/osx_utils.mm',
-        'osx/retina_helper.mm',
-        'osx/scintilla_ime.mm',
+        'osx/screenpicker.mm',
     )
+
+    if conf.get('WITH_INTERNAL_WXWIDGETS', 0) != 0
+        aegisub_src += files('osx/scintilla_ime.mm')
+    endif
+
 elif host_machine.system() == 'windows'
     aegisub_src += files(
-        'avisynth_wrap.cpp',
         'crash_writer_minidump.cpp',
         'font_file_lister_gdi.cpp',
-        # 'libass_gdi_fontselect.cpp',
     )
 
     if cc.has_header('wingdi.h')
@@ -199,7 +200,7 @@ elif host_machine.system() == 'windows'
         'bitmaps/windows/eyedropper.cur',
     )
     windows = import('windows')
-    if wx_dep.type_name() != 'not-found' # system wx
+    if not use_bundled_wx # system wx
         raw_wx_windres_args = wx_dep.get_variable(configtool: 'rescomp').split()
         wx_windres_args = []
         foreach arg: raw_wx_windres_args
@@ -242,25 +243,20 @@ opt_src = [
     ['PulseAudio', 'audio_player_pulse.cpp'],
     ['OpenAL', 'audio_player_openal.cpp'],
     ['OSS', 'audio_player_oss.cpp'],
+    ['XAudio2', 'audio_player_xaudio2.cpp'],
+    ['AviSynth', ['avisynth_wrap.cpp', 'audio_provider_avs.cpp', 'video_provider_avs.cpp']],
+    ['BestSource', ['audio_provider_bestsource.cpp', 'video_provider_bestsource.cpp', 'bestsource_common.cpp']],
+    ['VapourSynth', ['vapoursynth_wrap.cpp', 'vapoursynth_common.cpp', 'audio_provider_vs.cpp', 'video_provider_vs.cpp']],
     ['DirectSound', ['audio_player_dsound.cpp',
                      'audio_player_dsound2.cpp']],
-    ['XAudio2', 'audio_player_xaudio2.cpp'],
+
     ['FFMS2', ['audio_provider_ffmpegsource.cpp',
                'video_provider_ffmpegsource.cpp',
                'ffmpegsource_common.cpp']],
-    ['BestSource', ['audio_provider_bestsource.cpp',
-                    'video_provider_bestsource.cpp',
-                    'bestsource_common.cpp']],
-    ['VapourSynth', ['vapoursynth_wrap.cpp',
-                     'vapoursynth_common.cpp',
-                     'audio_provider_vs.cpp',
-                     'video_provider_vs.cpp']],
-
-    ['AviSynth', ['avisynth_wrap.cpp',
-                  'audio_provider_avs.cpp',
-                  'video_provider_avs.cpp']],
 
     ['Hunspell', 'spellchecker_hunspell.cpp'],
+
+    ['libportal', 'xdg_desktop_portal_utils.cpp'],
 ]
 
 foreach opt: opt_src

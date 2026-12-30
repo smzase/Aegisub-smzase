@@ -45,7 +45,6 @@
 #include <libaegisub/charset_conv.h>
 #include <libaegisub/fs.h>
 #include <libaegisub/path.h>
-#include <libaegisub/make_unique.h>
 
 #include <mutex>
 
@@ -64,6 +63,8 @@ public:
 };
 
 AvisynthAudioProvider::AvisynthAudioProvider(agi::fs::path const& filename) try {
+	agi::acs::CheckFileRead(filename);
+
 	std::lock_guard<std::mutex> lock(avs_wrapper.GetMutex());
 
 	try {
@@ -98,25 +99,24 @@ AvisynthAudioProvider::AvisynthAudioProvider(agi::fs::path const& filename) try 
 			throw agi::AudioProviderError("Avisynth error: " + errmsg);
 	}
 }
-catch (AvisynthError& err) {
+catch (AvisynthError const& err) {
 	throw agi::AudioProviderError("Avisynth error: " + std::string(err.msg));
 }
 
 void AvisynthAudioProvider::LoadFromClip(AVSValue clip) {
 	// Check if it has audio
+	if (!clip.IsClip()) throw agi::AudioDataNotFound("No clip returned.");
 	VideoInfo vi = clip.AsClip()->GetVideoInfo();
 	if (!vi.HasAudio()) throw agi::AudioDataNotFound("No audio found.");
 
 	IScriptEnvironment *env = avs_wrapper.GetEnv();
-	AVSValue script;
 
-	// Convert to one channel
-	std::string downmixtype = OPT_GET("Audio/Downmixer")->GetString();
-	if (downmixtype == "ConvertToMono" || downmixtype == "GetLeftChannel" || downmixtype == "GetRightChannel")
-		script = env->Invoke(downmixtype.c_str(), clip);
-	else
-		script = clip;
+	auto downmix = OPT_GET("Audio/Downmixer")->GetString();
+	if (downmix == "ConvertToMono" || downmix == "GetLeftChannel" || downmix == "GetRightChannel")
+		clip = env->Invoke(downmix.c_str(), clip);
 
+	// Convert to 16 bits per sample
+	AVSValue script = env->Invoke("ConvertAudioTo16bit", clip);
 	vi = script.AsClip()->GetVideoInfo();
 
 	// Convert sample rate
@@ -134,20 +134,23 @@ void AvisynthAudioProvider::LoadFromClip(AVSValue clip) {
 
 	// Read properties
 	channels = vi.AudioChannels();
-	decoded_samples = num_samples = vi.num_audio_samples;
+	decoded_sample_frames = num_sample_frames = vi.num_audio_samples;
 	sample_rate = vi.SamplesPerSecond();
 	bytes_per_sample = vi.BytesPerChannelSample();
-	float_samples = vi.IsSampleType(SAMPLE_FLOAT);
+	float_samples = false;
 
 	this->clip = tempclip;
 }
 
-void AvisynthAudioProvider::FillBuffer(void *buf, int64_t start, int64_t count) const {
+void AvisynthAudioProvider::FillBuffer(void *buf, int64_t start, int64_t count) const try {
 	clip->GetAudio(buf, start, count, avs_wrapper.GetEnv());
+}
+catch (AvisynthError const& err) {
+	throw agi::AudioDecodeError(err.msg);
 }
 }
 
 std::unique_ptr<agi::AudioProvider> CreateAvisynthAudioProvider(agi::fs::path const& file, agi::BackgroundRunner *) {
-	return agi::make_unique<AvisynthAudioProvider>(file);
+	return std::make_unique<AvisynthAudioProvider>(file);
 }
 #endif

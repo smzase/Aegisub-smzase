@@ -15,28 +15,38 @@
 #pragma once
 
 #include <cstdlib>
-#include <utility>
+#include <string_view>
+
+struct LibresrcBlob {
+	const unsigned char *data;
+	size_t size;
+	int scale;
+};
 
 #include "bitmap.h"
 #include "default_config.h"
 
+#include <wx/version.h>
+
 class wxBitmap;
+class wxBitmapBundle;
 class wxIcon;
+class wxIconBundle;
 
-struct ButtonImage {
-	const unsigned char *data;
-	size_t size;
-	int width;
-};
-
-wxBitmap libresrc_getbutton(const ButtonImage (&images)[5], int size, double scale, int dir);
-wxBitmap libresrc_getimage(const unsigned char *image, size_t size, double scale=1.0, int dir=0);
+wxBitmap libresrc_getimage(const unsigned char *image, size_t size, int dir=0);
 wxIcon libresrc_geticon(const unsigned char *image, size_t size);
 #define GETIMAGE(a) libresrc_getimage(a, sizeof(a))
-#define BUTTON_IMAGE(name, width) {name##_##width, sizeof(name##_##width), width}
-#define GETBUTTON(name, size, scale, dir) libresrc_getbutton({ \
-	BUTTON_IMAGE(name, 16), BUTTON_IMAGE(name, 24), BUTTON_IMAGE(name, 32), \
-	BUTTON_IMAGE(name, 48), BUTTON_IMAGE(name, 64) }, size, scale, dir)
-#define GETICON(a) libresrc_geticon(a, sizeof(a))
 
-#define GET_DEFAULT_CONFIG(a) std::make_pair(reinterpret_cast<const char *>(a), sizeof(a))
+#define GET_DEFAULT_CONFIG(a) std::string_view(reinterpret_cast<const char *>(a), sizeof(a))
+
+// height is the desired displayed height of the bitmap bundle in DIP.
+// Having to specify this when constructing the bitmap is slightly awkward,
+// but wxWidgets doesn't allow you to scale a wxBitmapBundle after creating it,
+// so the scale has to be set for the individual bitmaps before constructing it.
+wxBitmapBundle libresrc_getbitmapbundle(const LibresrcBlob *images, size_t count, int height, int dir=0);
+
+wxIconBundle libresrc_geticonbundle(const LibresrcBlob *images, size_t count);
+
+#define GETBUNDLE(a, h) libresrc_getbitmapbundle(a, sizeof(a) / sizeof(*a), h)
+#define GETBUNDLEDIR(a, h, d) libresrc_getbitmapbundle(a, sizeof(a) / sizeof(*a), h, d)
+#define GETICONS(a) libresrc_geticonbundle(a, sizeof(a) / sizeof(*a))

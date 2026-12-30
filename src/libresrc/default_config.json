@@ -30,7 +30,7 @@
 		},
 		"Cache" : {
 			"HD" : {
-				"Location" : "default",
+				"Location" : "default"
 			},
 			"Type" : 1
 		},
@@ -50,7 +50,7 @@
 			},
 			"Waveform Style" : 0
 		},
-		"Downmixer" : "ConvertToMono",
+		"Downmixer" : "None",
 		"Drag Timing" : true,
 		"Inactive Lines Display Mode" : 3,
 		"Karaoke" : {
@@ -108,6 +108,8 @@
 			"Line boundary End" : "rgb(0, 0, 216)",
 			"Line boundary Start" : "rgb(216, 0, 0)",
 			"Play Cursor" : "rgb(255,255,255)",
+			"Current Frame Range" : "rgba(255,255,255,255)",
+			"Previous Frame Range" : "rgba(255,255,255,255)",
 			"Seconds Line" : "rgb(0,100,255)",
 			"Spectrum" : "Icy Blue",
 			"Syllable Boundaries" : "rgb(255,255,0)",
@@ -298,8 +300,8 @@
 
 	"Path" : {
 		"Auto" : {
-			"Backup" : "?user/autoback",
-			"Save" : "?user/autosave"
+			"Backup" : "?state/autoback",
+			"Save" : "?state/autosave"
 		},
 		"Automation" : {
 			"Autoload" : "?user/automation/autoload/|?data/automation/autoload/",
@@ -424,8 +426,8 @@
 				{"bool" : true}
 			],
 			"Focus Allow" : true,
-			"Font Face" : "Tahoma",
-			"Font Size" : 8,
+			"Font Face" : "",
+			"Font Size" : 9,
 			"Hide Overrides" : 1,
 			"Hide Overrides Char" : "☀",
 			"Highlight Subtitles in Frame" : true
@@ -460,16 +462,16 @@
 			"Translate Alignments" : true
 		},
 		"MicroDVD": {
-			"Default Style Catalog": "Default",
+			"Default Style Catalog": "Default"
 		},
 		"SRT": {
-			"Default Style Catalog": "Default",
+			"Default Style Catalog": "Default"
 		},
 		"TTXT": {
-			"Default Style Catalog": "Default",
+			"Default Style Catalog": "Default"
 		},
 		"TXT": {
-			"Default Style Catalog": "Default",
+			"Default Style Catalog": "Default"
 		}
 	},
 
@@ -512,6 +514,7 @@
 		},
 		"Paste Lines Over" : {
 			"Fields" : [
+				{"bool" : false},
 				{"bool" : false},
 				{"bool" : false},
 				{"bool" : false},
@@ -644,7 +647,11 @@
 	"Video" : {
 		"Disable Scroll Zoom" : false,
 		"Reverse Zoom" : false,
+		"Default to Video Zoom" : false,
 		"Default Zoom" : 7,
+		"Scroll Action": 0,
+		"Ctrl Scroll Action": 2,
+		"Shift Scroll Action": 4,
 		"Detached" : {
 			"Enabled" : false,
 			"Last" : {
@@ -662,16 +669,25 @@
 			},
 			"Pattern" : false
 		},
-		"Last Script Resolution Mismatch Choice" : 2,
+		"PlayRes Mismatch" : 0,
+		"Last PlayRes Mismatch Choice" : 0,
+		"Untagged Matrix Warning" : true,
+		"HDR Video Warning" : true,
+		"No YCbCr Matrix in Script" : 1,
+		"Last No YCbCr Matrix in Script Choice" : 1,
+		"YCbCr Matrix Mismatch" : 1,
+		"Last YCbCr Matrix Mismatch Choice" : 1,
+		"No LayoutRes in Script" : 1,
+		"Last No LayoutRes in Script Choice" : 1,
+		"LayoutRes Mismatch" : 1,
+		"Last LayoutRes Mismatch Choice" : 0,
 		"Open Audio" : true,
 		"Overscan Mask" : false,
 		"Provider" : "FFmpegSource",
-		"Script Resolution Mismatch" : 1,
 		"Slider" : {
 			"Fast Jump Step" : 10,
 			"Show Keyframes" : true
 		},
-		"Subtitle Sync" : true,
-		"Default to Video Zoom": false
+		"Subtitle Sync" : true
 	}
 }

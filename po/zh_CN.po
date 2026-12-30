@@ -7978,3 +7978,130 @@ msgstr "切换折叠"
 #: ../src/dialog_resample.cpp:167 ../src/dialog_resample.cpp:181
 msgid "x"
 msgstr "×"
+
+#: ../src/command/app.cpp:303 ../src/command/app.cpp:304
+msgid "Hide"
+msgstr "隐藏"
+
+#: ../src/command/app.cpp:305
+msgid "Hide the application"
+msgstr "隐藏应用程序"
+
+#: ../src/command/app.cpp:314 ../src/command/app.cpp:315
+msgid "Hide others"
+msgstr "隐藏其他应用程序"
+
+#: ../src/command/app.cpp:316
+msgid "Hide all other applications"
+msgstr "隐藏所有其他应用程序"
+
+#: ../src/command/app.cpp:327
+msgid "Show all applications"
+msgstr "显示所有应用程序"
+
+#: ../src/command/audio.cpp:85
+msgid "Audio and Video Formats"
+msgstr "音频和视频格式"
+
+#: ../src/dialog_attachments.cpp:226
+#, c-format
+msgid "The attachment \"%s\" was not extracted because its filename is unsafe."
+msgstr "附件“%s”的文件名不安全，未提取该附件。"
+
+#: ../src/dialog_attachments.cpp:227
+msgid "Attachment not extracted"
+msgstr "未提取附件"
+
+#: ../src/dialog_attachments.cpp:233
+#, c-format
+msgid "The file \"%s\" already exists. Do you want to replace it?"
+msgstr "文件“%s”已存在。要替换它吗？"
+
+#: ../src/dialog_attachments.cpp:234
+msgid "Replace existing file?"
+msgstr "替换已有文件？"
+
+#: ../src/preferences.cpp:525
+msgid "Critical"
+msgstr "严重错误"
+
+#: ../src/preferences.cpp:525
+msgid "Information"
+msgstr "信息"
+
+#: ../src/project.cpp:258
+msgid ""
+"The subtitle file references AviSynth scripts. AviSynth scripts can execute "
+"arbitrary code with your user permissions. Only load them if you trust the "
+"subtitle's author. You do not need to load these scripts to view or edit "
+"this subtitle file.\n"
+"\n"
+"Scripts:"
+msgstr "字幕文件引用了多个 AviSynth 脚本。这些脚本可以使用你的用户权限执行任意代码。请仅在信任字幕作者时载入。查看或编辑字幕无需载入这些脚本。\n\n脚本："
+
+#: ../src/project.cpp:259
+msgid ""
+"The subtitle file references an AviSynth script. AviSynth scripts can "
+"execute arbitrary code with your user permissions. Only load it if you trust "
+"the subtitle's author. You do not need to load this script to view or edit "
+"this subtitle file.\n"
+"\n"
+"Script:"
+msgstr "字幕文件引用了一个 AviSynth 脚本。该脚本可以使用你的用户权限执行任意代码。请仅在信任字幕作者时载入。查看或编辑字幕无需载入该脚本。\n\n脚本："
+
+#: ../src/project.cpp:260
+msgid "Load linked AviSynth script?"
+msgstr "载入关联的 AviSynth 脚本？"
+
+#: ../src/project.cpp:262
+msgid ""
+"The subtitle file references scripts that can execute arbitrary code with "
+"your user permissions. Only load them if you trust the subtitle's author. "
+"You do not need to load these scripts to view or edit this subtitle file.\n"
+"\n"
+"Scripts:"
+msgstr "字幕文件引用的脚本可以使用你的用户权限执行任意代码。请仅在信任字幕作者时载入。查看或编辑字幕无需载入关联脚本。\n\n脚本："
+
+#: ../src/project.cpp:263
+msgid "Load linked scripts?"
+msgstr "载入关联脚本？"
+
+#: ../src/project.cpp:267
+msgid ""
+"\n"
+"\n"
+"Do you want to load these scripts now?"
+msgstr "\n\n现在载入这些脚本吗？"
+
+#: ../src/project.cpp:268
+msgid ""
+"\n"
+"\n"
+"Do you want to load this script now?"
+msgstr "\n\n现在载入此脚本吗？"
+
+#: ../src/project.cpp:273
+msgid "Do not load"
+msgstr "不载入"
+
+#: ../src/project.cpp:273
+msgid "Trust author && load"
+msgstr "信任作者并载入"
+
+#: ../src/provider_file_formats.cpp:31
+#, c-format
+msgid ""
+"Could not open %s with the preferred provider:\n"
+"\n"
+"%s\n"
+"Please choose a different audio provider to try:"
+msgstr "首选服务后端无法打开 %s：\n\n%s\n请选择其他音频服务后端重试："
+
+#: ../src/provider_file_formats.cpp:32
+#, c-format
+msgid ""
+"Could not open %s with the preferred provider:\n"
+"\n"
+"%s\n"
+"Please choose a different video provider to try:"
+msgstr "首选服务后端无法打开 %s：\n\n%s\n请选择其他视频服务后端重试："

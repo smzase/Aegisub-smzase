@@ -47,7 +47,7 @@ std::vector<std::string> TranStationSubtitleFormat::GetWriteWildcards() const {
 	return {"transtation.txt"};
 }
 
-void TranStationSubtitleFormat::WriteFile(const AssFile *src, agi::fs::path const& filename, agi::vfr::Framerate const& vfps, std::string const& encoding) const {
+void TranStationSubtitleFormat::WriteFile(const AssFile *src, agi::fs::path const& filename, agi::vfr::Framerate const& vfps, const char *encoding) const {
 	auto fps = AskForFPS(false, true, vfps);
 	if (!fps.IsLoaded()) return;
 
@@ -58,7 +58,7 @@ void TranStationSubtitleFormat::WriteFile(const AssFile *src, agi::fs::path cons
 	RecombineOverlaps(copy);
 	MergeIdentical(copy);
 	StripTags(copy);
-	ConvertNewlines(copy, "\r\n");
+	ConvertNewlines(copy, "\n");
 
 	agi::SmpteFormatter ft(fps);
 	TextFileWriter file(filename, encoding);
@@ -105,6 +105,6 @@ std::string TranStationSubtitleFormat::ConvertLine(AssFile *file, const AssDialo
 	if (nextl_start > 0 && end == nextl_start)
 		end = fps.TimeAtFrame(fps.FrameAtTime(end, agi::vfr::END) - 1, agi::vfr::END);
 
-	std::string header = agi::format("SUB[%i%s%s %s>%s]\r\n", valign, halign, type, ft.ToSMPTE(current->Start), ft.ToSMPTE(end));
+	std::string header = agi::format("SUB[%i%s%s %s>%s]\n", valign, halign, type, ft.ToSMPTE(current->Start), ft.ToSMPTE(end));
 	return header + current->Text.get();
 }

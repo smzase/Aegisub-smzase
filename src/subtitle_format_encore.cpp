@@ -50,7 +50,7 @@ std::vector<std::string> EncoreSubtitleFormat::GetWriteWildcards() const {
 	return {"encore.txt"};
 }
 
-void EncoreSubtitleFormat::WriteFile(const AssFile *src, agi::fs::path const& filename, agi::vfr::Framerate const& video_fps, std::string const&) const {
+void EncoreSubtitleFormat::WriteFile(const AssFile *src, agi::fs::path const& filename, agi::vfr::Framerate const& video_fps, const char *) const {
 	agi::vfr::Framerate fps = AskForFPS(false, true, video_fps);
 	if (!fps.IsLoaded()) return;
 
@@ -61,7 +61,7 @@ void EncoreSubtitleFormat::WriteFile(const AssFile *src, agi::fs::path const& fi
 	RecombineOverlaps(copy);
 	MergeIdentical(copy);
 	StripTags(copy);
-	ConvertNewlines(copy, "\r\n");
+	ConvertNewlines(copy, "\n");
 
 	// Encore wants ; for NTSC and : for PAL
 	// The manual suggests no other frame rates are supported

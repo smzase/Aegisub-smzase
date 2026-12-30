@@ -7787,3 +7787,130 @@ msgstr ""
 #: ../src/dialog_resample.cpp:167 ../src/dialog_resample.cpp:181
 msgid "x"
 msgstr ""
+
+#: ../src/command/app.cpp:303 ../src/command/app.cpp:304
+msgid "Hide"
+msgstr ""
+
+#: ../src/command/app.cpp:305
+msgid "Hide the application"
+msgstr ""
+
+#: ../src/command/app.cpp:314 ../src/command/app.cpp:315
+msgid "Hide others"
+msgstr ""
+
+#: ../src/command/app.cpp:316
+msgid "Hide all other applications"
+msgstr ""
+
+#: ../src/command/app.cpp:327
+msgid "Show all applications"
+msgstr ""
+
+#: ../src/command/audio.cpp:85
+msgid "Audio and Video Formats"
+msgstr ""
+
+#: ../src/dialog_attachments.cpp:226
+#, c-format
+msgid "The attachment \"%s\" was not extracted because its filename is unsafe."
+msgstr ""
+
+#: ../src/dialog_attachments.cpp:227
+msgid "Attachment not extracted"
+msgstr ""
+
+#: ../src/dialog_attachments.cpp:233
+#, c-format
+msgid "The file \"%s\" already exists. Do you want to replace it?"
+msgstr ""
+
+#: ../src/dialog_attachments.cpp:234
+msgid "Replace existing file?"
+msgstr ""
+
+#: ../src/preferences.cpp:525
+msgid "Critical"
+msgstr ""
+
+#: ../src/preferences.cpp:525
+msgid "Information"
+msgstr ""
+
+#: ../src/project.cpp:258
+msgid ""
+"The subtitle file references AviSynth scripts. AviSynth scripts can execute "
+"arbitrary code with your user permissions. Only load them if you trust the "
+"subtitle's author. You do not need to load these scripts to view or edit "
+"this subtitle file.\n"
+"\n"
+"Scripts:"
+msgstr ""
+
+#: ../src/project.cpp:259
+msgid ""
+"The subtitle file references an AviSynth script. AviSynth scripts can "
+"execute arbitrary code with your user permissions. Only load it if you trust "
+"the subtitle's author. You do not need to load this script to view or edit "
+"this subtitle file.\n"
+"\n"
+"Script:"
+msgstr ""
+
+#: ../src/project.cpp:260
+msgid "Load linked AviSynth script?"
+msgstr ""
+
+#: ../src/project.cpp:262
+msgid ""
+"The subtitle file references scripts that can execute arbitrary code with "
+"your user permissions. Only load them if you trust the subtitle's author. "
+"You do not need to load these scripts to view or edit this subtitle file.\n"
+"\n"
+"Scripts:"
+msgstr ""
+
+#: ../src/project.cpp:263
+msgid "Load linked scripts?"
+msgstr ""
+
+#: ../src/project.cpp:267
+msgid ""
+"\n"
+"\n"
+"Do you want to load these scripts now?"
+msgstr ""
+
+#: ../src/project.cpp:268
+msgid ""
+"\n"
+"\n"
+"Do you want to load this script now?"
+msgstr ""
+
+#: ../src/project.cpp:273
+msgid "Do not load"
+msgstr ""
+
+#: ../src/project.cpp:273
+msgid "Trust author && load"
+msgstr ""
+
+#: ../src/provider_file_formats.cpp:31
+#, c-format
+msgid ""
+"Could not open %s with the preferred provider:\n"
+"\n"
+"%s\n"
+"Please choose a different audio provider to try:"
+msgstr ""
+
+#: ../src/provider_file_formats.cpp:32
+#, c-format
+msgid ""
+"Could not open %s with the preferred provider:\n"
+"\n"
+"%s\n"
+"Please choose a different video provider to try:"
+msgstr ""

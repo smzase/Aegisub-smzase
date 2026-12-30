@@ -35,6 +35,7 @@
 #include "aegisublocale.h"
 
 #include "compat.h"
+#include "language_match.h"
 #include "options.h"
 #include "utils.h"
 
@@ -79,12 +80,6 @@ bool AegisubLocale::HasLanguage(std::string const& language) {
 }
 
 std::string AegisubLocale::PickLanguage() {
-	if (active_language.empty()) {
-		wxString os_ui_language = GetTranslations()->GetBestTranslation(AEGISUB_CATALOG);
-		if (!os_ui_language.empty())
-			return from_wx(os_ui_language);
-	}
-
 	wxArrayString langs = GetTranslations()->GetAvailableTranslations(AEGISUB_CATALOG);
 
 	// No translations available, so don't bother asking the user
@@ -94,17 +89,12 @@ std::string AegisubLocale::PickLanguage() {
 	langs.insert(langs.begin(), "en_US");
 
 	// Check if user local language is available, if so, make it first
-	int system_language = wxLocale::GetSystemLanguage();
+	const int system_language = wxLocale::GetSystemLanguage();
 	if (system_language != wxLANGUAGE_UNKNOWN) {
-		auto system_info = wxLocale::GetLanguageInfo(system_language);
+		const wxLanguageInfo *system_info = wxLocale::GetLanguageInfo(system_language);
 		auto it = std::find_if(langs.begin(), langs.end(), [=](wxString const& lang) {
-			auto info = wxLocale::FindLanguageInfo(lang);
-			if (!system_info || !info) return false;
-#if wxCHECK_VERSION(3, 2, 0)
-			return info->Language == system_language || info->GetCanonicalWithRegion() == system_info->GetCanonicalWithRegion();
-#else
-			return info->Language == system_language || info->CanonicalName == system_info->CanonicalName;
-#endif
+			const wxLanguageInfo *info = wxLocale::FindLanguageInfo(lang);
+			return system_info && info && LanguagesMatch(*system_info, *info);
 		});
 		if (it != langs.end())
 			std::rotate(langs.begin(), it, it + 1);

@@ -33,26 +33,27 @@
 #include "ass_style.h"
 #include "compat.h"
 #include "dialog_progress.h"
+#include "format.h"
 #include "include/aegisub/context.h"
 #include "options.h"
-#include "string_codec.h"
 #include "subs_controller.h"
 
+#include <libaegisub/ass/string_codec.h>
 #include <libaegisub/dispatch.h>
-#include <libaegisub/format.h>
 #include <libaegisub/fs.h>
 #include <libaegisub/path.h>
-#include <libaegisub/make_unique.h>
 #include <libaegisub/split.h>
+#include <libaegisub/string.h>
 
 #include <boost/algorithm/string/replace.hpp>
-#include <boost/algorithm/string/trim.hpp>
 #include <algorithm>
 #include <chrono>
+#include <ranges>
 #include <thread>
 
 #include <wx/dcmemory.h>
 #include <wx/log.h>
+#include <wx/msgdlg.h>
 #include <wx/sizer.h>
 #include <wx/thread.h>
 
@@ -73,6 +74,8 @@ namespace Automation4 {
 
 #ifdef WIN32
 		// This is almost copypasta from TextSub
+		auto font_name = agi::charset::ConvertW(style->font);
+		auto wtext = agi::charset::ConvertW(text);
 		auto dc = CreateCompatibleDC(nullptr);
 		if (!dc) return false;
 
@@ -89,14 +92,16 @@ namespace Automation4 {
 		lf.lfClipPrecision = CLIP_DEFAULT_PRECIS;
 		lf.lfQuality = ANTIALIASED_QUALITY;
 		lf.lfPitchAndFamily = DEFAULT_PITCH|FF_DONTCARE;
-		wcsncpy(lf.lfFaceName, agi::charset::ConvertW(style->font).c_str(), 31);
+		wcsncpy(lf.lfFaceName, font_name.c_str(), 31);
 
 		auto font = CreateFontIndirect(&lf);
-		if (!font) return false;
+		if (!font) {
+			DeleteDC(dc);
+			return false;
+		}
 
 		auto old_font = SelectObject(dc, font);
 
-		std::wstring wtext(agi::charset::ConvertW(text));
 		if (spacing != 0 ) {
 			width = 0;
 			for (auto c : wtext) {
@@ -120,7 +125,7 @@ namespace Automation4 {
 
 		SelectObject(dc, old_font);
 		DeleteObject(font);
-		DeleteObject(dc);
+		DeleteDC(dc);
 
 #else // not WIN32
 		wxMemoryDC thedc;
@@ -180,7 +185,7 @@ namespace Automation4 {
 
 	std::string ExportFilter::GetScriptSettingsIdentifier()
 	{
-		return inline_string_encode(GetName());
+		return agi::ass::inline_string_encode(GetName());
 	}
 
 	wxWindow* ExportFilter::GetConfigDialogWindow(wxWindow *parent, agi::Context *c) {
@@ -196,7 +201,7 @@ namespace Automation4 {
 		return nullptr;
 	}
 
-	void ExportFilter::LoadSettings(bool is_default, agi::Context *c) {
+	void ExportFilter::LoadSettings(bool, agi::Context *c) {
 		if (config_dialog)
 			c->ass->Properties.automation_settings[GetScriptSettingsIdentifier()] = config_dialog->Serialise();
 	}
@@ -211,7 +216,7 @@ namespace Automation4 {
 
 	void ProgressSink::ShowDialog(ScriptDialog *config_dialog)
 	{
-		agi::dispatch::Main().Sync([=] {
+		agi::dispatch::Main().Sync([=, this] {
 			wxDialog w; // container dialog box
 			w.SetExtraStyle(wxWS_EX_VALIDATE_RECURSIVELY);
 			w.Create(bsr->GetParentWindow(), -1, to_wx(bsr->GetTitle()));
@@ -260,8 +265,8 @@ namespace Automation4 {
 
 		std::string include_paths = OPT_GET("Path/Automation/Include")->GetString();
 		for (auto tok : agi::Split(include_paths, '|')) {
-			auto path = config::path->Decode(agi::str(tok));
-			if (!path.is_absolute() || std::find(include_path.begin(), include_path.end(), path) != include_path.end()) continue;
+			auto path = config::path->Decode(std::string(tok));
+			if (!path.is_absolute() || std::ranges::find(include_path, path) != include_path.end()) continue;
 			if (agi::fs::DirectoryExists(path))
 				include_path.emplace_back(std::move(path));
 		}
@@ -308,6 +313,16 @@ namespace Automation4 {
 		return macros;
 	}
 
+	static void PublishScript(Script& script)
+	{
+		if (script.GetLoadedState())
+			script.RegisterFeatures();
+		else
+			wxLogError(_("Failed to load Automation script '%s':\n%s"), script.GetFilename().wstring(), to_wx(script.GetDescription()));
+		for (auto const& warning : script.GetWarnings())
+			wxLogWarning(_("Warning when loading Automation script '%s':\n%s"), script.GetFilename().wstring(), to_wx(warning));
+	}
+
 	// AutoloadScriptManager
 	static thread_local AutoloadScriptManager *loading_manager = nullptr;
 
@@ -329,8 +344,8 @@ namespace Automation4 {
 		FinishLoading();
 	}
 
-	// Initializers may use GUI-only APIs (e.g. clipboard). Keep these requests
-	// serviceable even when the UI thread must wait for a reload or shutdown.
+	// A script initializer may need GUI-only APIs while the main thread is
+	// waiting for a reload or shutdown. Keep these requests serviceable then.
 	void AutoloadScriptManager::RunOnMain(std::function<void()> task)
 	{
 		if (wxIsMainThread()) return task();
@@ -339,7 +354,7 @@ namespace Automation4 {
 		std::packaged_task<void()> request(std::move(task));
 		auto result = request.get_future();
 		{
-			std::lock_guard<std::mutex> lock(loading_manager->requests_mutex);
+			std::lock_guard lock(loading_manager->requests_mutex);
 			loading_manager->requests.push_back(std::move(request));
 		}
 		result.get();
@@ -349,7 +364,7 @@ namespace Automation4 {
 	{
 		std::vector<std::packaged_task<void()>> jobs;
 		{
-			std::lock_guard<std::mutex> lock(requests_mutex);
+			std::lock_guard lock(requests_mutex);
 			jobs.swap(requests);
 		}
 		for (auto& job : jobs) job();
@@ -374,60 +389,67 @@ namespace Automation4 {
 
 	void AutoloadScriptManager::StartLoading()
 	{
-		// Snapshot options and include paths here. Workers own independent
-		// Lua states and never modify the command map or export filter chain.
 		pending.clear();
-
 		std::set<agi::fs::path> dirnames;
 		for (auto tok : agi::Split(path, '|')) {
-			auto dirname = config::path->Decode(agi::str(tok));
-			if (!agi::fs::DirectoryExists(dirname)) continue;
-
-			if (!dirnames.insert(dirname).second) continue;
+			auto dirname = config::path->Decode(std::string(tok));
+			if (!dirnames.insert(dirname).second || !agi::fs::DirectoryExists(dirname)) continue;
 
 			for (auto filename : agi::fs::DirectoryIterator(dirname, "*.*"))
 				if (auto script = ScriptFactory::Prepare(dirname/filename))
 					pending.push_back(std::move(script));
 		}
 
+		if (pending.empty()) return RemoveAll();
+
 		next_script = 0;
 		auto limit = std::clamp(std::thread::hardware_concurrency() / 2, 1u, 8u);
-		for (size_t i = 0; i < std::min<size_t>(limit, pending.size()); ++i) {
-			workers.emplace_back(std::async(std::launch::async, [this] {
-				loading_manager = this;
-				for (;;) {
-					size_t index = next_script++;
-					if (index >= pending.size()) break;
-					pending[index]->Reload();
-				}
-				loading_manager = nullptr;
-			}));
+		auto count = std::min<size_t>(limit, pending.size());
+		workers.reserve(count);
+		try {
+			for (size_t i = 0; i < count; ++i) {
+				workers.emplace_back(std::async(std::launch::async, [this] {
+					loading_manager = this;
+					for (;;) {
+						size_t index = next_script++;
+						if (index >= pending.size()) break;
+						pending[index]->Reload();
+					}
+					loading_manager = nullptr;
+				}));
+			}
+		} catch (...) {
+			next_script = pending.size();
+			FinishLoading();
+			throw;
 		}
-		if (!IsLoading()) RemoveAll();
-		else if (!timer.Start(25)) EnsureLoaded();
+		if (!timer.Start(25)) EnsureLoaded();
 	}
 
 	void AutoloadScriptManager::EnsureLoaded()
 	{
 		if (!IsLoading()) return;
 		FinishLoading();
-
 		scripts = std::move(pending);
 		int error_count = 0;
+		int warning_count = 0;		// Count of scripts that have warnings (as opposed to count of all warnings)
 		for (auto& script : scripts) {
-			if (script->GetLoadedState())
-				script->RegisterFeatures();
-			else {
-				++error_count;
-				wxLogError(_("Failed to load Automation script '%s':\n%s"), script->GetFilename().wstring(), script->GetDescription());
-			}
+			PublishScript(*script);
+			if (!script->GetLoadedState()) ++error_count;
+			if (!script->GetWarnings().empty()) ++warning_count;
 		}
 
 		if (error_count == 1) {
-			wxLogWarning("A script in the Automation autoload directory failed to load.\nPlease review the errors, fix them and use the Rescan Autoload Dir button in Automation Manager to load the scripts again.");
+			wxLogWarning(_("A script in the Automation autoload directory failed to load.\nPlease review the errors, fix them and use the Rescan Autoload Dir button in Automation Manager to load the scripts again."));
 		}
 		else if (error_count > 1) {
-			wxLogWarning("Multiple scripts in the Automation autoload directory failed to load.\nPlease review the errors, fix them and use the Rescan Autoload Dir button in Automation Manager to load the scripts again.");
+			wxLogWarning(_("Multiple scripts in the Automation autoload directory failed to load.\nPlease review the errors, fix them and use the Rescan Autoload Dir button in Automation Manager to load the scripts again."));
+		}
+		else if (warning_count == 1) {
+			wxLogWarning(_("A script in the Automation autoload directory loaded with warnings.\nPlease review the warnings, fix them and use the Rescan Autoload Dir button in Automation Manager to load the scripts again."));
+		}
+		else if (warning_count > 1) {
+			wxLogWarning(_("Multiple scripts in the Automation autoload directory loaded with warnings.\nPlease review the warnings, fix them and use the Rescan Autoload Dir button in Automation Manager to load the scripts again."));
 		}
 
 		ScriptsChanged();
@@ -435,9 +457,9 @@ namespace Automation4 {
 
 	LocalScriptManager::LocalScriptManager(agi::Context *c)
 	: context(c)
-	, file_open_connection(c->subsController->AddFileOpenListener(&LocalScriptManager::Reload, this))
 	{
-		AddScriptChangeListener(&LocalScriptManager::SaveLoadedList, this);
+		BindConnection(c->subsController->AddFileOpenListener(&LocalScriptManager::Reload, this));
+		BindConnection(AddScriptChangeListener(&LocalScriptManager::SaveLoadedList, this));
 	}
 
 	void LocalScriptManager::Reload()
@@ -446,18 +468,16 @@ namespace Automation4 {
 		scripts.clear();
 
 		auto const& local_scripts = context->ass->Properties.automation_scripts;
-		if (local_scripts.empty()) {
-			if (!was_empty)
-				ScriptsChanged();
-			return;
-		}
 
-		config::global_scripts->EnsureLoaded();
+		// Tuples of (raw script path, base path, resolved path)
+		using PathTuple = std::tuple<std::string, agi::fs::path, agi::fs::path>;
+		std::vector<PathTuple> resolvedpaths;
+
 		auto autobasefn(OPT_GET("Path/Automation/Base")->GetString());
 
 		for (auto tok : agi::Split(local_scripts, '|')) {
-			tok = boost::trim_copy(tok);
-			if (boost::size(tok) == 0) continue;
+			tok = agi::Trim(tok);
+			if (tok.size() == 0) continue;
 			char first_char = tok[0];
 			std::string trimmed(begin(tok) + 1, end(tok));
 
@@ -468,16 +488,52 @@ namespace Automation4 {
 				basepath = autobasefn;
 			} else if (first_char == '/') {
 			} else {
-				wxLogWarning("Automation Script referenced with unknown location specifier character.\nLocation specifier found: %c\nFilename specified: %s",
-					first_char, to_wx(trimmed));
+				wxLogWarning(fmt_tl("Automation Script referenced with unknown location specifier character.\nLocation specifier found: %c\nFilename specified: %s",
+					first_char, to_wx(trimmed)));
 				continue;
 			}
 			auto sfname = basepath/trimmed;
+
+			resolvedpaths.emplace_back(tok, basepath, sfname);
+		}
+
+		if (resolvedpaths.empty()) {
+			if (!was_empty)
+				ScriptsChanged();
+			return;
+		}
+
+		wxMessageDialog dlg(
+				nullptr,
+				fmt_tl(
+					"The subtitle file you have opened contains local automation scripts. "
+					"Do you want to load the associated automation scripts?\n"
+					"\n"
+					"List of scripts:\n\n%s\n\n"
+					"You should only load associated automation scripts if you trust their authors! "
+					"They are not required to view or edit the subtitle file."
+					, agi::Join("\n", std::views::transform(resolvedpaths, [](PathTuple const& paths) {return from_wx(fmt_tl("    %s (%s)", to_wx(std::get<0>(paths)), std::get<2>(paths).wstring()));})))
+				, _("Load associated automation scripts?")
+				, wxICON_WARNING | wxOK | wxCANCEL | wxCANCEL_DEFAULT | wxCENTRE
+			);
+		dlg.SetOKCancelLabels(_("Trust the authors && load scripts"), _("No"));
+		auto response = dlg.ShowModal();
+
+		if (response != wxID_OK) {
+			if (!was_empty)
+				ScriptsChanged();
+			else
+				SaveLoadedList();
+			return;
+		}
+
+		config::global_scripts->EnsureLoaded();
+		for (auto const& [tok, basepath, sfname] : resolvedpaths) {
 			if (agi::fs::FileExists(sfname))
 				scripts.emplace_back(Automation4::ScriptFactory::CreateFromFile(sfname, true));
 			else {
-				wxLogWarning("Automation Script referenced could not be found.\nFilename specified: %c%s\nSearched relative to: %s\nResolved filename: %s",
-					first_char, to_wx(trimmed), basepath.wstring(), sfname.wstring());
+				wxLogWarning(fmt_tl("Automation Script referenced could not be found.\nFilename specified: %s\nSearched relative to: %s\nResolved filename: %s",
+					to_wx(tok), basepath.wstring(), sfname.wstring()));
 			}
 		}
 
@@ -501,7 +557,7 @@ namespace Automation4 {
 
 			auto scriptfn(script->GetFilename().string());
 			auto autobase_rel = context->path->MakeRelative(scriptfn, autobasefn);
-			auto assfile_rel = context->path->MakeRelative(scriptfn, "?script");
+			auto assfile_rel = context->path->MakeRelative(scriptfn, std::string_view("?script"));
 
 			if (autobase_rel.string().size() <= scriptfn.size() && autobase_rel.string().size() <= assfile_rel.string().size()) {
 				scriptfn = "$" + autobase_rel.generic_string();
@@ -542,10 +598,7 @@ namespace Automation4 {
 	{
 		if (auto script = Prepare(filename)) {
 			script->Reload();
-			if (script->GetLoadedState())
-				script->RegisterFeatures();
-			else
-				wxLogError(_("Failed to load Automation script '%s':\n%s"), filename.wstring(), script->GetDescription());
+			PublishScript(*script);
 			return script;
 		}
 
@@ -553,7 +606,7 @@ namespace Automation4 {
 			wxLogError(_("The file was not recognised as an Automation script: %s"), filename.wstring());
 		}
 
-		return agi::make_unique<UnknownScript>(filename);
+		return std::make_unique<UnknownScript>(filename);
 	}
 
 	std::vector<std::unique_ptr<ScriptFactory>>& ScriptFactory::Factories()
@@ -585,7 +638,7 @@ namespace Automation4 {
 			catchall.pop_back();
 
 		if (Factories().size() > 1)
-			fnfilter = from_wx(_("All Supported Formats")) + "|" + catchall + "|" + fnfilter;
+			fnfilter = agi::Str(from_wx(_("All Supported Formats")), "|", catchall, "|", fnfilter);
 
 		return fnfilter;
 	}

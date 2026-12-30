@@ -112,6 +112,8 @@ struct GridColumnLineNumber final : GridColumn {
 	}
 
 	int Width(const agi::Context *c, WidthHelper &helper) const override {
+		if (c->ass->Events.empty())
+			return helper("1");
 		return helper(Value(&c->ass->Events.back()));
 	}
 };
@@ -204,15 +206,10 @@ struct GridColumnStartTime final : GridColumnTime {
 	}
 
 	int Width(const agi::Context *c, WidthHelper &helper) const override {
-		agi::Time max_time = max_value(&AssDialogue::Start, c->ass->Events);
-		std::string value = by_frame ? std::to_string(c->videoController->FrameAtTime(max_time, agi::vfr::START)) : max_time.GetAssFormatted();
-
-		for (char &c : value) {
-			if (c >= '0' && c <= '9')
-				c = '0';
-		}
-
-		return helper(value);
+		if (!by_frame)
+			return helper(wxS("0:00:00.00"));
+		int frame = c->videoController->FrameAtTime(max_value(&AssDialogue::Start, c->ass->Events), agi::vfr::START);
+		return helper(std::to_wstring(frame));
 	}
 };
 
@@ -227,15 +224,10 @@ struct GridColumnEndTime final : GridColumnTime {
 	}
 
 	int Width(const agi::Context *c, WidthHelper &helper) const override {
-		agi::Time max_time = max_value(&AssDialogue::End, c->ass->Events);
-		std::string value = by_frame ? std::to_string(c->videoController->FrameAtTime(max_time, agi::vfr::END)) : max_time.GetAssFormatted();
-
-		for (char &c : value) {
-			if (c >= '0' && c <= '9')
-				c = '0';
-		}
-
-		return helper(value);
+		if (!by_frame)
+			return helper(wxS("0:00:00.00"));
+		int frame = c->videoController->FrameAtTime(max_value(&AssDialogue::End, c->ass->Events), agi::vfr::END);
+		return helper(std::to_wstring(frame));
 	}
 };
 
@@ -257,7 +249,7 @@ struct GridColumnStyle final : GridColumn {
 	COLUMN_DESCRIPTION(_("Style"))
 	bool Centered() const override { return false; }
 
-	wxString Value(const AssDialogue *d, const agi::Context *c) const override {
+	wxString Value(const AssDialogue *d, const agi::Context *) const override {
 		return to_wx(d->Style);
 	}
 
@@ -352,7 +344,7 @@ public:
 	bool Centered() const override { return true; }
 	bool RefreshOnTextChange() const override { return true; }
 
-	wxString Value(const AssDialogue *d, const agi::Context *) const override {
+	wxString Value(const AssDialogue *, const agi::Context *) const override {
 		return wxS("");
 	}
 
@@ -372,7 +364,7 @@ public:
 		return agi::CharacterCount(text, ignore) * 1000 / duration;
 	}
 
-	int Width(const agi::Context *c, WidthHelper &helper) const override {
+	int Width(const agi::Context *, WidthHelper &helper) const override {
 		return helper(wxS("999"));
 	}
 
@@ -450,7 +442,7 @@ public:
 		return str;
 	}
 
-	int Width(const agi::Context *c, WidthHelper &helper) const override {
+	int Width(const agi::Context *, WidthHelper &) const override {
 		return 5000;
 	}
 };

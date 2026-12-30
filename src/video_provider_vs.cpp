@@ -26,11 +26,13 @@
 #include <libaegisub/format.h>
 #include <libaegisub/keyframe.h>
 #include <libaegisub/log.h>
-#include <libaegisub/make_unique.h>
 #include <libaegisub/path.h>
 #include <libaegisub/scoped_ptr.h>
 
+#include <algorithm>
+#include <exception>
 #include <mutex>
+#include <wx/translation.h>
 
 #include "vapoursynth_wrap.h"
 #include "vapoursynth_common.h"
@@ -41,6 +43,8 @@
 static const char *kf_key = "__aegi_keyframes";
 static const char *tc_key = "__aegi_timecodes";
 static const char *audio_key = "__aegi_hasaudio";
+
+namespace ycbcr = agi::ycbcr;
 
 namespace {
 class VapourSynthVideoProvider: public VideoProvider {
@@ -53,20 +57,20 @@ class VapourSynthVideoProvider: public VideoProvider {
 	double dar = 0;
 	agi::vfr::Framerate fps;
 	std::vector<int> keyframes;
-	std::string colorspace;
-	int video_cs = -1;		// Reported or guessed color matrix of first frame
-	int video_cr = -1;		// Reported or guessed color range of first frame
+	ycbcr::header_colorspace source_colorspace = ycbcr::header_colorspace::unspecified();
+	ycbcr::header_colorspace colorspace = ycbcr::header_colorspace::unspecified();
+	ycbcr::Header applied_matrix{ycbcr::header_none{}};
+	bool hdr = false;
 	bool has_audio = false;
 
 	agi::scoped_holder<const VSFrame *, void (*)(const VSFrame *) noexcept> GetVSFrame(VSNode *node, int n);
-	void SetResizeArg(VSMap *args, const VSMap *props, const char *arg_name, const char *prop_name, int64_t deflt, int64_t unspecified = -1);
 
 public:
-	VapourSynthVideoProvider(agi::fs::path const& filename, std::string const& colormatrix, agi::BackgroundRunner *br);
+	VapourSynthVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br);
 
 	void GetFrame(int n, VideoFrame &frame) override;
 
-	void SetColorSpace(std::string const& matrix) override;
+	void SetColorSpace(ycbcr::Header matrix) override;
 
 	int GetFrameCount() const override             { return vi->numFrames; }
 	agi::vfr::Framerate GetFPS() const override    { return fps; }
@@ -74,30 +78,25 @@ public:
 	int GetHeight() const override                 { return vi->height; }
 	double GetDAR() const override                 { return dar; }
 	std::vector<int> GetKeyFrames() const override { return keyframes; }
-	std::string GetColorSpace() const override     { return colorspace; }
-	std::string GetRealColorSpace() const override {
-		std::string result = ColorMatrix::colormatrix_description(video_cs, video_cr);
-		if (result == "") {
-			return "None";
-		}
-		return result;
-	}
+	ycbcr::header_colorspace GetColorSpace() const override     { return colorspace; }
+	ycbcr::header_colorspace GetRealColorSpace() const override { return source_colorspace; }
+	bool IsHDRorWCG() const override { return hdr; }
 	bool HasAudio() const override                 { return has_audio; }
 	bool WantsCaching() const override             { return true; }
 	std::string GetDecoderName() const override    { return "VapourSynth"; }
-	bool ShouldSetVideoProperties() const override { return colorspace != "Unknown"; }
 };
 
-VapourSynthVideoProvider::VapourSynthVideoProvider(agi::fs::path const& filename, std::string const& colormatrix, agi::BackgroundRunner *br) try
+VapourSynthVideoProvider::VapourSynthVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br) try
 : vs()
 , script(nullptr, vs.GetScriptAPI()->freeScript)
 , source_node(nullptr, vs.GetAPI()->freeNode)
 , prepared_node(nullptr, vs.GetAPI()->freeNode) {
 	std::lock_guard<std::mutex> lock(vs.GetMutex());
 
+	agi::acs::CheckFileRead(filename);
 	VSCleanCache();
 
-	int err1, err2;
+	int err1 = 0, err2 = 0;
 	// createScript takes ownership of the core so no need for a scoped_holder here
 	VSCore *core = vs.GetAPI()->createCore(OPT_GET("Provider/VapourSynth/Autoload User Plugins")->GetBool() ? 0 : VSCoreCreationFlags::ccfDisableAutoLoading);
 	if (core == nullptr) {
@@ -108,19 +107,22 @@ VapourSynthVideoProvider::VapourSynthVideoProvider(agi::fs::path const& filename
 		throw VapourSynthError("Error creating script API");
 	}
 	vs.GetScriptAPI()->evalSetWorkingDir(script, 1);
+	std::exception_ptr script_error;
 	br->Run([&](agi::ProgressSink *ps) {
 		ps->SetTitle(from_wx(_("Executing VapourSynth Script")));
 		ps->SetMessage("");
 		ps->SetIndeterminate();
 
 		VSLogHandle *logger = vs.GetAPI()->addLogHandler(VSLogToProgressSink, nullptr, ps, core);
-		err1 = OpenScriptOrVideo(vs.GetAPI(), vs.GetScriptAPI(), script, filename, OPT_GET("Provider/Video/VapourSynth/Default Script")->GetString());
+		try {
+			err1 = OpenScriptOrVideo(vs.GetAPI(), vs.GetScriptAPI(), script, filename, OPT_GET("Provider/Video/VapourSynth/Default Script")->GetString());
+		}
+		catch (...) {
+			script_error = std::current_exception();
+		}
 		vs.GetAPI()->removeLogHandler(logger, core);
-
-		ps->SetStayOpen(bool(err1));
-		if (err1)
-			ps->SetMessage(from_wx(_("Failed to execute script! Press \"Close\" to continue.")));
 	});
+	if (script_error) std::rethrow_exception(script_error);
 	if (err1) {
 		std::string msg = agi::format("Error executing VapourSynth script: %s", vs.GetScriptAPI()->getError(script));
 		throw VapourSynthError(msg);
@@ -138,13 +140,10 @@ VapourSynthVideoProvider::VapourSynthVideoProvider(agi::fs::path const& filename
 	if (!vsh::isConstantVideoFormat(vi))
 		throw VapourSynthError("Video doesn't have constant format");
 
-	int fpsNum = vi->fpsNum;
-	int fpsDen = vi->fpsDen;
-	if (fpsDen == 0) {
-		fpsNum = 25;
-		fpsDen = 1;
-	}
-	fps = agi::vfr::Framerate(fpsNum, fpsDen);
+	if (vi->fpsNum > 0 && vi->fpsDen > 0)
+		fps = agi::vfr::Framerate(vi->fpsNum, vi->fpsDen);
+	else
+		fps = 25.0;
 
 	// Get timecodes and/or keyframes if provided
 	agi::scoped_holder<VSMap *> clipinfo(vs.GetAPI()->createMap(), vs.GetAPI()->freeMap);
@@ -222,21 +221,23 @@ VapourSynthVideoProvider::VapourSynthVideoProvider(agi::fs::path const& filename
 		throw VapourSynthError("Couldn't get frame properties");
 	int64_t sarn = vs.GetAPI()->mapGetInt(props, "_SARNum", 0, &err1);
 	int64_t sard = vs.GetAPI()->mapGetInt(props, "_SARDen", 0, &err2);
-	if (!err1 && !err2) {
-		dar = double(vi->width * sarn) / (vi->height * sard);
+	if (!err1 && !err2 && sarn > 0 && sard > 0) {
+		dar = (double(vi->width) * sarn) / (double(vi->height) * sard);
 	}
 
-	int video_cr_vs = vs.GetAPI()->mapGetInt(props, "_ColorRange", 0, &err1);
-	switch (video_cr_vs) {
-		case VSC_RANGE_FULL:
-			video_cr = AGI_CR_JPEG;
-		case VSC_RANGE_LIMITED:
-			video_cr = AGI_CR_MPEG;
-		default:
-			video_cr = AGI_CR_UNSPECIFIED;
+	if (vi->format.colorFamily == cfRGB)
+		source_colorspace = {agi::ycbcr_matrix::RGB, agi::ycbcr_range::JPEG};
+	else {
+		auto range = vs.GetAPI()->mapGetInt(props, "_ColorRange", 0, &err1);
+		if (!err1 && (range == VSC_RANGE_FULL || range == VSC_RANGE_LIMITED))
+			source_colorspace.range = range == VSC_RANGE_FULL ? agi::ycbcr_range::JPEG : agi::ycbcr_range::MPEG;
+		auto matrix = vs.GetAPI()->mapGetInt(props, "_Matrix", 0, &err2);
+		if (!err2) source_colorspace.matrix = static_cast<agi::ycbcr_matrix>(matrix);
 	}
-	video_cs = vs.GetAPI()->mapGetInt(props, "_Matrix", 0, &err2);
-	ColorMatrix::guess_colorspace(video_cs, video_cr, vi->width, vi->height);
+	auto transfer = vs.GetAPI()->mapGetInt(props, "_Transfer", 0, &err1);
+	auto primaries = vs.GetAPI()->mapGetInt(props, "_Primaries", 0, &err2);
+	hdr = transfer == VSC_TRANSFER_ST2084 || transfer == VSC_TRANSFER_ARIB_B67 ||
+	      primaries == VSC_PRIMARIES_BT2020 || primaries == VSC_PRIMARIES_ST431_2 || primaries == VSC_PRIMARIES_ST432_1;
 
 	SetColorSpace(colormatrix);
 }
@@ -244,16 +245,15 @@ catch (VapourSynthError const& err) {
 	throw VideoOpenError(err.GetMessage());
 }
 
-void VapourSynthVideoProvider::SetColorSpace(std::string const& matrix) {
+void VapourSynthVideoProvider::SetColorSpace(ycbcr::Header matrix) try {
+	if (applied_matrix == matrix && prepared_node != nullptr) return;
+	auto cs = source_colorspace;
+	if (vi->format.colorFamily == cfYUV)
+		matrix.override_colorspace(cs.matrix, cs.range, vi->width, vi->height);
 	if (vi->format.colorFamily != cfRGB || vi->format.bitsPerSample != 8) {
-		if (matrix == colorspace && prepared_node != nullptr) {
-			return;
-		}
-
 		agi::scoped_holder<VSNode *> intermediary(vs.GetAPI()->addNodeRef(source_node), vs.GetAPI()->freeNode);
 
-		auto [force_cs, force_cr] = ColorMatrix::parse_colormatrix(matrix);
-		if (force_cs != AGI_CS_UNSPECIFIED && force_cr != AGI_CR_UNSPECIFIED) {
+		if (vi->format.colorFamily == cfYUV && std::holds_alternative<ycbcr::header_colorspace>(matrix.to_effective())) {
 			// Override the _Matrix and _Range frame props to force the color space
 			VSPlugin *std = vs.GetAPI()->getPluginByID(VSH_STD_PLUGIN_ID, vs.GetScriptAPI()->getCore(script));
 			if (std == nullptr)
@@ -264,10 +264,10 @@ void VapourSynthVideoProvider::SetColorSpace(std::string const& matrix) {
 				throw VapourSynthError("Failed to create argument map");
 
 			vs.GetAPI()->mapSetNode(args, "clip", source_node, maAppend);
-			vs.GetAPI()->mapSetInt(args, "_Matrix", force_cs, maAppend);
-			vs.GetAPI()->mapSetInt(args, "_ColorRange", force_cr == AGI_CR_JPEG ? VSC_RANGE_FULL : VSC_RANGE_LIMITED, maAppend);
+			vs.GetAPI()->mapSetInt(args, "_Matrix", static_cast<int>(cs.matrix), maAppend);
+			vs.GetAPI()->mapSetInt(args, "_ColorRange", cs.range == agi::ycbcr_range::JPEG ? VSC_RANGE_FULL : VSC_RANGE_LIMITED, maAppend);
 
-			VSMap *result = vs.GetAPI()->invoke(std, "SetFrameProps", args);
+			agi::scoped_holder result(vs.GetAPI()->invoke(std, "SetFrameProps", args), vs.GetAPI()->freeMap);
 			const char *error = vs.GetAPI()->mapGetError(result);
 			if (error) {
 				throw VideoOpenError(agi::format("Failed set color space frame props: %s", error));
@@ -294,27 +294,34 @@ void VapourSynthVideoProvider::SetColorSpace(std::string const& matrix) {
 		// Set defaults for the colorspace parameters.
 		// If the video node has frame props (like if the video is tagged with
 		// some color space), these will override these arguments.
-		vs.GetAPI()->mapSetInt(args, "matrix_in", video_cs, maAppend);
-		vs.GetAPI()->mapSetInt(args, "range_in", video_cr == AGI_CR_JPEG, maAppend);
-		vs.GetAPI()->mapSetInt(args, "chromaloc_in", VSC_CHROMA_LEFT, maAppend);
+		if (vi->format.colorFamily == cfYUV) {
+			vs.GetAPI()->mapSetInt(args, "matrix_in", static_cast<int>(cs.matrix), maAppend);
+			vs.GetAPI()->mapSetInt(args, "range_in", cs.range == agi::ycbcr_range::JPEG ? VSC_RANGE_FULL : VSC_RANGE_LIMITED, maAppend);
+			vs.GetAPI()->mapSetInt(args, "chromaloc_in", VSC_CHROMA_LEFT, maAppend);
+		}
 
-		VSMap *result = vs.GetAPI()->invoke(resize, "Bicubic", args);
+		agi::scoped_holder result(vs.GetAPI()->invoke(resize, "Bicubic", args), vs.GetAPI()->freeMap);
 		const char *error = vs.GetAPI()->mapGetError(result);
 		if (error) {
 			throw VideoOpenError(agi::format("Failed to convert to RGB24: %s", error));
 		}
 		int err;
-		prepared_node = vs.GetAPI()->mapGetNode(result, "clip", 0, &err);
+		agi::scoped_holder next(vs.GetAPI()->mapGetNode(result, "clip", 0, &err), vs.GetAPI()->freeNode);
 		if (err) {
 			throw VideoOpenError("Failed to get resize output node");
 		}
 
 		// Finally, try to get the first frame again, so if the filter does crash, it happens before loading finishes
-		GetVSFrame(prepared_node, 0);
+		GetVSFrame(next, 0);
+		prepared_node = vs.GetAPI()->addNodeRef(next);
 	} else {
 		prepared_node = vs.GetAPI()->addNodeRef(source_node);
 	}
-	colorspace = matrix;
+	colorspace = cs;
+	applied_matrix = matrix;
+}
+catch (VapourSynthError const& err) {
+	throw VideoOpenError(err.GetMessage());
 }
 
 agi::scoped_holder<const VSFrame *, void (*)(const VSFrame *) noexcept> VapourSynthVideoProvider::GetVSFrame(VSNode *node, int n) {
@@ -326,7 +333,8 @@ agi::scoped_holder<const VSFrame *, void (*)(const VSFrame *) noexcept> VapourSy
 	return agi::scoped_holder(frame, vs.GetAPI()->freeFrame);
 }
 
-void VapourSynthVideoProvider::GetFrame(int n, VideoFrame &out) {
+void VapourSynthVideoProvider::GetFrame(int n, VideoFrame &out) try {
+	n = std::clamp(n, 0, GetFrameCount() - 1);
 	std::lock_guard<std::mutex> lock(vs.GetMutex());
 
 	auto frame = GetVSFrame(prepared_node, n);
@@ -341,7 +349,7 @@ void VapourSynthVideoProvider::GetFrame(int n, VideoFrame &out) {
 	out.pitch = out.width * 4;
 	out.flipped = false;
 
-	out.data.resize(out.pitch * out.height);
+	out.data.resize(size_t(out.pitch) * out.height);
 
 	for (int p = 0; p < format->numPlanes; p++) {
 		ptrdiff_t stride = vs.GetAPI()->getStride(frame, p);
@@ -362,11 +370,13 @@ void VapourSynthVideoProvider::GetFrame(int n, VideoFrame &out) {
 		}
 	}
 }
+catch (VapourSynthError const& err) {
+	throw VideoDecodeError(err.GetMessage());
+}
 
 }
 
-namespace agi { class BackgroundRunner; }
-std::unique_ptr<VideoProvider> CreateVapourSynthVideoProvider(agi::fs::path const& path, std::string const& colormatrix, agi::BackgroundRunner *br) {
-	return agi::make_unique<VapourSynthVideoProvider>(path, colormatrix, br);
+std::unique_ptr<VideoProvider> CreateVapourSynthVideoProvider(agi::fs::path const& path, ycbcr::Header colormatrix, agi::BackgroundRunner *br) {
+	return std::make_unique<VapourSynthVideoProvider>(path, colormatrix, br);
 }
 #endif // WITH_VAPOURSYNTH

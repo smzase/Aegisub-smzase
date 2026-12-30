@@ -39,8 +39,6 @@
 #include "subtitle_format_ass.h"
 #include "video_frame.h"
 
-#include <libaegisub/make_unique.h>
-
 #include <mutex>
 
 #ifdef WIN32
@@ -87,24 +85,25 @@ CSRISubtitlesProvider::CSRISubtitlesProvider(std::string type) {
 }
 
 void CSRISubtitlesProvider::DrawSubtitles(VideoFrame &dst, double time) {
-	if (!instance) return;
+	if (!instance || dst.width <= 0 || dst.height <= 0) return;
 
 	csri_frame frame;
 	if (dst.flipped) {
-		frame.planes[0] = dst.data.data() + (dst.height-1) * dst.width * 4;
-		frame.strides[0] = -(signed)dst.width * 4;
+		frame.planes[0] = dst.data.data() + (dst.height - 1) * dst.pitch;
+		frame.strides[0] = -dst.pitch;
 	}
 	else {
 		frame.planes[0] = dst.data.data();
-		frame.strides[0] = dst.width * 4;
+		frame.strides[0] = dst.pitch;
 	}
 	frame.pixfmt = CSRI_F_BGR_;
 
-	csri_fmt format = { frame.pixfmt, dst.width, dst.height };
+	csri_fmt format = { frame.pixfmt, static_cast<unsigned>(dst.width), static_cast<unsigned>(dst.height) };
 
 	std::lock_guard<std::mutex> lock(csri_mutex);
 	if (!csri_request_fmt(instance.get(), &format))
-		csri_render(instance.get(), &frame, time);
+		// Add 1e-9 to guard against floating point imprecision errors on int -> float -> *1000 -> int round trips
+		csri_render(instance.get(), &frame, time + 1e-9);
 }
 }
 
@@ -122,7 +121,7 @@ std::vector<std::string> List() {
 }
 
 std::unique_ptr<SubtitlesProvider> Create(std::string const& name, agi::BackgroundRunner *) {
-	return agi::make_unique<CSRISubtitlesProvider>(name);
+	return std::make_unique<CSRISubtitlesProvider>(name);
 }
 }
 #endif // WITH_CSRI

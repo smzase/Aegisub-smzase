@@ -44,6 +44,7 @@
 #include "audio_timing.h"
 #include "command/command.h"
 #include "compat.h"
+#include "format.h"
 #include "frame_main.h"
 #include "include/aegisub/context.h"
 #include "options.h"
@@ -54,14 +55,14 @@
 #include "video_controller.h"
 #include "video_frame.h"
 #include "utils.h"
+#include "version.h"
 
+#include <libaegisub/color.h>
 #include <libaegisub/dispatch.h>
-#include <libaegisub/format.h>
 #include <libaegisub/lua/ffi.h>
 #include <libaegisub/lua/modules.h>
 #include <libaegisub/lua/script_reader.h>
 #include <libaegisub/lua/utils.h>
-#include <libaegisub/make_unique.h>
 #include <libaegisub/path.h>
 
 #include <algorithm>
@@ -117,14 +118,28 @@ namespace {
 		return 1;
 	}
 
+	/// Push the table for aegisub.version
+	void push_version(lua_State *L)
+	{
+		lua_createtable(L, 0, 5);
+		set_field(L, "string", GetVersionNumber());
+		auto numbers = GetVersionNumbers();
+		set_field(L, "major", numbers[0]);
+		set_field(L, "minor", numbers[1]);
+		set_field(L, "patch", numbers[2]);
+		// Unknown when built from a shallow clone
+		if (int build = GetSVNRevision())
+			set_field(L, "build", build);
+	}
+
 	int get_translation(lua_State *L)
 	{
 		wxString str(check_wxstring(L, 1));
-		push_value(L, std::string(_(str).utf8_str()));
+		push_value(L, wxGetTranslation(str).utf8_str());
 		return 1;
 	}
 
-	const char *clipboard_get()
+	char *clipboard_get()
 	{
 		std::string data;
 		AutoloadScriptManager::RunOnMain([&] { data = GetClipboard(); });
@@ -153,6 +168,34 @@ namespace {
 	{
 		agi::lua::register_lib_table(L, {}, "get", clipboard_get, "set", clipboard_set);
 		return 1;
+	}
+
+	int raise_warning_onload(lua_State *L)
+	{
+		lua_getfield(L, LUA_REGISTRYINDEX, "warnings");
+		if (lua_isnil(L, -1)) {
+			lua_pop(L, 1);
+			lua_newtable(L);
+			lua_pushvalue(L, -1);
+			lua_setfield(L, LUA_REGISTRYINDEX, "warnings");
+		}
+		lua_pushvalue(L, -2);
+		lua_rawseti(L, -2, lua_objlen(L, -2) + 1);
+		lua_pop(L, 2);
+		return 0;
+	}
+
+	int raise_warning_postload(lua_State *L)
+	{
+		std::string message = check_string(L, -1);
+		lua_pop(L, 1);
+
+		lua_getfield(L, LUA_REGISTRYINDEX, "filename");
+		std::string filename = check_string(L, -1);
+		lua_pop(L, 1);
+
+		wxLogWarning(fmt_tl("Warning in Automation script '%s':\n%s", filename, message));
+		return 0;
 	}
 
 	int frame_from_ms(lua_State *L)
@@ -214,44 +257,35 @@ namespace {
 		return 1;
 	}
 
+	const unsigned char *FramePixelData(lua_State *L) {
+		auto const& frame = **check_VideoFrame(L);
+		auto x = lua_tointeger(L, 2);
+		auto y = lua_tointeger(L, 3);
+		if (x < 0 || x >= frame.width || y < 0 || y >= frame.height)
+			return nullptr;
+		if (frame.flipped)
+			y = frame.height - 1 - y;
+		return frame.data.data() + static_cast<size_t>(y) * frame.pitch + x * 4;
+	}
+
 	int FramePixel(lua_State *L) {
-		std::shared_ptr<VideoFrame> frame = *check_VideoFrame(L);
-		size_t x = lua_tointeger(L, -2);
-		size_t y = lua_tointeger(L, -1);
-		lua_pop(L, 2);
-
-		if (x < frame->width && y < frame->height) {
-			if (frame->flipped)
-				y = frame->height - y;
-
-			size_t pos = y * frame->pitch + x * 4;
-			// VideoFrame is stored as BGRA, but we want to return RGB
-			push_value(L, frame->data[pos+2]);
-			push_value(L, frame->data[pos+1]);
-			push_value(L, frame->data[pos]);
-		} else {
+		auto pixel = FramePixelData(L);
+		if (!pixel) {
 			lua_pushnil(L);
+			return 1;
 		}
+		// VideoFrame is stored as BGRA, but we want to return RGB
+		push_value(L, pixel[2]);
+		push_value(L, pixel[1]);
+		push_value(L, pixel[0]);
 		return 3;
 	}
 
 	int FramePixelFormatted(lua_State *L) {
-		std::shared_ptr<VideoFrame> frame = *check_VideoFrame(L);
-		size_t x = lua_tointeger(L, -2);
-		size_t y = lua_tointeger(L, -1);
-		lua_pop(L, 2);
-
-		if (x < frame->width && y < frame->height) {
-			if (frame->flipped)
-				y = frame->height - y;
-
-			size_t pos = y * frame->pitch + x * 4;
-			// VideoFrame is stored as BGRA, Color expects RGBA
-			agi::Color* color = new agi::Color(frame->data[pos+2], frame->data[pos+1], frame->data[pos], frame->data[pos+3]);
-			push_value(L, color->GetAssOverrideFormatted());
-		} else {
+		if (auto pixel = FramePixelData(L))
+			push_value(L, agi::Color(pixel[2], pixel[1], pixel[0]).GetAssOverrideFormatted());
+		else
 			lua_pushnil(L);
-		}
 		return 1;
 	}
 
@@ -304,7 +338,8 @@ namespace {
 			luaL_register(L, NULL, FrameTableDefinition);
 		}
 
-		if (c && c->project->Timecodes().IsLoaded()) {
+		auto provider = c ? c->project->VideoProvider() : nullptr;
+		if (provider && frameNumber >= 0 && frameNumber < provider->GetFrameCount()) {
 			std::shared_ptr<VideoFrame> frame = c->videoController->GetFrame(frameNumber, !withSubtitles);
 
 			void *userData = lua_newuserdata(L, sizeof(std::shared_ptr<VideoFrame>));
@@ -364,12 +399,19 @@ namespace {
 		lua_pushvalue(L, 1);
 		std::unique_ptr<AssEntry> et(Automation4::LuaAssFile::LuaToAssEntry(L));
 		lua_pop(L, 1);
-		if (typeid(*et) != typeid(AssStyle))
+
+		AssEntry *etp = et.get();	// Shut up a compiler warning
+		if (typeid(*etp) != typeid(AssStyle))
 			return error(L, "Not a style entry");
 
 		double width, height, descent, extlead;
-		if (!Automation4::CalculateTextExtents(static_cast<AssStyle*>(et.get()),
-				check_string(L, 2), width, height, descent, extlead))
+		int result;
+
+		auto text = check_string(L, 2);
+		AutoloadScriptManager::RunOnMain([&] {
+			result = Automation4::CalculateTextExtents(static_cast<AssStyle*>(etp), text, width, height, descent, extlead);
+		});
+		if (!result)
 			return error(L, "Some internal error occurred calculating text_extents");
 
 		push_value(L, width);
@@ -405,9 +447,16 @@ namespace {
 		return 0;
 	}
 
+	const agi::Context *require_context(lua_State *L)
+	{
+		auto c = get_context(L);
+		if (!c) error(L, "GUI functions require an active project");
+		return c;
+	}
+
 	int lua_get_text_cursor(lua_State *L)
 	{
-		push_value(L, get_context(L)->textSelectionController->GetStagedInsertionPoint() + 1);
+		push_value(L, require_context(L)->textSelectionController->GetStagedInsertionPoint() + 1);
 		return 1;
 	}
 
@@ -415,13 +464,13 @@ namespace {
 	{
 		int point = lua_tointeger(L, -1) - 1;
 		lua_pop(L, 1);
-		get_context(L)->textSelectionController->StageSetInsertionPoint(point);
+		require_context(L)->textSelectionController->StageSetInsertionPoint(point);
 		return 0;
 	}
 
 	int lua_get_text_selection(lua_State *L)
 	{
-		const agi::Context *c = get_context(L);
+		const agi::Context *c = require_context(L);
 		int start = c->textSelectionController->GetStagedSelectionStart() + 1;
 		int end = c->textSelectionController->GetStagedSelectionEnd() + 1;
 		push_value(L, start <= end ? start : end);
@@ -434,13 +483,13 @@ namespace {
 		int start = lua_tointeger(L, -2) - 1;
 		int end = lua_tointeger(L, -1) - 1;
 		lua_pop(L, 2);
-		get_context(L)->textSelectionController->StageSetSelection(start, end);
+		require_context(L)->textSelectionController->StageSetSelection(start, end);
 		return 0;
 	}
 
 	int lua_is_modified(lua_State *L)
 	{
-		push_value(L, get_context(L)->subsController->IsModified());
+		push_value(L, require_context(L)->subsController->IsModified());
 		return 1;
 	}
 
@@ -520,7 +569,7 @@ namespace {
 
 	class LuaExportFilter final : public ExportFilter, private LuaFeature {
 		bool has_config;
-		LuaDialog *config_dialog;
+		LuaDialog *config_dialog = nullptr;
 
 	protected:
 		std::unique_ptr<ScriptDialog> GenerateConfigDialog(wxWindow *parent, agi::Context *c) override;
@@ -538,6 +587,8 @@ namespace {
 		std::string description;
 		std::string author;
 		std::string version;
+
+		std::vector<std::string> warnings;
 
 		std::vector<cmd::Command*> macros;
 		std::vector<std::unique_ptr<LuaCommand>> pending_macros;
@@ -570,6 +621,7 @@ namespace {
 		std::string GetAuthor() const override { return author; }
 		std::string GetVersion() const override { return version; }
 		bool GetLoadedState() const override { return L != nullptr; }
+		std::vector<std::string> GetWarnings() const override { return warnings; }
 
 		std::vector<cmd::Command*> GetMacros() const override { return macros; }
 		std::vector<ExportFilter*> GetFilters() const override;
@@ -577,6 +629,7 @@ namespace {
 
 	void LuaScript::Reload()
 	{
+		warnings.clear();
 		try { Create(); }
 		catch (agi::Exception const& e) { description = e.GetMessage(); }
 		catch (std::exception const& e) { description = e.what(); }
@@ -602,7 +655,7 @@ namespace {
 		// create lua environment
 		L = luaL_newstate();
 		if (!L) {
-			description = "Could not initialize Lua state";
+			description = from_wx(_("Could not initialize Lua state"));
 			return;
 		}
 
@@ -624,7 +677,7 @@ namespace {
 
 		// Replace the default lua module loader with our unicode compatible
 		// one and set the module search path
-		if (!Install(L, include_path)) {
+		if (!Install(L, include_path, config::path->Decode("?data/automation/include/"), config::path->Decode("?cache/auto4cache"))) {
 			description = get_string_or_default(L, 1);
 			lua_pop(L, 1);
 			return;
@@ -645,7 +698,7 @@ namespace {
 
 		// make "aegisub" table
 		lua_pushstring(L, "aegisub");
-		lua_createtable(L, 0, 13);
+		lua_createtable(L, 0, 14);
 
 		set_field<LuaCommand::LuaRegister>(L, "register_macro");
 		set_field<LuaExportFilter::LuaRegister>(L, "register_filter");
@@ -657,7 +710,10 @@ namespace {
 		set_field<decode_path>(L, "decode_path");
 		set_field<cancel_script>(L, "cancel");
 		set_field(L, "lua_automation_version", 4);
+		push_version(L);
+		lua_setfield(L, -2, "version");
 		set_field<clipboard_init>(L, "__init_clipboard");
+		set_field<raise_warning_onload>(L, "__raise_warning");
 		set_field<get_file_name>(L, "file_name");
 		set_field<get_translation>(L, "gettext");
 		set_field<project_properties>(L, "project_properties");
@@ -692,7 +748,7 @@ namespace {
 		// this is where features are registered
 		if (lua_pcall(L, 0, 0, -2)) {
 			// error occurred, assumed to be on top of Lua stack
-			description = agi::format("Error initialising Lua script \"%s\":\n\n%s", GetPrettyFilename().string(), get_string_or_default(L, -1));
+			description = from_wx(fmt_tl("Error initialising Lua script \"%s\":\n\n%s", GetPrettyFilename().string(), get_string_or_default(L, -1)));
 			lua_pop(L, 2); // error + error handler
 			return;
 		}
@@ -702,7 +758,7 @@ namespace {
 		lua_getglobal(L, "version");
 		if (lua_isnumber(L, -1) && lua_tointeger(L, -1) == 3) {
 			lua_pop(L, 1); // just to avoid tripping the stackcheck in debug
-			description = "Attempted to load an Automation 3 script as an Automation 4 Lua script. Automation 3 is no longer supported.";
+			description = from_wx(_("Attempted to load an Automation 3 script as an Automation 4 Lua script. Automation 3 is no longer supported."));
 			stackcheck.check_stack(0);
 			return;
 		}
@@ -717,6 +773,21 @@ namespace {
 
 		lua_pop(L, 1);
 		stackcheck.check_stack(0);
+
+		lua_getfield(L, LUA_REGISTRYINDEX, "warnings");
+		if (!lua_isnil(L, -1)) {
+			lua_for_each(L, [this] {
+				this->warnings.push_back(check_string(L, -1));
+			});
+		} else {
+			lua_pop(L, 1);
+		}
+		lua_getfield(L, LUA_GLOBALSINDEX, "aegisub");
+		set_field<raise_warning_postload>(L, "__raise_warning");
+		lua_pop(L, 1);
+
+		stackcheck.check_stack(0);
+
 		// if we got this far, the script should be ready
 		loaded = true;
 	}
@@ -728,10 +799,9 @@ namespace {
 
 		registered = false;
 		pending_macros.clear();
-		// loops backwards because commands remove themselves from macros when
-		// they're unregistered
-		for (int i = macros.size() - 1; i >= 0; --i)
-			cmd::unreg(macros[i]->name());
+		// Each command removes itself from macros when destroyed.
+		while (!macros.empty())
+			cmd::unreg(macros.back()->name());
 
 		filters.clear();
 
@@ -749,11 +819,16 @@ namespace {
 
 	void LuaScript::RegisterCommand(std::unique_ptr<LuaCommand> command)
 	{
-		// cmd::reg replaces a command with the same name. The old command's
-		// destructor removes it from the script's list on registration.
-		macros.push_back(command.get());
-		if (registered) cmd::reg(std::move(command));
-		else pending_macros.push_back(std::move(command));
+		if (registered) {
+			AutoloadScriptManager::RunOnMain([&] {
+				macros.push_back(command.get());
+				cmd::reg(std::move(command));
+			});
+		}
+		else {
+			macros.push_back(command.get());
+			pending_macros.push_back(std::move(command));
+		}
 	}
 
 	void LuaScript::UnregisterCommand(LuaCommand *command)
@@ -763,8 +838,14 @@ namespace {
 
 	void LuaScript::RegisterFilter(std::unique_ptr<LuaExportFilter> filter)
 	{
-		if (registered) AssExportFilterChain::Register(*filter);
-		filters.push_back(std::move(filter));
+		if (registered) {
+			AutoloadScriptManager::RunOnMain([&] {
+				AssExportFilterChain::Register(*filter);
+				filters.push_back(std::move(filter));
+			});
+		}
+		else
+			filters.push_back(std::move(filter));
 	}
 
 	LuaScript* LuaScript::GetScriptObject(lua_State *L)
@@ -798,10 +879,13 @@ namespace {
 			return error(L, "Lua include not found: %s", filename.c_str());
 
 		if (!LoadFile(L, filepath))
-			return error(L, "Error loading Lua include \"%s\":\n%s", filename.c_str(), check_string(L, 1).c_str());
+			return error(L, "Error loading Lua include \"%s\":\n%s", filename.c_str(), check_string(L, -1).c_str());
 
 		int pretop = lua_gettop(L) - 1; // don't count the function value itself
-		lua_call(L, 0, LUA_MULTRET);
+
+		if (lua_pcall(L, 0, LUA_MULTRET, 0))
+			return error(L, "Error running Lua include \"%s\":\n%s", filename.c_str(), check_string(L, -1).c_str());
+
 		return lua_gettop(L) - pretop;
 	}
 
@@ -832,8 +916,13 @@ namespace {
 				lua_gc(L, LUA_GCCOLLECT, 0);
 			});
 		} catch (agi::UserCancelException const&) {
+			// A UserCancelException can be thrown by the background runner after
+			// the above closure ran through.
+			// Below, we want to throw our own UserCancelException when the script throws an error,
+			// in which case we leave the stack empty. Hence, if the script did not throw an error,
+			// we need to pop the return values here to also leave the stack empty.
 			if (!failed)
-				lua_pop(L, 2);
+				lua_pop(L, nresults);
 			throw;
 		}
 		if (failed)
@@ -866,7 +955,7 @@ namespace {
 	// LuaFeatureMacro
 	int LuaCommand::LuaRegister(lua_State *L)
 	{
-		LuaScript::GetScriptObject(L)->RegisterCommand(agi::make_unique<LuaCommand>(L));
+		LuaScript::GetScriptObject(L)->RegisterCommand(std::make_unique<LuaCommand>(L));
 		return 0;
 	}
 
@@ -950,7 +1039,7 @@ namespace {
 		subsobj->ProcessingComplete();
 
 		if (err) {
-			wxLogWarning("Runtime error in Lua macro validation function:\n%s", get_wxstring(L, -1));
+			wxLogWarning(fmt_tl("Runtime error in Lua macro validation function:\n%s", get_wxstring(L, -1)));
 			lua_pop(L, 2);
 			return false;
 		}
@@ -1005,7 +1094,7 @@ namespace {
 		if (lua_isnumber(L, -1)) {
 			active_idx = lua_tointeger(L, -1);
 			if (active_idx < 1 || active_idx > (int)lines.size()) {
-				wxLogError("Active row %d is out of bounds (must be 1-%u)", active_idx, lines.size());
+				wxLogError(fmt_tl("Active row %d is out of bounds (must be 1-%u)", active_idx, lines.size()));
 				active_idx = original_active;
 			}
 		}
@@ -1021,16 +1110,17 @@ namespace {
 					return;
 				int cur = lua_tointeger(L, -1);
 				if (cur < 1 || cur > (int)lines.size()) {
-					wxLogError("Selected row %d is out of bounds (must be 1-%u)", cur, lines.size());
+					wxLogError(fmt_tl("Selected row %d is out of bounds (must be 1-%u)", cur, lines.size()));
 					throw LuaForEachBreak();
 				}
 
-				if (typeid(*lines[cur - 1]) != typeid(AssDialogue)) {
-					wxLogError("Selected row %d is not a dialogue line", cur);
+				AssEntry *curline = lines[cur - 1];
+				if (typeid(*curline) != typeid(AssDialogue)) {
+					wxLogError(fmt_tl("Selected row %d is not a dialogue line", cur));
 					throw LuaForEachBreak();
 				}
 
-				auto diag = static_cast<AssDialogue*>(lines[cur - 1]);
+				auto diag = static_cast<AssDialogue*>(curline);
 				sel.insert(diag);
 				if (!active_line || active_idx == cur)
 					active_line = diag;
@@ -1087,13 +1177,15 @@ namespace {
 		push_value(L, selected_rows(c));
 		if (auto active_line = c->selectionController->GetActiveLine())
 			push_value(L, active_line->Row + c->ass->Info.size() + c->ass->Styles.size() + 1);
+		else
+			lua_pushnil(L);
 
 		int err = lua_pcall(L, 3, 1, 0);
 		subsobj->ProcessingComplete();
 
 		bool result = false;
 		if (err)
-			wxLogWarning("Runtime error in Lua macro IsActive function:\n%s", get_wxstring(L, -1));
+			wxLogWarning(fmt_tl("Runtime error in Lua macro IsActive function:\n%s", get_wxstring(L, -1)));
 		else
 			result = !!lua_toboolean(L, -1);
 
@@ -1132,7 +1224,7 @@ namespace {
 
 	int LuaExportFilter::LuaRegister(lua_State *L)
 	{
-		LuaScript::GetScriptObject(L)->RegisterFilter(agi::make_unique<LuaExportFilter>(L));
+		LuaScript::GetScriptObject(L)->RegisterFilter(std::make_unique<LuaExportFilter>(L));
 		return 0;
 	}
 
@@ -1173,7 +1265,7 @@ namespace {
 		}
 	}
 
-	std::unique_ptr<ScriptDialog> LuaExportFilter::GenerateConfigDialog(wxWindow *parent, agi::Context *c)
+	std::unique_ptr<ScriptDialog> LuaExportFilter::GenerateConfigDialog(wxWindow *, agi::Context *c)
 	{
 		if (!has_config)
 			return nullptr;
@@ -1192,8 +1284,9 @@ namespace {
 		subsobj->ProcessingComplete();
 
 		if (err) {
-			wxLogWarning("Runtime error in Lua config dialog function:\n%s", get_wxstring(L, -1));
+			wxLogWarning(fmt_tl("Runtime error in Lua config dialog function:\n%s", get_wxstring(L, -1)));
 			lua_pop(L, 1); // remove error message
+			config_dialog = nullptr;
 		} else {
 			// Create config dialogue from table on top of stack
 			config_dialog = new LuaDialog(L, false);
@@ -1212,7 +1305,7 @@ namespace Automation4 {
 	std::unique_ptr<Script> LuaScriptFactory::Produce(agi::fs::path const& filename) const
 	{
 		if (agi::fs::HasExtension(filename, "lua") || agi::fs::HasExtension(filename, "moon"))
-			return agi::make_unique<LuaScript>(filename);
+			return std::make_unique<LuaScript>(filename);
 		return nullptr;
 	}
 }

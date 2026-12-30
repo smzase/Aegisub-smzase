@@ -14,6 +14,8 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
+#pragma once
+
 #include <wx/button.h>
 
 #include <libaegisub/color.h>
@@ -43,9 +45,8 @@ public:
 
 	/// Get the currently selected color
 	agi::Color GetColor() { return colour; }
-
-	void SetColor(agi::Color color)
-	{
+	void SetColor(agi::Color color) {
+		if (colour == color) return;
 		colour = color;
 		UpdateBitmap();
 	}

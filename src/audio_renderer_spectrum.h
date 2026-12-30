@@ -33,6 +33,8 @@
 ///
 /// Calculate and render a frequency-power spectrum for PCM audio data.
 
+#pragma once
+
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -112,7 +114,7 @@ class AudioSpectrumRenderer final : public AudioRendererBitmapProvider {
 	/// @param count Samples to convert
 	/// @param dest Buffer to fill
 	template<class T>
-	void ConvertToFloat(size_t count, T *dest);
+	void ConvertToFloat(size_t count, int channel, T *dest);
 
 	/// @brief Updates the derivation_* after a derivation_*_user change.
 	void update_derivation_values ();
@@ -161,7 +163,7 @@ public:
 	void SetResolution(size_t derivation_size, size_t derivation_dist);
 
 	/// @brief Set the vertical relative position of the reference frequency (1 kHz)
-	/// @param fref_pos_ Vertical position of the 1 kHz frequency. Between 0 and 1, boundaries excluded.
+	/// @param pos_fref_ Vertical position of the 1 kHz frequency. Between 0 and 1, boundaries excluded.
 	///
 	/// A value close to 0 gives a linear display, and close to 1 a logarithmic display.
 	void set_reference_frequency_position (float pos_fref_);

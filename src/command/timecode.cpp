@@ -39,7 +39,6 @@
 #include "../project.h"
 #include "../utils.h"
 
-#include <libaegisub/make_unique.h>
 
 #include <wx/msgdlg.h>
 
@@ -72,7 +71,7 @@ struct timecode_open final : public Command {
 
 	void operator()(agi::Context *c) override {
 		auto str = from_wx(_("Text Files") + " (*.txt)|*.txt|" + _("All Files") + " (*.*)|*.*");
-		auto filename = OpenFileSelector(wxGETTEXT_IN_CONTEXT("dialog title", "Open Timecodes File"), "Path/Last/Timecodes", "", "", str, c->parent);
+		auto filename = OpenFileSelector(c, wxGETTEXT_IN_CONTEXT("dialog title", "Open Timecodes File"), "Path/Last/Timecodes", "", "", str, c->parent, "?script");
 		if (!filename.empty())
 			c->project->LoadTimecodes(filename);
 	}
@@ -92,7 +91,7 @@ struct timecode_save final : public Command {
 
 	void operator()(agi::Context *c) override {
 		auto str = from_wx(_("Text Files") + " (*.txt)|*.txt|" + _("All Files") + " (*.*)|*.*");
-		auto filename = SaveFileSelector(wxGETTEXT_IN_CONTEXT("dialog title", "Save Timecodes File"), "Path/Last/Timecodes", "", "", str, c->parent);
+		auto filename = SaveFileSelector(c, wxGETTEXT_IN_CONTEXT("dialog title", "Save Timecodes File"), "Path/Last/Timecodes", "", "", str, c->parent);
 		if (filename.empty()) return;
 
 		try {
@@ -101,7 +100,7 @@ struct timecode_save final : public Command {
 			config::mru->Add("Timecodes", filename);
 		}
 		catch (agi::Exception const& err) {
-			wxMessageBox(to_wx(err.GetMessage()), "Error saving timecodes", wxOK | wxICON_ERROR | wxCENTER, c->parent);
+			wxMessageBox(to_wx(err.GetMessage()), _("Error saving timecodes"), wxOK | wxICON_ERROR | wxCENTER, c->parent);
 		}
 	}
 };
@@ -109,8 +108,8 @@ struct timecode_save final : public Command {
 
 namespace cmd {
 	void init_timecode() {
-		reg(agi::make_unique<timecode_close>());
-		reg(agi::make_unique<timecode_open>());
-		reg(agi::make_unique<timecode_save>());
+		reg(std::make_unique<timecode_close>());
+		reg(std::make_unique<timecode_open>());
+		reg(std::make_unique<timecode_save>());
 	}
 }

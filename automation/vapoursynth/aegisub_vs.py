@@ -32,7 +32,6 @@ import os
 import os.path
 import re
 from enum import Enum
-from collections import deque
 from typing import Any, Dict, List, Tuple, Callable
 
 import vapoursynth as vs
@@ -206,7 +205,7 @@ def wrap_lwlibavsource(filename: str, cachedir: str | None = None, **kwargs: Any
 
 
 def make_keyframes(clip: vs.VideoNode, use_scxvid: bool = False,
-                   resize_h: int = 360, resize_format: int = vs.GRAY8,
+                   resize_h: int = 360, resize_format: int | None = None,
                    **kwargs: Any) -> List[int]:
     """
     Generates a list of keyframes from a clip, using either WWXD or Scxvid.
@@ -222,28 +221,31 @@ def make_keyframes(clip: vs.VideoNode, use_scxvid: bool = False,
     progress_set_message("Generating keyframes")
     progress_set_progress(1)
 
-    clip = core.resize.Bilinear(clip, width=resize_h * clip.width // clip.height, height=resize_h, format=resize_format)
+    if resize_format is None:
+        resize_format = vs.YUV420P8 if use_scxvid else vs.GRAY8
+    resize_w = max(1, resize_h * clip.width // clip.height)
+    if resize_format == vs.YUV420P8:
+        resize_w += resize_w % 2
+        resize_h += resize_h % 2
+    clip = core.resize.Bilinear(clip, width=resize_w, height=resize_h, format=resize_format)
 
     if use_scxvid:
         ensure_plugin("scxvid", "libscxvid", "To use the keyframe generation, the scxvid plugin for VapourSynth must be installed")
         clip = core.scxvid.Scxvid(clip, **kwargs)
     else:
-        ensure_plugin("wwxd", "libwwxd64", "To use the keyframe generation, the wwxdplugin for VapourSynth must be installed")
+        ensure_plugin("wwxd", "libwwxd64", "To use the keyframe generation, the wwxd plugin for VapourSynth must be installed")
         clip = core.wwxd.WWXD(clip, **kwargs)
 
-    keyframes = {}
-    done = 0
-    def _cb(n: int, f: vs.VideoFrame) -> vs.VideoFrame:
-        nonlocal done
-        keyframes[n] = f.props._SceneChangePrev if use_scxvid else f.props.Scenechange # type: ignore
-        done += 1
-        if done % max(1, clip.num_frames // 200) == 0:
-            progress_set_progress(100 * done / clip.num_frames)
-        return f
-
-    deque(clip.std.ModifyFrame(clip, _cb).frames(close=True), 0)
+    keyframes = []
+    progress_step = max(1, clip.num_frames // 200)
+    flag = "_SceneChangePrev" if use_scxvid else "Scenechange"
+    for n, frame in enumerate(clip.frames()):
+        if frame.props[flag]:
+            keyframes.append(n)
+        if (n + 1) % progress_step == 0:
+            progress_set_progress(100 * (n + 1) / clip.num_frames)
     progress_set_progress(100)
-    return [n for n in range(clip.num_frames) if keyframes[n]]
+    return keyframes
 
 
 def save_keyframes(filename: str, keyframes: List[int]):

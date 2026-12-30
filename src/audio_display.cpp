@@ -47,11 +47,11 @@
 
 #include <libaegisub/ass/time.h>
 #include <libaegisub/audio/provider.h>
-#include <libaegisub/make_unique.h>
 
 #include <algorithm>
 
 #include <wx/dcbuffer.h>
+#include <wx/dcgraph.h>
 #include <wx/mousestate.h>
 
 /// @class AudioDisplayInteractionObject
@@ -129,6 +129,8 @@ public:
 	/// Get the current Selection colour
 	wxColour Selection() const { return focused ? sel_focused_colour : sel_colour; }
 };
+
+}
 
 class AudioDisplayScrollbar final : public AudioDisplayInteractionObject {
 	static const int height = 15;
@@ -479,8 +481,6 @@ public:
 	}
 };
 
-}
-
 class AudioMarkerInteractionObject final : public AudioDisplayInteractionObject {
 	// Object-pair being interacted with
 	std::vector<AudioMarker*> markers;
@@ -525,10 +525,10 @@ AudioDisplay::AudioDisplay(wxWindow *parent, AudioController *controller, agi::C
 : wxWindow(parent, -1, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS|wxBORDER_SIMPLE)
 , audio_open_connection(context->project->AddAudioProviderListener(&AudioDisplay::OnAudioOpen, this))
 , context(context)
-, audio_renderer(agi::make_unique<AudioRenderer>())
+, audio_renderer(std::make_unique<AudioRenderer>())
 , controller(controller)
-, scrollbar(agi::make_unique<AudioDisplayScrollbar>(this))
-, timeline(agi::make_unique<AudioDisplayTimeline>(this))
+, scrollbar(std::make_unique<AudioDisplayScrollbar>(this))
+, timeline(std::make_unique<AudioDisplayTimeline>(this))
 {
 	audio_renderer->SetAmplitudeScale(scale_amplitude);
 	SetZoomLevel(0);
@@ -578,6 +578,14 @@ void AudioDisplay::ScrollPixelToLeft(int pixel_position)
 	scrollbar->SetPosition(scroll_left);
 	timeline->SetPosition(scroll_left);
 	Refresh();
+}
+
+void AudioDisplay::ScrollTimeToCenter(int time)
+{
+	const int client_width = GetClientRect().GetWidth();
+	const int pixel_position = AbsoluteXFromTime(time);
+
+	ScrollPixelToLeft(pixel_position - client_width / 2);
 }
 
 void AudioDisplay::ScrollTimeRangeInView(const TimeRange &range)
@@ -694,7 +702,7 @@ void AudioDisplay::ReloadRenderingSettings()
 	if (OPT_GET("Audio/Spectrum")->GetBool())
 	{
 		colour_scheme_name = OPT_GET("Colour/Audio Display/Spectrum")->GetString();
-		auto audio_spectrum_renderer = agi::make_unique<AudioSpectrumRenderer>(colour_scheme_name);
+		auto audio_spectrum_renderer = std::make_unique<AudioSpectrumRenderer>(colour_scheme_name);
 
 		int64_t spectrum_quality = OPT_GET("Audio/Renderer/Spectrum/Quality")->GetInt();
 #ifdef WITH_FFTW3
@@ -725,7 +733,7 @@ void AudioDisplay::ReloadRenderingSettings()
 	else
 	{
 		colour_scheme_name = OPT_GET("Colour/Audio Display/Waveform")->GetString();
-		audio_renderer_provider = agi::make_unique<AudioWaveformRenderer>(colour_scheme_name);
+		audio_renderer_provider = std::make_unique<AudioWaveformRenderer>(colour_scheme_name);
 	}
 
 	audio_renderer->SetRenderer(audio_renderer_provider.get());
@@ -744,7 +752,7 @@ void AudioDisplay::OnLoadTimer(wxTimerEvent&)
 		const auto elapsed = duration_cast<milliseconds>(now - audio_load_start_time).count();
 		if (elapsed == 0) return;
 
-		const int64_t new_decoded_count = provider->GetDecodedSamples();
+		const int64_t new_decoded_count = provider->GetDecodedSampleFrames();
 		if (new_decoded_count != last_sample_decoded)
 			audio_load_speed = (audio_load_speed + (double)new_decoded_count / elapsed) / 2;
 		if (audio_load_speed == 0) return;
@@ -763,7 +771,7 @@ void AudioDisplay::OnLoadTimer(wxTimerEvent&)
 		last_sample_decoded = new_decoded_count;
 	}
 
-	if (!provider || last_sample_decoded == provider->GetNumSamples()) {
+	if (!provider || last_sample_decoded == provider->GetNumSampleFrames()) {
 		load_timer.Stop();
 		audio_load_position = -1;
 	}
@@ -844,9 +852,23 @@ void AudioDisplay::PaintMarkers(wxDC &dc, TimeRange updtime)
 		int feet = marker->GetFeet();
 		auto pen = marker->GetStyle();
 
+		if (marker->GetWidth()) {
+			// Only frame overlays need alpha blending. Keep ordinary boundaries on the native DC.
+			if (auto gc = wxGraphicsContext::CreateFromUnknownDC(dc)) {
+				wxGCDC overlay(gc);
+				wxRect clip;
+				if (dc.GetClippingBox(clip)) overlay.SetClippingRegion(clip);
+				overlay.SetBrush(wxBrush(pen.GetColour()));
+				overlay.SetPen(*wxTRANSPARENT_PEN);
+				int last_x = RelativeXFromTime(marker->GetPosition() + marker->GetWidth() - 1);
+				overlay.DrawRectangle(marker_x, audio_top, last_x - marker_x + 1, audio_height);
+			}
+			continue;
+		}
+
 		// Coincident starts and ends share one stroke but need both feet.
 		// Stop at a different pen to preserve the original paint order.
-		while (it != markers.end() && RelativeXFromTime((*it)->GetPosition()) == marker_x && (*it)->GetStyle() == pen)
+		while (it != markers.end() && !(*it)->GetWidth() && RelativeXFromTime((*it)->GetPosition()) == marker_x && (*it)->GetStyle() == pen)
 			feet |= (*it++)->GetFeet();
 
 		dc.SetPen(pen);
@@ -1076,7 +1098,7 @@ void AudioDisplay::OnMouseEvent(wxMouseEvent& event)
 		if (markers.size())
 		{
 			RemoveTrackCursor();
-			audio_marker = agi::make_unique<AudioMarkerInteractionObject>(markers, timing, this, (wxMouseButton)event.GetButton());
+			audio_marker = std::make_unique<AudioMarkerInteractionObject>(markers, timing, this, (wxMouseButton)event.GetButton());
 			SetDraggedObject(audio_marker.get());
 			return;
 		}
@@ -1166,7 +1188,7 @@ void AudioDisplay::OnFocus(wxFocusEvent &)
 int AudioDisplay::GetDuration() const
 {
 	if (!provider) return 0;
-	return (provider->GetNumSamples() * 1000 + provider->GetSampleRate() - 1) / provider->GetSampleRate();
+	return (provider->GetNumSampleFrames() * 1000 + provider->GetSampleRate() - 1) / provider->GetSampleRate();
 }
 
 void AudioDisplay::OnAudioOpen(agi::AudioProvider *provider)
@@ -1198,17 +1220,19 @@ void AudioDisplay::OnAudioOpen(agi::AudioProvider *provider)
 				OPT_SUB("Audio/Display/Waveform Style", &AudioDisplay::ReloadRenderingSettings, this),
 				OPT_SUB("Colour/Audio Display/Spectrum", &AudioDisplay::ReloadRenderingSettings, this),
 				OPT_SUB("Colour/Audio Display/Waveform", &AudioDisplay::ReloadRenderingSettings, this),
+				OPT_SUB("Colour/Audio Display/Current Frame Range", [this] { Refresh(false); }),
+				OPT_SUB("Colour/Audio Display/Previous Frame Range", [this] { Refresh(false); }),
 				OPT_SUB("Audio/Renderer/Spectrum/Quality", &AudioDisplay::ReloadRenderingSettings, this),
 				OPT_SUB("Audio/Renderer/Spectrum/FreqCurve", &AudioDisplay::ReloadRenderingSettings, this),
 			});
 			OnTimingController();
 		}
 
-		last_sample_decoded = provider->GetDecodedSamples();
+		last_sample_decoded = provider->GetDecodedSampleFrames();
 		audio_load_position = -1;
 		audio_load_speed = 0;
 		audio_load_start_time = std::chrono::steady_clock::now();
-		if (last_sample_decoded != provider->GetNumSamples())
+		if (last_sample_decoded != provider->GetNumSampleFrames())
 			load_timer.Start(100);
 	}
 	else
@@ -1222,12 +1246,18 @@ void AudioDisplay::OnTimingController()
 	AudioTimingController *timing_controller = controller->GetTimingController();
 	if (timing_controller)
 	{
-		timing_controller->AddMarkerMovedListener(&AudioDisplay::OnMarkerMoved, this);
-		timing_controller->AddUpdatedPrimaryRangeListener(&AudioDisplay::OnSelectionChanged, this);
-		timing_controller->AddUpdatedStyleRangesListener(&AudioDisplay::OnStyleRangesChanged, this);
+		timing_controller_connections = agi::signal::make_vector({
+			timing_controller->AddMarkerMovedListener(&AudioDisplay::OnMarkerMoved, this),
+			timing_controller->AddUpdatedPrimaryRangeListener(&AudioDisplay::OnSelectionChanged, this),
+			timing_controller->AddUpdatedStyleRangesListener(&AudioDisplay::OnStyleRangesChanged, this),
+		});
 
 		OnStyleRangesChanged();
 		OnSelectionChanged();
+	}
+	else
+	{
+		timing_controller_connections.clear();
 	}
 }
 
@@ -1279,7 +1309,7 @@ void AudioDisplay::OnSelectionChanged()
 	RefreshRect(scrollbar->GetBounds(), false);
 }
 
-void AudioDisplay::OnScrollTimer(wxTimerEvent &event)
+void AudioDisplay::OnScrollTimer(wxTimerEvent &)
 {
 	if (!audio_marker) return;
 
@@ -1308,17 +1338,19 @@ void AudioDisplay::OnStyleRangesChanged()
 	RefreshRect(wxRect(0, audio_top, GetClientSize().GetWidth(), audio_height), false);
 }
 
-void AudioDisplay::OnMarkerMoved(int from, int to)
+void AudioDisplay::OnMarkerMoved(TimeRange from, TimeRange to)
 {
-	if (from < 0 || to < 0) {
-		RefreshRect(wxRect(0, audio_top, GetClientSize().GetWidth(), audio_height), false);
+	const int width = GetClientSize().GetWidth();
+	if (!from.length() || !to.length()) {
+		RefreshRect(wxRect(0, audio_top, width, audio_height), false);
 		return;
 	}
-	int old_x = RelativeXFromTime(from);
-	int new_x = RelativeXFromTime(to);
-	if (old_x == new_x) return;
-	for (int x : {old_x, new_x}) {
-		if (x >= 0 && x < GetClientSize().GetWidth())
-			RefreshRect(wxRect(x - 1, audio_top, 3, audio_height), false);
+	if (from.length() == 1 && to.length() == 1 && RelativeXFromTime(from.begin()) == RelativeXFromTime(to.begin()))
+		return;
+	for (auto range : {from, to}) {
+		int left = std::max(0, RelativeXFromTime(range.begin()) - 1);
+		int right = std::min(width, RelativeXFromTime(range.end() - 1) + 2);
+		if (right > left)
+			RefreshRect(wxRect(left, audio_top, right - left, audio_height), false);
 	}
 }

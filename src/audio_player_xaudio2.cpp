@@ -35,7 +35,11 @@
 #include <libaegisub/audio/provider.h>
 #include <libaegisub/scoped_ptr.h>
 #include <libaegisub/log.h>
-#include <libaegisub/make_unique.h>
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <process.h>
+#include <windows.h>
 
 #ifndef XAUDIO2_REDIST
 #include <xaudio2.h>
@@ -170,7 +174,6 @@ class XAudio2Thread :public IXAudio2VoiceCallback {
 	/// Event object, world to thread, set if the volume was changed
 	Win32KernelHandle event_set_volume;
 
-	/// Event object, world to thread, set if the thread should end as soon as possible
 	Win32KernelHandle event_buffer_end;
 
 	/// Event object, world to thread, set if the thread should end as soon as possible
@@ -178,6 +181,7 @@ class XAudio2Thread :public IXAudio2VoiceCallback {
 
 	/// Event object, thread to world, set when the thread has entered its main loop
 	Win32KernelHandle thread_running;
+	Win32KernelHandle playback_started;
 
 	/// Event object, thread to world, set when playback is ongoing
 	Win32KernelHandle is_playing;
@@ -189,13 +193,13 @@ class XAudio2Thread :public IXAudio2VoiceCallback {
 	const char* error_message = nullptr;
 
 	/// Playback volume, 1.0 is "unchanged"
-	double volume = 1.0;
+	std::atomic<double> volume{1.0};
 
 	/// Audio frame to start playback at
-	int64_t start_frame = 0;
+	std::atomic<int64_t> start_frame{0};
 
 	/// Audio frame to end playback at
-	int64_t end_frame = 0;
+	std::atomic<int64_t> end_frame{0};
 
 	/// Desired length in milliseconds to write ahead of the playback cursor
 	int wanted_latency;
@@ -210,7 +214,7 @@ class XAudio2Thread :public IXAudio2VoiceCallback {
 	agi::AudioProvider* provider;
 
 	/// Buffer occupied indicator
-	std::vector<bool> buffer_occupied;
+	std::array<std::atomic<bool>, XAUDIO2_MAX_QUEUED_BUFFERS> buffer_occupied{};
 
 public:
 	/// @brief Constructor, creates and starts playback thread
@@ -291,12 +295,14 @@ void XAudio2Thread::Run() {
 		REPORT_ERROR("Could not initialise COM")
 	}
 	IXAudio2* pXAudio2;
+	std::vector<std::vector<BYTE>> buff(buffer_length);
 	IXAudio2SourceVoice* pSourceVoice;
 	HRESULT hr;
 	if (FAILED(hr = XAudio2Create(&pXAudio2, 0, XAUDIO2_DEFAULT_PROCESSOR))) {
 		REPORT_ERROR("Failed initializing XAudio2")
 	}
-	IXAudio2MasteringVoice* pMasterVoice = NULL;
+	std::unique_ptr<IXAudio2, ReleaseCOMObject> engine(pXAudio2);
+	IXAudio2MasteringVoice* pMasterVoice = nullptr;
 	if (FAILED(hr = pXAudio2->CreateMasteringVoice(&pMasterVoice))) {
 		REPORT_ERROR("Failed initializing XAudio2 MasteringVoice")
 	}
@@ -305,30 +311,17 @@ void XAudio2Thread::Run() {
 	WAVEFORMATEX wfx;
 	wfx.nSamplesPerSec = provider->GetSampleRate();
 	wfx.cbSize = 0;
-	bool original = true;
 	wfx.wFormatTag = provider->AreSamplesFloat() ? WAVE_FORMAT_IEEE_FLOAT : WAVE_FORMAT_PCM;
 	wfx.nChannels = provider->GetChannels();
 	wfx.wBitsPerSample = provider->GetBytesPerSample() * 8;
 	wfx.nBlockAlign = wfx.nChannels * wfx.wBitsPerSample / 8;
 	wfx.nAvgBytesPerSec = wfx.nSamplesPerSec * wfx.nBlockAlign;
 
-	if (FAILED(hr = pXAudio2->CreateSourceVoice(&pSourceVoice, &wfx, 0, 2, this))) {
-		if (hr == XAUDIO2_E_INVALID_CALL) {
-			// Retry with 16bit mono
-			original = false;
-			wfx.wFormatTag = WAVE_FORMAT_PCM;
-			wfx.nChannels = 1;
-			wfx.wBitsPerSample = sizeof(int16_t) * 8;
-			wfx.nBlockAlign = wfx.nChannels * wfx.wBitsPerSample / 8;
-			wfx.nAvgBytesPerSec = wfx.nSamplesPerSec * wfx.nBlockAlign;
-			if (FAILED(hr = pXAudio2->CreateSourceVoice(&pSourceVoice, &wfx, 0, 2, this))) {
-				REPORT_ERROR("Failed initializing XAudio2 SourceVoice")
-			}
-		}
-		else {
-			REPORT_ERROR("Failed initializing XAudio2 SourceVoice")
-		}
+	if (FAILED(pXAudio2->CreateSourceVoice(&pSourceVoice, &wfx, 0, 2, this))) {
+		REPORT_ERROR("Failed initializing XAudio2 SourceVoice")
 	}
+	auto destroyVoice = [](IXAudio2SourceVoice *voice) { voice->DestroyVoice(); };
+	std::unique_ptr<IXAudio2SourceVoice, decltype(destroyVoice)> source(pSourceVoice, destroyVoice);
 
 	// Now we're ready to roll!
 	SetEvent(thread_running);
@@ -344,12 +337,9 @@ void XAudio2Thread::Run() {
 	};
 
 	int64_t next_input_frame = 0;
-	DWORD buffer_offset = 0;
 	bool playback_should_be_running = false;
-	int current_latency = wanted_latency;
 	const int wanted_frames = wanted_latency * wfx.nSamplesPerSec / 1000;
 	const DWORD wanted_latency_bytes = wanted_frames * wfx.nBlockAlign;
-	std::vector<std::vector<BYTE> > buff(buffer_length);
 	for (auto& i : buff)
 		i.resize(wanted_latency_bytes);
 
@@ -364,8 +354,11 @@ void XAudio2Thread::Run() {
 
 			next_input_frame = start_frame;
 			playback_should_be_running = true;
-			pSourceVoice->Start();
+			if (FAILED(pSourceVoice->Start())) {
+				REPORT_ERROR("Failed starting XAudio2 SourceVoice")
+			}
 			SetEvent(is_playing);
+			SetEvent(playback_started);
 			goto do_fill_buffer;
 
 		case WAIT_OBJECT_0 + 1:
@@ -385,7 +378,7 @@ void XAudio2Thread::Run() {
 
 		case WAIT_OBJECT_0 + 3:
 			// Change volume
-			pSourceVoice->SetVolume(volume);
+			pSourceVoice->SetVolume(static_cast<float>(volume.load()));
 			break;
 
 		case WAIT_OBJECT_0 + 4:
@@ -397,17 +390,14 @@ void XAudio2Thread::Run() {
 
 			for (int i = 0; i < buffer_length; ++i) {
 				if (!buffer_occupied[i]) {
-					int fill_len = std::min<int>(end_frame - next_input_frame, wanted_frames);
+					int fill_len = static_cast<int>(std::min<int64_t>(end_frame - next_input_frame, wanted_frames));
 					if (fill_len <= 0)
 						break;
 					buffer_occupied[i] = true;
-					if (original)
-						provider->GetAudio(buff[i].data(), next_input_frame, fill_len);
-					else
-						provider->GetInt16MonoAudio(reinterpret_cast<int16_t*>(buff[i].data()), next_input_frame, fill_len);
+					provider->GetAudio(buff[i].data(), next_input_frame, fill_len);
 					next_input_frame += fill_len;
 					XAUDIO2_BUFFER xbf;
-					xbf.Flags = fill_len + next_input_frame == end_frame ? XAUDIO2_END_OF_STREAM : 0;
+					xbf.Flags = next_input_frame == end_frame ? XAUDIO2_END_OF_STREAM : 0;
 					xbf.AudioBytes = fill_len * wfx.nBlockAlign;
 					xbf.pAudioData = buff[i].data();
 					xbf.PlayBegin = 0;
@@ -421,12 +411,14 @@ void XAudio2Thread::Run() {
 					}
 				}
 			}
+			if (next_input_frame >= end_frame && std::none_of(buffer_occupied.begin(), buffer_occupied.end(),
+			        [](auto const& occupied) { return occupied.load(); }))
+				goto stop_playback;
 			break;
 
 		case WAIT_OBJECT_0 + 5:
 			// Perform suicide
 			running = false;
-			pXAudio2->Release();
 			ResetEvent(is_playing);
 			playback_should_be_running = false;
 			break;
@@ -474,12 +466,12 @@ XAudio2Thread::XAudio2Thread(agi::AudioProvider* provider, int WantedLatency, in
 	, event_buffer_end(CreateEvent(0, FALSE, FALSE, 0))
 	, event_kill_self(CreateEvent(0, FALSE, FALSE, 0))
 	, thread_running(CreateEvent(0, TRUE, FALSE, 0))
+	, playback_started(CreateEvent(0, FALSE, FALSE, 0))
 	, is_playing(CreateEvent(0, TRUE, FALSE, 0))
-	, error_happened(CreateEvent(0, FALSE, FALSE, 0))
+	, error_happened(CreateEvent(0, TRUE, FALSE, 0))
 	, wanted_latency(WantedLatency)
 	, buffer_length(BufferLength < XAUDIO2_MAX_QUEUED_BUFFERS ? BufferLength : XAUDIO2_MAX_QUEUED_BUFFERS)
 	, provider(provider)
-	, buffer_occupied(BufferLength)
 {
 	if (!(thread_handle = (HANDLE)_beginthreadex(0, 0, ThreadProc, this, 0, 0))) {
 		throw AudioPlayerOpenError("Failed creating playback thread in XAudio2Player. This is bad.");
@@ -492,7 +484,7 @@ XAudio2Thread::XAudio2Thread(agi::AudioProvider* provider, int WantedLatency, in
 		return;
 
 	case WAIT_OBJECT_0 + 1:
-		// error happened, we fail
+		WaitForSingleObject(thread_handle, INFINITE);
 		throw AudioPlayerOpenError(error_message ? error_message : "Failed wait for thread start or thread error in XAudio2Player. This is bad.");
 
 	default:
@@ -507,17 +499,21 @@ XAudio2Thread::~XAudio2Thread() {
 
 void XAudio2Thread::Play(int64_t start, int64_t count)
 {
+	if (count <= 0) return Stop();
 	CheckError();
 
 	start_frame = start;
 	end_frame = start + count;
+	ResetEvent(event_stop_playback);
+	ResetEvent(event_update_end_time);
+	ResetEvent(is_playing);
 	SetEvent(event_start_playback);
 
 	last_playback_restart = GetTickCount64();
 
 	// Block until playback actually begins to avoid race conditions with
 	// checking if playback is in progress
-	HANDLE events_to_wait[] = { is_playing, error_happened };
+	HANDLE events_to_wait[] = { playback_started, error_happened };
 	switch (WaitForMultipleObjects(2, events_to_wait, FALSE, INFINITE)) {
 	case WAIT_OBJECT_0 + 0: // Playing
 		LOG_D("audio/player/xaudio2") << "Playback begun";
@@ -591,10 +587,10 @@ bool XAudio2Thread::IsDead() {
 	}
 }
 
-XAudio2Player::XAudio2Player(agi::AudioProvider* provider) :AudioPlayer(provider) {
+XAudio2Player::XAudio2Player(agi::AudioProvider* provider) {
 	// The buffer will hold BufferLength times WantedLatency milliseconds of audio
-	WantedLatency = OPT_GET("Player/Audio/DirectSound/Buffer Latency")->GetInt();
-	BufferLength = OPT_GET("Player/Audio/DirectSound/Buffer Length")->GetInt();
+	WantedLatency = static_cast<int>(OPT_GET("Player/Audio/DirectSound/Buffer Latency")->GetInt());
+	BufferLength = static_cast<int>(OPT_GET("Player/Audio/DirectSound/Buffer Length")->GetInt());
 
 	// sanity checking
 	if (WantedLatency <= 0)
@@ -603,7 +599,7 @@ XAudio2Player::XAudio2Player(agi::AudioProvider* provider) :AudioPlayer(provider
 		BufferLength = 5;
 
 	try {
-		thread = agi::make_unique<XAudio2Thread>(provider, WantedLatency, BufferLength);
+		thread = std::make_unique<XAudio2Thread>(provider, WantedLatency, BufferLength);
 	}
 	catch (const char* msg) {
 		LOG_E("audio/player/xaudio2") << msg;
@@ -619,7 +615,7 @@ bool XAudio2Player::IsThreadAlive() {
 
 void XAudio2Player::Play(int64_t start, int64_t count) {
 	try {
-		thread->Play(start, count);
+		if (IsThreadAlive()) thread->Play(start, count);
 	}
 	catch (const char* msg) {
 		LOG_E("audio/player/xaudio2") << msg;
@@ -688,7 +684,7 @@ void XAudio2Player::SetVolume(double vol) {
 }
 
 std::unique_ptr<AudioPlayer> CreateXAudio2Player(agi::AudioProvider* provider, wxWindow*) {
-	return agi::make_unique<XAudio2Player>(provider);
+	return std::make_unique<XAudio2Player>(provider);
 }
 
 #endif // WITH_XAUDIO2

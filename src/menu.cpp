@@ -24,7 +24,6 @@
 #include "auto4_base.h"
 #include "command/command.h"
 #include "compat.h"
-#include "dpi.h"
 #include "format.h"
 #include "libresrc/libresrc.h"
 #include "options.h"
@@ -34,7 +33,6 @@
 #include <libaegisub/hotkey.h>
 #include <libaegisub/json.h>
 #include <libaegisub/log.h>
-#include <libaegisub/make_unique.h>
 #include <libaegisub/path.h>
 #include <libaegisub/split.h>
 
@@ -129,6 +127,7 @@ class CommandManager {
 	std::vector<std::pair<std::string, wxMenuItem*>> static_items;
 	/// window id -> command map
 	std::vector<std::string> items;
+	std::vector<size_t> unused_ids;
 	/// MRU menus which need to be updated on menu open
 	std::vector<MruMenu*> mru;
 
@@ -166,7 +165,7 @@ class CommandManager {
 			text = c->StrMenu(context);
 		else
 			text = item.second->GetItemLabel().BeforeFirst('\t');
-		item.second->SetItemLabel(text + to_wx("\t" + hotkey::get_hotkey_str_first("Default", c->name())));
+		item.second->SetItemLabel(text + "\t" + to_wx(hotkey::get_hotkey_str_first("Default", c->name())));
 	}
 
 public:
@@ -180,8 +179,8 @@ public:
 		context = c;
 	}
 
-	int AddCommand(cmd::Command *co, wxMenu *parent, std::string const& text = "") {
-		return AddCommand(co, parent, text.empty() ? co->StrMenu(context) : _(to_wx(text)));
+	int AddCommand(cmd::Command *co, wxMenu *parent, std::string const& text = "", std::string const& tl_context = "") {
+		return AddCommand(co, parent, text.empty() ? co->StrMenu(context) : wxGetTranslation(to_wx(text), {}, to_wx(tl_context)));
 	}
 
 	// because wxString doesn't have a move constructor
@@ -197,16 +196,23 @@ public:
 			flags & cmd::COMMAND_TOGGLE ? wxITEM_CHECK :
 			wxITEM_NORMAL;
 
-		menu_text += to_wx("\t" + hotkey::get_hotkey_str_first("Default", co->name()));
+		menu_text += "\t" + to_wx(hotkey::get_hotkey_str_first("Default", co->name()));
 
-		wxMenuItem *item = new wxMenuItem(parent, id_base + items.size(), menu_text, co->StrHelp(), kind);
+		auto index = items.size();
+		if (unused_ids.empty())
+			items.emplace_back(co->name());
+		else {
+			index = unused_ids.back();
+			unused_ids.pop_back();
+			items[index] = co->name();
+		}
+		wxMenuItem *item = new wxMenuItem(parent, id_base + index, menu_text, co->StrHelp(), kind);
 #ifndef __WXMAC__
 		/// @todo Maybe make this a configuration option instead?
 		if (kind == wxITEM_NORMAL)
-			item->SetBitmap(co->Icon(16, dpi::IconScale(context->parent)));
+			item->SetBitmap(co->Icon());
 #endif
 		parent->Append(item);
-		items.push_back(co->name());
 
 		if (flags != cmd::COMMAND_NORMAL)
 			dynamic_items.emplace_back(co->name(), item);
@@ -216,18 +222,19 @@ public:
 		return item->GetId();
 	}
 
-	/// Unregister a dynamic menu item
-	void Remove(wxMenuItem *item) {
-		auto pred = [=](std::pair<std::string, wxMenuItem*> const& o) {
-			return o.second == item;
+	/// Reuse command IDs when rebuilding Automation menus. Windows menu IDs are 16-bit.
+	void RemoveCommands(std::vector<wxMenuItem *> const& removed) {
+		if (removed.empty()) return;
+		for (auto item : removed) {
+			auto index = item->GetId() - id_base;
+			items[index].clear();
+			unused_ids.push_back(index);
+		}
+		auto unused = [this](auto const& entry) {
+			return items[entry.second->GetId() - id_base].empty();
 		};
-
-		auto it = find_if(dynamic_items.begin(), dynamic_items.end(), pred);
-		if (it != dynamic_items.end())
-			dynamic_items.erase(it);
-		it = find_if(static_items.begin(), static_items.end(), pred);
-		if (it != static_items.end())
-			static_items.erase(it);
+		std::erase_if(dynamic_items, unused);
+		std::erase_if(static_items, unused);
 	}
 
 	/// Create a MRU menu and register the needed handlers
@@ -241,10 +248,9 @@ public:
 	void OnMenuOpen(wxMenuEvent &event) {
 		if (!context)
 			return;
-		// A macro validation can build a Lua view of the entire subtitle file.
-		// Only validate the opened menu tree when wx reports which one it is.
 		auto menu = event.GetMenu();
 		for (auto const& item : dynamic_items) {
+			// A macro validation can build a Lua view of the entire subtitle file.
 			if (menu) {
 				auto parent = item.second->GetMenu();
 				while (parent && parent != menu) parent = parent->GetParent();
@@ -259,7 +265,7 @@ public:
 		// This also gets clicks on unrelated things such as the toolbar, so
 		// the window ID ranges really need to be unique
 		size_t id = static_cast<size_t>(evt.GetId() - id_base);
-		if (id < items.size() && context)
+		if (id < items.size() && !items[id].empty() && context)
 			cmd::call(items[id], context);
 
 #ifdef __WXMAC__
@@ -270,6 +276,15 @@ public:
 					break;
 				case wxID_PREFERENCES:
 					cmd::call("app/options", context);
+					break;
+				case wxID_OSX_HIDE:
+					cmd::call("app/hide", context);
+					break;
+				case wxID_OSX_HIDEOTHERS:
+					cmd::call("app/hide_others", context);
+					break;
+				case wxID_OSX_SHOWALL:
+					cmd::call("app/show_all", context);
 					break;
 				case wxID_EXIT:
 					cmd::call("app/exit", context);
@@ -355,8 +370,9 @@ void process_menu_item(wxMenu *parent, agi::Context *c, json::Object const& ele,
 		return;
 	}
 
-	std::string submenu, recent, command, text, special;
+	std::string submenu, recent, command, text, context, special;
 	read_entry(ele, "special", &special);
+	read_entry(ele, "tlcontext", &context);
 
 #ifdef __WXMAC__
 	if (special == "window")
@@ -364,7 +380,7 @@ void process_menu_item(wxMenu *parent, agi::Context *c, json::Object const& ele,
 #endif
 
 	if (read_entry(ele, "submenu", &submenu) && read_entry(ele, "text", &text)) {
-		wxString tl_text = _(to_wx(text));
+		wxString tl_text = wxGetTranslation(to_wx(text), wxString(), to_wx(context));
 		parent->AppendSubMenu(build_menu(submenu, c, cm), tl_text);
 #ifdef __WXMAC__
 		if (special == "help")
@@ -384,7 +400,7 @@ void process_menu_item(wxMenu *parent, agi::Context *c, json::Object const& ele,
 	read_entry(ele, "text", &text);
 
 	try {
-		int id = cm->AddCommand(cmd::get(command), parent, text);
+		int id = cm->AddCommand(cmd::get(command), parent, text, context);
 #ifdef __WXMAC__
 		if (!special.empty()) {
 			if (special == "about")
@@ -465,18 +481,16 @@ class AutomationMenu final : public wxMenu {
 	};
 
 	void Regenerate() {
-		// On Windows each append to an attached menu redraws the whole bar.
 		wxWindowUpdateLocker lock;
 		if (auto bar = GetMenuBar()) lock.Lock(bar);
 
-		for (auto item : all_items)
-			cm->Remove(item);
+		cm->RemoveCommands(all_items);
 		all_items.clear();
 
 		wxMenuItemList &items = GetMenuItems();
 		// Remove everything but automation manager and the separator
-		for (size_t i = items.size() - 1; i >= 2; --i)
-			Destroy(items[i]);
+		while (items.size() > 2)
+			Destroy(items.back());
 
 		auto macros = config::global_scripts->GetMacros();
 		boost::push_back(macros, c->local_scripts->GetMacros());
@@ -492,7 +506,7 @@ class AutomationMenu final : public wxMenu {
 			for (auto section : agi::Split(name, wxS('/'))) {
 				std::string sectionname(section.begin(), section.end());
 
-				if (section.end() == name.end()) {
+				if (section.end() == std::string_view(name).end()) {
 					parent->subitems.emplace_back(sectionname, macro);
 				}
 				else {
@@ -534,25 +548,19 @@ namespace menu {
 		}
 #endif
 
-		auto menu = agi::make_unique<CommandMenuBar>(id_base, c);
+		auto menu = std::make_unique<CommandMenuBar>(id_base, c);
 		for (auto const& item : get_menu(name)) {
-			std::string submenu, disp;
+			std::string submenu, disp, context;
 			read_entry(item, "submenu", &submenu);
 			read_entry(item, "text", &disp);
-			auto label = to_wx(disp);
-#if wxCHECK_VERSION(3, 1, 1)
-			auto translated = wxTranslations::Get()->GetTranslatedString(label, wxEmptyString, "Menu bar");
-			label = translated ? *translated : _(label);
-#else
-			label = _(label);
-#endif
+			read_entry(item, "tlcontext", &context);
 			if (!submenu.empty()) {
-				menu->Append(build_menu(submenu, c, &menu->cm), label);
+				menu->Append(build_menu(submenu, c, &menu->cm), wxGetTranslation(to_wx(disp), {}, to_wx(context)));
 			}
 			else {
 				read_entry(item, "special", &submenu);
 				if (submenu == "automation")
-					menu->Append(new AutomationMenu(c, &menu->cm), label);
+					menu->Append(new AutomationMenu(c, &menu->cm), wxGetTranslation(to_wx(disp), {}, to_wx(context)));
 			}
 		}
 
@@ -575,7 +583,7 @@ namespace menu {
 	}
 
 	std::unique_ptr<wxMenu> GetMenu(std::string const& name, int id_base, agi::Context *c) {
-		auto menu = agi::make_unique<CommandMenu>(id_base, c);
+		auto menu = std::make_unique<CommandMenu>(id_base, c);
 		build_menu(name, c, &menu->cm, menu.get());
 		menu->Bind(wxEVT_MENU_OPEN, &CommandManager::OnMenuOpen, &menu->cm);
 		menu->Bind(wxEVT_MENU, &CommandManager::OnMenuClick, &menu->cm);

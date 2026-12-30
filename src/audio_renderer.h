@@ -34,13 +34,14 @@
 
 #include <wx/gdicmn.h>
 
+#include <libaegisub/audio/provider.h>
+
 #include "audio_rendering_style.h"
 #include "block_cache.h"
 
 class AudioRenderer;
 class AudioRendererBitmapProvider;
 class wxDC;
-namespace agi { class AudioProvider; }
 
 /// @class AudioRendererBitmapCacheBitmapFactory
 /// @brief Produces wxBitmap objects for DataBlockCache storage for the audio renderer
@@ -222,8 +223,9 @@ public:
 /// Derive from this class to implement a way to render audio to images.
 class AudioRendererBitmapProvider {
 protected:
-	/// Audio provider to use for rendering
+	/// Source of interleaved audio frames for rendering.
 	agi::AudioProvider *provider;
+
 	/// Horizontal zoom in milliseconds per pixel
 	double pixel_ms;
 	/// Vertical zoom/amplitude scale factor
@@ -274,7 +276,7 @@ public:
 	void SetProvider(agi::AudioProvider *provider);
 
 	/// @brief Change horizontal zoom
-	/// @param pixel_ms Milliseconds per pixel to zoom to
+	/// @param new_pixel_ms Milliseconds per pixel to zoom to
 	void SetMillisecondsPerPixel(double new_pixel_ms);
 
 	/// @brief Change vertical zoom
@@ -286,5 +288,5 @@ public:
 	///
 	/// Deriving classes should override this method if they implement any
 	/// kind of caching.
-	virtual void AgeCache(size_t max_size) { }
+	virtual void AgeCache([[maybe_unused]] size_t max_size) { }
 };

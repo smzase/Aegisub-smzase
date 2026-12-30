@@ -14,10 +14,6 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
-/// @file visual_tool.cpp
-/// @brief Base class for visual typesetting functions
-/// @ingroup visual_ts
-
 #include "visual_tool.h"
 
 #include "ass_dialogue.h"
@@ -39,12 +35,14 @@
 #include <libaegisub/format.h>
 #include <libaegisub/of_type_adaptor.h>
 #include <libaegisub/split.h>
+#include <libaegisub/string.h>
 
 #include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/algorithm/string/replace.hpp>
 
 #include <algorithm>
+#include <limits>
 
 VisualToolBase::VisualToolBase(VideoDisplay *parent, agi::Context *context)
 : c(context)
@@ -57,30 +55,33 @@ VisualToolBase::VisualToolBase(VideoDisplay *parent, agi::Context *context)
 , shaded_area_alpha_opt(OPT_GET("Colour/Visual Tools/Shaded Area Alpha"))
 , file_changed_connection(c->ass->AddCommitListener(&VisualToolBase::OnCommit, this))
 {
-	int script_w, script_h;
-	c->ass->GetResolution(script_w, script_h);
-	script_res = Vector2D(script_w, script_h);
+	SetResolutions();
 	active_line = GetActiveDialogueLine();
 	connections.push_back(c->selectionController->AddActiveLineListener(&VisualToolBase::OnActiveLineChanged, this));
 	connections.push_back(c->videoController->AddSeekListener(&VisualToolBase::OnSeek, this));
 	parent->Bind(wxEVT_MOUSE_CAPTURE_LOST, &VisualToolBase::OnMouseCaptureLost, this);
 }
 
+void VisualToolBase::SetResolutions() {
+	int script_w, script_h, layout_w, layout_h;
+	c->ass->GetResolution(script_w, script_h);
+	c->ass->GetEffectiveLayoutResolution(c, layout_w, layout_h);
+	script_res = Vector2D(script_w, script_h);
+	layout_res = Vector2D(layout_w, layout_h);
+}
+
 void VisualToolBase::OnCommit(int type) {
 	holding = false;
 	dragging = false;
 
-	if (type == AssFile::COMMIT_NEW || type & AssFile::COMMIT_SCRIPTINFO) {
-		int script_w, script_h;
-		c->ass->GetResolution(script_w, script_h);
-		script_res = Vector2D(script_w, script_h);
-		OnCoordinateSystemsChanged();
-	}
+	if (type == AssFile::COMMIT_NEW || type & AssFile::COMMIT_SCRIPTINFO)
+		SetResolutions();
 
-	if (type & (AssFile::COMMIT_DIAG_FULL | AssFile::COMMIT_DIAG_ADDREM | AssFile::COMMIT_ORDER)) {
+	constexpr int dialogue_changes = AssFile::COMMIT_DIAG_FULL | AssFile::COMMIT_DIAG_ADDREM | AssFile::COMMIT_ORDER;
+	if (type & dialogue_changes)
 		active_line = GetActiveDialogueLine();
+	if (type == AssFile::COMMIT_NEW || type & (dialogue_changes | AssFile::COMMIT_SCRIPTINFO | AssFile::COMMIT_STYLES))
 		OnFileChanged();
-	}
 }
 
 void VisualToolBase::OnSeek(int new_frame) {
@@ -128,7 +129,9 @@ void VisualToolBase::Commit(wxString message) {
 	if (message.empty())
 		message = _("visual typesetting");
 
-	commit_id = c->ass->Commit(message, AssFile::COMMIT_DIAG_TEXT, commit_id);
+	auto const& selected = c->selectionController->GetSelectedSet();
+	commit_id = c->ass->Commit(message, AssFile::COMMIT_DIAG_TEXT, commit_id,
+	                           selected.size() == 1 ? *selected.begin() : nullptr);
 	file_changed_connection.Unblock();
 }
 
@@ -139,29 +142,31 @@ AssDialogue* VisualToolBase::GetActiveDialogueLine() {
 	return nullptr;
 }
 
-void VisualToolBase::SetClientSize(int w, int h) {
-	client_size = Vector2D(w, h);
+void VisualToolBase::SetCanvasSize(int w, int h) {
+	canvas_size = Vector2D(w, h);
 }
 
 void VisualToolBase::SetDisplayArea(int x, int y, int w, int h) {
-	if (x == video_pos.X() && y == video_pos.Y() && w == video_res.X() && h == video_res.Y()) return;
+	if (x == video_pos.X() && y == video_pos.Y() && w == video_size.X() && h == video_size.Y()) return;
 
+	auto old_pos = video_pos;
+	auto old_size = video_size;
 	video_pos = Vector2D(x, y);
-	video_res = Vector2D(w, h);
+	video_size = Vector2D(w, h);
 
 	holding = false;
 	dragging = false;
 	if (parent->HasCapture())
 		parent->ReleaseMouse();
-	OnCoordinateSystemsChanged();
+	OnDisplayAreaChanged(old_pos, old_size);
 }
 
 Vector2D VisualToolBase::ToScriptCoords(Vector2D point) const {
-	return (point - video_pos) * script_res / video_res;
+	return (point - video_pos) * script_res / video_size;
 }
 
 Vector2D VisualToolBase::FromScriptCoords(Vector2D point) const {
-	return (point * video_res / script_res) + video_pos;
+	return (point * video_size / script_res) + video_pos;
 }
 
 template<class FeatureType>
@@ -568,10 +573,10 @@ std::pair<Vector2D, Vector2D> VisualToolBase::GetLineBaseExtents(AssDialogue *di
 		if (!spline.size())
 			return std::make_pair(Vector2D(0, 0), Vector2D(0, 0));
 
-		float left = FLT_MAX;
-		float top = FLT_MAX;
-		float right = -FLT_MAX;
-		float bot = -FLT_MAX;
+		float left = std::numeric_limits<float>::max();
+		float top = std::numeric_limits<float>::max();
+		float right = -std::numeric_limits<float>::max();
+		float bot = -std::numeric_limits<float>::max();
 
 		for (SplineCurve curve : spline) {
 			for (Vector2D pt : curve.AnchorPoints()) {
@@ -712,7 +717,7 @@ void VisualToolBase::SetOverride(AssDialogue* line, std::string const& tag, std:
 		line->UpdateText(blocks);
 	}
 	else
-		line->Text = "{" + tag + value + "}" + line->Text.get();
+		line->Text = agi::Str("{", tag, value, "}", line->Text.get());
 }
 
 // If only export worked

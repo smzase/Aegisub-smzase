@@ -47,7 +47,6 @@
 #include "subs_controller.h"
 #include "video_controller.h"
 
-#include <libaegisub/make_unique.h>
 #include <libaegisub/util.h>
 
 #include <algorithm>
@@ -81,7 +80,9 @@ BaseGrid::BaseGrid(wxWindow* parent, agi::Context *context)
 
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 
-	for (size_t i : agi::util::range(std::min(columns_visible.size(), columns.size()))) {
+	// The config can have fewer entries than there are columns
+	columns_visible.resize(columns.size(), true);
+	for (size_t i : agi::util::range(columns.size())) {
 		if (!columns_visible[i])
 			columns[i]->SetVisible(false);
 	}
@@ -117,7 +118,6 @@ BaseGrid::BaseGrid(wxWindow* parent, agi::Context *context)
 	});
 
 	Bind(wxEVT_CONTEXT_MENU, &BaseGrid::OnContextMenu, this);
-	dpi::OnChange(this, [this] { UpdateStyle(); });
 }
 
 BaseGrid::~BaseGrid() { }
@@ -130,16 +130,26 @@ BEGIN_EVENT_TABLE(BaseGrid,wxWindow)
 	EVT_KEY_DOWN(BaseGrid::OnKeyDown)
 	EVT_CHAR_HOOK(BaseGrid::OnCharHook)
 	EVT_MENU_RANGE(MENU_SHOW_COL,MENU_SHOW_COL+15,BaseGrid::OnShowColMenu)
+	EVT_DPI_CHANGED(BaseGrid::OnDPIChanged)
 END_EVENT_TABLE()
+
+void BaseGrid::OnDPIChanged(wxDPIChangedEvent &e) {
+	UpdateStyle();
+	e.Skip();
+}
 
 void BaseGrid::OnSubtitlesCommit(int type) {
 	if (type == AssFile::COMMIT_NEW || type & AssFile::COMMIT_ORDER || type & AssFile::COMMIT_DIAG_ADDREM || type & AssFile::COMMIT_FOLD)
 		UpdateMaps();
 
-	if (type & AssFile::COMMIT_DIAG_META || type & AssFile::COMMIT_DIAG_TIME) {
+	if (type & AssFile::COMMIT_DIAG_META) {
 		SetColumnWidths();
 		Refresh(false);
-	} else if (type & AssFile::COMMIT_DIAG_TEXT) {
+		return;
+	}
+	if (type & AssFile::COMMIT_DIAG_TIME)
+		Refresh(false);
+	else if (type & AssFile::COMMIT_DIAG_TEXT) {
 		for (auto const& rect : text_refresh_rects)
 			RefreshRect(rect, false);
 	}
@@ -149,7 +159,6 @@ void BaseGrid::OnShowColMenu(wxCommandEvent &event) {
 	int item = event.GetId() - MENU_SHOW_COL;
 	bool new_value = !columns_visible[item];
 
-	columns_visible.resize(columns.size(), true);
 	columns_visible[item] = new_value;
 	OPT_SET("Subtitle/Grid/Column")->SetListBool(columns_visible);
 	columns[item]->SetVisible(new_value);
@@ -167,9 +176,9 @@ void BaseGrid::OnHighlightVisibleChange(agi::OptionValue const& opt) {
 }
 
 void BaseGrid::UpdateStyle() {
+	font = *wxNORMAL_FONT;
 	wxString fontname = FontFace("Subtitle/Grid");
-	if (fontname.empty()) fontname = "Tahoma";
-	font.SetFaceName(fontname);
+	if (!fontname.empty()) font.SetFaceName(fontname);
 	font.SetPointSize(OPT_GET("Subtitle/Grid/Font Size")->GetInt());
 	font.SetWeight(wxFONTWEIGHT_NORMAL);
 #if defined(__WXMSW__) && wxCHECK_VERSION(3, 1, 3)
@@ -639,7 +648,7 @@ void BaseGrid::SetColumnWidths() {
 	int x = 0;
 
 	if (!width_helper)
-		width_helper = agi::make_unique<WidthHelper>();
+		width_helper = std::make_unique<WidthHelper>();
 	width_helper->SetDC(&dc);
 
 	for (auto const& column : columns) {

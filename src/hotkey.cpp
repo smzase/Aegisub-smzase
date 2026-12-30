@@ -29,11 +29,6 @@
 #include <wx/msgdlg.h>
 
 namespace {
-	const char* added_hotkeys_cj[][3] = {
-		{"time/align", "Video", "KP_TAB"},
-		{nullptr}
-	};
-
 	const char *added_hotkeys_7035[][3] = {
 		{"audio/play/line", "Audio", "R"},
 		{nullptr}
@@ -52,16 +47,18 @@ namespace {
 		{nullptr}
 	};
 
+#ifdef __WXMAC__
 	const char *added_hotkeys_minimize[][3] = {
 		{"app/minimize", "Default", "Ctrl-M"},
 		{nullptr}
 	};
+#endif
 
 	void migrate_hotkeys(const char *added[][3]) {
 		auto hk_map = hotkey::inst->GetHotkeyMap();
 		bool changed = false;
 
-		for (size_t i = 0; added[i] && added[i][0]; ++i) {
+		for (size_t i = 0; added[i][0]; ++i) {
 			agi::hotkey::Combo combo(added[i][1], added[i][0], added[i][2]);
 
 			if (hotkey::inst->HasHotkey(combo.Context(), combo.Str()))
@@ -86,9 +83,25 @@ void init() {
 
 	auto migrations = OPT_GET("App/Hotkey Migrations")->GetListString();
 
-	if (boost::find(migrations, "cj") == end(migrations)) {
-		migrate_hotkeys(added_hotkeys_cj);
-		migrations.emplace_back("cj");
+	if (boost::find(migrations, "feature_12") == end(migrations)) {
+		agi::hotkey::Hotkey::HotkeyMap hk_map;
+		bool changed = false;
+		for (auto const& [name, combo] : inst->GetHotkeyMap()) {
+			if (name == "video/pan_reset") {
+				hk_map.emplace("video/reset_pan", agi::hotkey::Combo(combo.Context(), "video/reset_pan", combo.Str()));
+				changed = true;
+			}
+			else if (name == "time/align" && combo.Str() == "KP_TAB") {
+				if (!inst->HasHotkey(combo.Context(), "KP_Tab"))
+					hk_map.emplace(name, agi::hotkey::Combo(combo.Context(), name, "KP_Tab"));
+				changed = true;
+			}
+			else
+				hk_map.emplace(name, combo);
+		}
+		if (changed)
+			inst->SetHotkeyMap(std::move(hk_map));
+		migrations.emplace_back("feature_12");
 	}
 
 	if (boost::find(migrations, "7035") == end(migrations)) {
@@ -107,20 +120,16 @@ void init() {
 	}
 
 	if (boost::find(migrations, "duplicate -> split") == end(migrations)) {
-		auto hk_map = hotkey::inst->GetHotkeyMap();
-		for (auto const& hotkey : boost::make_iterator_range(hk_map.equal_range("edit/line/duplicate/shift"))) {
-			auto combo = agi::hotkey::Combo(hotkey.second.Context(), "edit/line/split/before", hotkey.second.Str());
-			hk_map.insert({combo.CmdName(), combo});
-		}
-		for (auto const& hotkey : boost::make_iterator_range(hk_map.equal_range("edit/line/duplicate/shift_back"))) {
-			auto combo = agi::hotkey::Combo(hotkey.second.Context(), "edit/line/split/after", hotkey.second.Str());
-			hk_map.insert({combo.CmdName(), combo});
-		}
-
-		hk_map.erase("edit/line/duplicate/shift");
-		hk_map.erase("edit/line/duplicate/shift_back");
-
-		hotkey::inst->SetHotkeyMap(std::move(hk_map));
+		auto const& original = inst->GetHotkeyMap();
+		auto hk_map = original;
+		auto rename = [&](const char *from, const char *to) {
+			for (auto const& [name, combo] : boost::make_iterator_range(original.equal_range(from)))
+				hk_map.emplace(to, agi::hotkey::Combo(combo.Context(), to, combo.Str()));
+			hk_map.erase(from);
+		};
+		rename("edit/line/duplicate/shift", "edit/line/split/before");
+		rename("edit/line/duplicate/shift_back", "edit/line/split/after");
+		inst->SetHotkeyMap(std::move(hk_map));
 		migrations.emplace_back("duplicate -> split");
 	}
 
@@ -245,11 +254,11 @@ std::string keypress_to_str(int key_code, int modifier) {
 	return combo;
 }
 
-static bool check(std::string const& context, agi::Context *c, int key_code, int modifier) {
+static bool check(std::string_view context, agi::Context *c, int key_code, int modifier) {
 	std::string combo = keypress_to_str(key_code, modifier);
 	if (combo.empty()) return false;
 
-	std::string command = inst->Scan(context, combo, OPT_GET("Audio/Medusa Timing Hotkeys")->GetBool());
+	auto command = inst->Scan(context, combo, OPT_GET("Audio/Medusa Timing Hotkeys")->GetBool());
 	if (!command.empty()) {
 		cmd::call(command, c);
 		return true;
@@ -257,7 +266,8 @@ static bool check(std::string const& context, agi::Context *c, int key_code, int
 	return false;
 }
 
-bool check(std::string const& context, agi::Context *c, wxKeyEvent &evt) {
+bool check(std::string_view context, agi::Context *c, wxKeyEvent &evt) {
+	evt.Skip(false);
 	try {
 		if (!check(context, c, evt.GetKeyCode(), evt.GetModifiers())) {
 			evt.Skip();
@@ -272,11 +282,11 @@ bool check(std::string const& context, agi::Context *c, wxKeyEvent &evt) {
 	}
 }
 
-std::vector<std::string> get_hotkey_strs(std::string const& context, std::string const& command) {
+std::vector<std::string> get_hotkey_strs(std::string_view context, std::string_view command) {
 	return inst->GetHotkeys(context, command);
 }
 
-std::string get_hotkey_str_first(std::string const& context, std::string const& command) {
+std::string_view get_hotkey_str_first(std::string_view context, std::string_view command) {
 	return inst->GetHotkey(context, command);
 }
 

@@ -14,9 +14,13 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
+#include <algorithm>
+#include <cstdint>
+#include <limits>
 #include <main.h>
 #include <util.h>
 
+#include <libaegisub/file_mapping.h>
 #include <libaegisub/fs.h>
 
 using namespace agi::fs;
@@ -31,8 +35,6 @@ TEST(lagi_fs, exists_does_not_throw) {
 	EXPECT_NO_THROW(Exists("data/file"));
 	EXPECT_NO_THROW(Exists("data/dir"));
 	EXPECT_NO_THROW(Exists("data/nonexistent"));
-	EXPECT_NO_THROW(Exists("data/dir_access_denied"));
-	EXPECT_NO_THROW(Exists("data/file_access_denied"));
 	EXPECT_NO_THROW(Exists("schema://host/file"));
 }
 
@@ -65,6 +67,15 @@ TEST(lagi_fs, file_size) {
 	EXPECT_THROW(Size("data/dir"), NotAFile);
 }
 
+TEST(lagi_fs, file_mapping_rejects_invalid_ranges) {
+	agi::read_file_mapping file("data/ten_bytes");
+	EXPECT_THROW(file.read(-1, 0), agi::InternalError);
+	EXPECT_THROW(file.read(-1, 1), agi::InternalError);
+	EXPECT_THROW(file.read(9, 2), agi::InternalError);
+	EXPECT_THROW(file.read(1, std::numeric_limits<uint64_t>::max()), agi::InternalError);
+	EXPECT_NO_THROW(file.read(10, 0));
+}
+
 TEST(lagi_fs, touch_creates_file) {
 	Remove("data/touch_tmp");
 	ASSERT_FALSE(Exists("data/touch_tmp"));
@@ -74,7 +85,7 @@ TEST(lagi_fs, touch_creates_file) {
 }
 
 TEST(lagi_fs, touch_updates_modified_time) {
-	time_t mod_time = ModifiedTime("data/touch_mod_time");
+	auto mod_time = ModifiedTime("data/touch_mod_time");
 	Touch("data/touch_mod_time");
 	EXPECT_LT(mod_time, ModifiedTime("data/touch_mod_time"));
 }

@@ -33,6 +33,7 @@
 #include "ass_file.h"
 #include "audio_controller.h"
 #include "compat.h"
+#include "format.h"
 #include "include/aegisub/context.h"
 #include "options.h"
 #include "project.h"
@@ -63,15 +64,15 @@ VideoController::VideoController(agi::Context *c)
 void VideoController::OnNewVideoProvider(AsyncVideoProvider *new_provider) {
 	Stop();
 	provider = new_provider;
-	color_matrix = provider ? provider->GetColorSpace() : "";
+	color_matrix = std::nullopt;
 }
 
 void VideoController::OnSubtitlesCommit(int type, const AssDialogue *changed) {
-	if (!provider) return;
+	if (!provider || type == AssFile::COMMIT_EXTRADATA) return;
 
 	if ((type & AssFile::COMMIT_SCRIPTINFO) || type == AssFile::COMMIT_NEW) {
-		auto new_matrix = context->ass->GetScriptInfo("YCbCr Matrix");
-		if (!new_matrix.empty() && new_matrix != color_matrix) {
+		auto new_matrix = context->ass->GetYCbCrMatrix();
+		if (new_matrix != color_matrix) {
 			color_matrix = new_matrix;
 			provider->SetColorSpace(new_matrix);
 		}
@@ -224,7 +225,8 @@ int VideoController::TimeAtFrame(int frame, agi::vfr::Time type) const {
 }
 
 int VideoController::FrameAtTime(int time, agi::vfr::Time type) const {
-	return context->project->Timecodes().FrameAtTime(time, type);
+	auto const& timecodes = context->project->Timecodes();
+	return timecodes.IsLoaded() ? timecodes.FrameAtTime(time, type) : 0;
 }
 
 std::shared_ptr<VideoFrame> VideoController::GetFrame(int frame, bool raw) const {
@@ -233,14 +235,13 @@ std::shared_ptr<VideoFrame> VideoController::GetFrame(int frame, bool raw) const
 }
 
 void VideoController::OnVideoError(VideoProviderErrorEvent const& err) {
-	wxLogError(
-		"Failed seeking video. The video file may be corrupt or incomplete.\n"
-		"Error message reported: %s",
-		to_wx(err.GetMessage()));
+	wxLogError("%s",
+		fmt_tl("Failed seeking video. The video file may be corrupt or incomplete.\nError message reported: %s",
+		err.GetMessage()));
 }
 
 void VideoController::OnSubtitlesError(SubtitlesProviderErrorEvent const& err) {
-	wxLogError(
-		"Failed rendering subtitles. Error message reported: %s",
-		to_wx(err.GetMessage()));
+	wxLogError("%s",
+		fmt_tl("Failed rendering subtitles.\nError message reported: %s",
+		err.GetMessage()));
 }

@@ -27,349 +27,221 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
+
 #include "ass_dialogue.h"
 #include "ass_file.h"
-#include "compat.h"
+#include "async_video_provider.h"
+#include "colour_button.h"
 #include "dialog_manager.h"
+#include "dialog_progress.h"
+#include "dialogs.h"
+#include "dpi.h"
 #include "format.h"
+#include "image_position_picker.h"
 #include "include/aegisub/context.h"
-#include "video_frame.h"
 #include "libresrc/libresrc.h"
 #include "options.h"
 #include "project.h"
 #include "selection_controller.h"
 #include "video_controller.h"
-#include "async_video_provider.h"
-#include "colour_button.h"
-#include "image_position_picker.h"
+#include "video_frame.h"
 
+#include <array>
 #include <cmath>
-
-#include <libaegisub/ass/time.h>
-#include <libaegisub/vfr.h>
-
-#include <wx/dialog.h>
+#include <exception>
+#include <optional>
+#include <wx/iconbndl.h>
+#include <wx/msgdlg.h>
 #include <wx/sizer.h>
+#include <wx/stattext.h>
 #include <wx/textctrl.h>
-#if BOOST_VERSION >= 106900
-#include <boost/gil.hpp>
-#else
-#include <boost/gil/gil_all.hpp>
-#endif
 
 namespace {
-	class DialogAlignToVideo final : public wxDialog {
-		agi::Context* context;
-		AsyncVideoProvider* provider;
+using Lab = std::array<double, 3>;
+using Bounds = std::array<int, 4>;
 
-		wxImage preview_image;
-		VideoFrame current_frame;
-		int current_n_frame;
-
-		ImagePositionPicker* preview_frame;
-		ColourButton* selected_color;
-		wxTextCtrl* selected_x;
-		wxTextCtrl* selected_y;
-		wxTextCtrl* selected_tolerance;
-
-		void update_from_textbox();
-		void update_from_textbox(wxCommandEvent&);
-
-		bool check_exists(int pos, int x, int y, int* lrud, double* orig, unsigned char tolerance);
-		void process(wxEvent&);
-	public:
-		DialogAlignToVideo(agi::Context* context);
-		~DialogAlignToVideo();
+Lab rgb2lab(agi::Color color) {
+	auto convert = [](double value) {
+		return value > 0.008856 ? std::cbrt(value) : 7.787 * value + 16.0 / 116.0;
 	};
-
-	DialogAlignToVideo::DialogAlignToVideo(agi::Context* context)
-		: wxDialog(context->parent, -1, _("Align subtitle to video by key point"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxMAXIMIZE_BOX | wxRESIZE_BORDER)
-		, context(context), provider(context->project->VideoProvider())
-	{
-		auto add_with_label = [&](wxSizer * sizer, wxString const& label, wxWindow * ctrl) {
-			sizer->Add(new wxStaticText(this, -1, label), 0, wxLEFT | wxRIGHT | wxCENTER, 3);
-			sizer->Add(ctrl, 1, wxLEFT);
-		};
-
-		auto tolerance = OPT_GET("Tool/Align to Video/Tolerance")->GetInt();
-		auto maximized = OPT_GET("Tool/Align to Video/Maximized")->GetBool();
-
-		current_n_frame = context->videoController->GetFrameN();
-		current_frame = *context->project->VideoProvider()->GetFrame(current_n_frame, 0, true);
-		preview_image = GetImage(current_frame);
-
-		preview_frame = new ImagePositionPicker(this, preview_image, [&](int x, int y, unsigned char r, unsigned char g, unsigned char b) -> void {
-			selected_x->ChangeValue(wxString::Format(wxT("%i"), x));
-			selected_y->ChangeValue(wxString::Format(wxT("%i"), y));
-
-			selected_color->SetColor(agi::Color(r, g, b));
-			});
-		selected_color = new ColourButton(this, wxSize(55, 16), true, agi::Color("FFFFFF"));
-		selected_color->SetToolTip(_("The key color to be followed"));
-		selected_x = new wxTextCtrl(this, -1, "0");
-		selected_x->SetToolTip(_("The x coord of the key point"));
-		selected_y = new wxTextCtrl(this, -1, "0");
-		selected_y->SetToolTip(_("The y coord of the key point"));
-		selected_tolerance = new wxTextCtrl(this, -1, wxString::Format(wxT("%i"), int(tolerance)));
-		selected_tolerance->SetToolTip(_("Max tolerance of the color"));
-
-		selected_x->Bind(wxEVT_TEXT, &DialogAlignToVideo::update_from_textbox, this);
-		selected_y->Bind(wxEVT_TEXT, &DialogAlignToVideo::update_from_textbox, this);
-		update_from_textbox();
-
-		wxFlexGridSizer* right_sizer = new wxFlexGridSizer(4, 2, 5, 5);
-		add_with_label(right_sizer, _("X"), selected_x);
-		add_with_label(right_sizer, _("Y"), selected_y);
-		add_with_label(right_sizer, _("Color"), selected_color);
-		add_with_label(right_sizer, _("Tolerance"), selected_tolerance);
-		right_sizer->AddGrowableCol(1, 1);
-
-		wxSizer* main_sizer = new wxBoxSizer(wxHORIZONTAL);
-
-		main_sizer->Add(preview_frame, 1, (wxALL & ~wxRIGHT) | wxEXPAND, 5);
-		main_sizer->Add(right_sizer, 0, wxALIGN_LEFT, 5);
-
-		wxSizer* dialog_sizer = new wxBoxSizer(wxVERTICAL);
-		dialog_sizer->Add(main_sizer, wxSizerFlags(1).Border(wxALL & ~wxBOTTOM).Expand());
-		dialog_sizer->Add(CreateButtonSizer(wxOK | wxCANCEL), wxSizerFlags().Right().Border());
-		SetSizerAndFit(dialog_sizer);
-		SetSize(1024, 700);
-		CenterOnParent();
-
-		Bind(wxEVT_BUTTON, &DialogAlignToVideo::process, this, wxID_OK);
-		Bind(wxEVT_LEFT_DCLICK, &DialogAlignToVideo::process, this, preview_frame->GetId());
-		SetIcon(GETICON(button_align_16));
-		if (maximized)
-			wxDialog::Maximize(true);
-	}
-
-	DialogAlignToVideo::~DialogAlignToVideo()
-	{
-		long lt;
-		if (!selected_tolerance->GetValue().ToLong(&lt))
-			return;
-		if (lt < 0 || lt > 255)
-			return;
-
-		OPT_SET("Tool/Align to Video/Tolerance")->SetInt(lt);
-	}
-
-	void rgb2lab(unsigned char r, unsigned char g, unsigned char b, double* lab)
-	{
-		double X = (0.412453 * r + 0.357580 * g + 0.180423 * b) / 255.0;
-		double Y = (0.212671 * r + 0.715160 * g + 0.072169 * b) / 255.0;
-		double Z = (0.019334 * r + 0.119193 * g + 0.950227 * b) / 255.0;
-		double xr = X / 0.950456, yr = Y / 1.000, zr = Z / 1.088854;
-
-		if (yr > 0.008856) {
-			lab[0] = 116.0 * pow(yr, 1.0 / 3.0) - 16.0;
-		}
-		else {
-			lab[0] = 903.3 * yr;
-		}
-
-		double fxr, fyr, fzr;
-		if (xr > 0.008856)
-			fxr = pow(xr, 1.0 / 3.0);
-		else
-			fxr = 7.787 * xr + 16.0 / 116.0;
-
-		if (yr > 0.008856)
-			fyr = pow(yr, 1.0 / 3.0);
-		else
-			fyr = 7.787 * yr + 16.0 / 116.0;
-
-		if (zr > 0.008856)
-			fzr = pow(zr, 1.0 / 3.0);
-		else
-			fzr = 7.787 * zr + 16.0 / 116.0;
-
-		lab[1] = 500.0 * (fxr - fyr);
-		lab[2] = 200.0 * (fyr - fzr);
-	}
-
-	template<typename T>
-	bool check_point(boost::gil::pixel<unsigned char, T> & pixel, double orig[3], unsigned char tolerance)
-	{
-		double lab[3];
-		// in pixel: B,G,R
-		rgb2lab(pixel[2], pixel[1], pixel[0], lab);
-		auto diff = sqrt(pow(lab[0] - orig[0], 2) + pow(lab[1] - orig[1], 2) + pow(lab[2] - orig[2], 2));
-		return diff <= tolerance;
-	}
-
-	template<typename T>
-	bool calculate_point(boost::gil::image_view<T> view, int x, int y, double orig[3], unsigned char tolerance, int* ret)
-	{
-		auto origin = *view.at(x, y);
-		if (!check_point(origin, orig, tolerance))
-			return false;
-		auto w = view.width();
-		auto h = view.height();
-		int l = x, r = x, u = y, d = y;
-		for (int i = x + 1; i < w; i++)
-		{
-			auto p = *view.at(i, y);
-			if (!check_point(p, orig, tolerance))
-			{
-				r = i;
-				break;
-			}
-		}
-
-		for (int i = x - 1; i >= 0; i--)
-		{
-			auto p = *view.at(i, y);
-			if (!check_point(p, orig, tolerance))
-			{
-				l = i;
-				break;
-			}
-		}
-
-		for (int i = y + 1; i < h; i++)
-		{
-			auto p = *view.at(x, i);
-			if (!check_point(p, orig, tolerance))
-			{
-				d = i;
-				break;
-			}
-		}
-
-		for (int i = y - 1; i >= 0; i--)
-		{
-			auto p = *view.at(x, i);
-			if (!check_point(p, orig, tolerance))
-			{
-				u = i;
-				break;
-			}
-		}
-		ret[0] = l;
-		ret[1] = r;
-		ret[2] = u;
-		ret[3] = d;
-		return true;
-	}
-
-	void DialogAlignToVideo::process(wxEvent &)
-	{
-		auto n_frames = provider->GetFrameCount();
-		auto w = provider->GetWidth();
-		auto h = provider->GetHeight();
-
-		long lx, ly, lt;
-		if (!selected_x->GetValue().ToLong(&lx) || !selected_y->GetValue().ToLong(&ly) || !selected_tolerance->GetValue().ToLong(&lt))
-		{
-			wxMessageBox(_("Bad x or y position or tolerance value!"));
-			return;
-		}
-		if (lx < 0 || ly < 0 || lx >= w || ly >= h)
-		{
-			wxMessageBox(wxString::Format(_("Bad x or y position! Require: 0 <= x < %i, 0 <= y < %i"), w, h));
-			return;
-		}
-		if (lt < 0 || lt > 255)
-		{
-			wxMessageBox(_("Bad tolerance value! Require: 0 <= torlerance <= 255"));
-			return;
-		}
-		int x = int(lx), y = int(ly);
-		unsigned char tolerance = (unsigned char)(lt);
-
-		auto color = selected_color->GetColor();
-		auto r = color.r;
-		auto b = color.b;
-		auto g = color.g;
-		double lab[3];
-		rgb2lab(r, g, b, lab);
-
-		int pos = current_n_frame;
-		auto frame = provider->GetFrame(pos, -1, true);
-		auto view = interleaved_view(frame->width, frame->height, reinterpret_cast<boost::gil::bgra8_pixel_t*>(frame->data.data()), frame->pitch);
-		if (frame->flipped)
-			y = frame->height - y;
-
-		// Ensure selected color and position match
-		if(!check_point(*view.at(x,y), lab, tolerance))
-		{
-			wxMessageBox(_("Selected position and color are not within tolerance!"));
-			return;
-		}
-
-		int lrud[4];
-		calculate_point(view, x, y, lab, tolerance, lrud);
-
-		// find forward
-#define CHECK_EXISTS_POS check_exists(pos, x, y, lrud, lab, tolerance)
-		do {
-			pos -= 2;
-		} while (pos >= 0 && CHECK_EXISTS_POS);
-		pos++;
-		pos = std::max(0, pos);
-		auto left = CHECK_EXISTS_POS ? pos : pos + 1;
-
-		pos = current_n_frame;
-		do {
-			pos += 2;
-		} while (pos < n_frames && CHECK_EXISTS_POS);
-		pos--;
-		pos = std::min(pos, n_frames - 1);
-		auto right = CHECK_EXISTS_POS ? pos : pos - 1;
-
-		auto timecode = context->project->Timecodes();
-		auto line = context->selectionController->GetActiveLine();
-		line->Start = timecode.TimeAtFrame(left, agi::vfr::Time::START);
-		line->End = timecode.TimeAtFrame(right, agi::vfr::Time::END); // exclusive
-		context->ass->Commit(_("Align to video by key point"), AssFile::COMMIT_DIAG_TIME);
-		Close();
-	}
-
-
-
-	bool DialogAlignToVideo::check_exists(int pos, int x, int y, int* lrud, double* orig, unsigned char tolerance)
-	{
-		auto frame = provider->GetFrame(pos, -1, true);
-		auto view = interleaved_view(frame->width, frame->height, reinterpret_cast<boost::gil::bgra8_pixel_t*>(frame->data.data()), frame->pitch);
-		if (frame->flipped)
-			y = frame->height - y;
-		int actual[4];
-		if (!calculate_point(view, x, y, orig, tolerance, actual)) return false;
-		int dl = abs(actual[0] - lrud[0]);
-		int dr = abs(actual[1] - lrud[1]);
-		int du = abs(actual[2] - lrud[2]);
-		int dd = abs(actual[3] - lrud[3]);
-
-		return dl <= 5 && dr <= 5 && du <= 5 && dd <= 5;
-	}
-
-	void DialogAlignToVideo::update_from_textbox()
-	{
-		long lx, ly;
-		int w = preview_image.GetWidth(), h = preview_image.GetHeight();
-		if (!selected_x->GetValue().ToLong(&lx) || !selected_y->GetValue().ToLong(&ly))
-			return;
-
-		if (lx < 0 || ly < 0 || lx >= w || ly >= h)
-			return;
-		int x = int(lx);
-		int y = int(ly);
-		auto r = preview_image.GetRed(x, y);
-		auto g = preview_image.GetGreen(x, y);
-		auto b = preview_image.GetBlue(x, y);
-		selected_color->SetColor(agi::Color(r, g, b));
-	}
-
-	void DialogAlignToVideo::update_from_textbox(wxCommandEvent & evt)
-	{
-		update_from_textbox();
-	}
-
+	double x = (0.412453 * color.r + 0.357580 * color.g + 0.180423 * color.b) / (255.0 * 0.950456);
+	double y = (0.212671 * color.r + 0.715160 * color.g + 0.072169 * color.b) / 255.0;
+	double z = (0.019334 * color.r + 0.119193 * color.g + 0.950227 * color.b) / (255.0 * 1.088854);
+	double fy = convert(y);
+	return {y > 0.008856 ? 116.0 * fy - 16.0 : 903.3 * y, 500.0 * (convert(x) - fy), 200.0 * (fy - convert(z))};
 }
 
+struct KeyPoint {
+	int x, y;
+	agi::Color color;
+	int tolerance;
+	Lab target = rgb2lab(color);
 
-void ShowAlignToVideoDialog(agi::Context * c)
+	bool Matches(VideoFrame const& frame, int px, int py) const {
+		int row = frame.flipped ? frame.height - 1 - py : py;
+		auto pixel = frame.data.data() + size_t(row) * frame.pitch + px * 4;
+		if (pixel[2] == color.r && pixel[1] == color.g && pixel[0] == color.b) return true;
+		auto lab = rgb2lab({pixel[2], pixel[1], pixel[0]});
+		double dl = lab[0] - target[0], da = lab[1] - target[1], db = lab[2] - target[2];
+		return dl * dl + da * da + db * db <= tolerance * tolerance;
+	}
+
+	std::optional<Bounds> GetBounds(VideoFrame const& frame) const {
+		if (x >= frame.width || y >= frame.height || !Matches(frame, x, y)) return {};
+		int left = x, right = x, top = y, bottom = y;
+		while (left > 0 && Matches(frame, left - 1, y)) --left;
+		while (right + 1 < frame.width && Matches(frame, right + 1, y)) ++right;
+		while (top > 0 && Matches(frame, x, top - 1)) --top;
+		while (bottom + 1 < frame.height && Matches(frame, x, bottom + 1)) ++bottom;
+		return Bounds{left, right, top, bottom};
+	}
+};
+
+class DialogAlignToVideo final : public wxDialog {
+	agi::Context *context;
+	agi::signal::Connection video_changed;
+	int current_frame;
+	wxImage preview;
+	ColourButton *selected_color;
+	wxTextCtrl *selected_x;
+	wxTextCtrl *selected_y;
+	wxTextCtrl *selected_tolerance;
+
+	void UpdateColor();
+	void Process();
+
+public:
+	explicit DialogAlignToVideo(agi::Context *context);
+	~DialogAlignToVideo();
+};
+
+DialogAlignToVideo::DialogAlignToVideo(agi::Context *c)
+: wxDialog(c->parent, -1, _("Align subtitle to video by key point"), wxDefaultPosition, wxDefaultSize,
+           wxDEFAULT_DIALOG_STYLE | wxMAXIMIZE_BOX | wxRESIZE_BORDER)
+, context(c)
+, video_changed(c->project->AddVideoProviderListener([this] { Close(); }))
+, current_frame(c->videoController->GetFrameN())
+, preview(GetImage(*c->videoController->GetFrame(current_frame, true)))
 {
+	SetIcons(GETICONS(button_align));
+	selected_x = new wxTextCtrl(this, -1, "0");
+	selected_x->SetToolTip(_("The x coord of the key point"));
+	selected_y = new wxTextCtrl(this, -1, "0");
+	selected_y->SetToolTip(_("The y coord of the key point"));
+	selected_color = new ColourButton(this, dpi::FromDIP(this, wxSize(55, 16)), true);
+	selected_color->SetToolTip(_("The key color to be followed"));
+	auto tolerance = OPT_GET("Tool/Align to Video/Tolerance")->GetInt();
+	selected_tolerance = new wxTextCtrl(this, -1, fmt_wx("%i", tolerance));
+	selected_tolerance->SetToolTip(_("Max tolerance of the color"));
+
+	selected_x->Bind(wxEVT_TEXT, [this](wxCommandEvent&) { UpdateColor(); });
+	selected_y->Bind(wxEVT_TEXT, [this](wxCommandEvent&) { UpdateColor(); });
+	UpdateColor();
+	auto picker = new ImagePositionPicker(this, preview, [this](int x, int y, bool submit) {
+		selected_x->ChangeValue(fmt_wx("%i", x));
+		selected_y->ChangeValue(fmt_wx("%i", y));
+		UpdateColor();
+		if (submit) Process();
+	});
+
+	auto controls = new wxFlexGridSizer(2, 5, 5);
+	auto add_control = [&](wxString const& label, wxWindow *control) {
+		controls->Add(new wxStaticText(this, -1, label), wxSizerFlags().CenterVertical());
+		controls->Add(control, wxSizerFlags().Expand());
+	};
+	add_control(_("X"), selected_x);
+	add_control(_("Y"), selected_y);
+	add_control(_("Color"), selected_color);
+	add_control(_("Tolerance"), selected_tolerance);
+
+	auto content = new wxBoxSizer(wxHORIZONTAL);
+	content->Add(picker, wxSizerFlags(1).Expand().Border(wxRIGHT));
+	content->Add(controls);
+	auto sizer = new wxBoxSizer(wxVERTICAL);
+	sizer->Add(content, wxSizerFlags(1).Border(wxALL & ~wxBOTTOM).Expand());
+	sizer->Add(CreateButtonSizer(wxOK | wxCANCEL), wxSizerFlags().Right().Border());
+	SetSizerAndFit(sizer);
+	SetSize(dpi::FromDIP(this, wxSize(1024, 700)));
+	CenterOnParent();
+
+	Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Process(); }, wxID_OK);
+	if (OPT_GET("Tool/Align to Video/Maximized")->GetBool()) Maximize();
+}
+
+DialogAlignToVideo::~DialogAlignToVideo() {
+	long tolerance = 0;
+	if (selected_tolerance->GetValue().ToLong(&tolerance) && tolerance >= 0 && tolerance <= 255)
+		OPT_SET("Tool/Align to Video/Tolerance")->SetInt(tolerance);
+}
+
+void DialogAlignToVideo::UpdateColor() {
+	long x = 0, y = 0;
+	if (!selected_x->GetValue().ToLong(&x) || !selected_y->GetValue().ToLong(&y)) return;
+	if (x < 0 || y < 0 || x >= preview.GetWidth() || y >= preview.GetHeight()) return;
+	selected_color->SetColor({preview.GetRed(x, y), preview.GetGreen(x, y), preview.GetBlue(x, y)});
+}
+
+void DialogAlignToVideo::Process() {
+	auto provider = context->project->VideoProvider();
+	if (!provider || !context->selectionController->GetActiveLine()) return;
+	long x = 0, y = 0, tolerance = 0;
+	if (!selected_x->GetValue().ToLong(&x) || !selected_y->GetValue().ToLong(&y) || !selected_tolerance->GetValue().ToLong(&tolerance)) {
+		wxMessageBox(_("Bad x or y position or tolerance value!"), GetTitle(), wxOK, this);
+		return;
+	}
+	if (x < 0 || y < 0 || x >= preview.GetWidth() || y >= preview.GetHeight()) {
+		wxMessageBox(fmt_tl("Bad x or y position! Require: 0 <= x < %i, 0 <= y < %i", preview.GetWidth(), preview.GetHeight()), GetTitle(), wxOK, this);
+		return;
+	}
+	if (tolerance < 0 || tolerance > 255) {
+		wxMessageBox(_("Bad tolerance value! Require: 0 <= torlerance <= 255"), GetTitle(), wxOK, this);
+		return;
+	}
+
+	KeyPoint point{int(x), int(y), selected_color->GetColor(), int(tolerance)};
+	auto reference = point.GetBounds(*provider->GetFrame(current_frame, 0, true));
+	if (!reference) {
+		wxMessageBox(_("Selected position and color are not within tolerance!"), GetTitle(), wxOK, this);
+		return;
+	}
+
+	int first = current_frame, last = current_frame;
+	int count = provider->GetFrameCount();
+	std::exception_ptr error;
+	DialogProgress progress(this, GetTitle());
+	try {
+		progress.Run([&](agi::ProgressSink *sink) {
+			sink->SetIndeterminate();
+			auto matches = [&](int index) {
+				auto bounds = point.GetBounds(*provider->GetFrame(index, 0, true));
+				if (!bounds) return false;
+				for (size_t i = 0; i < bounds->size(); ++i) {
+					if (std::abs((*bounds)[i] - (*reference)[i]) > 5) return false;
+				}
+				return true;
+			};
+			try {
+				while (first > 0 && !sink->IsCancelled() && matches(first - 1)) --first;
+				while (last + 1 < count && !sink->IsCancelled() && matches(last + 1)) ++last;
+			}
+			catch (...) {
+				error = std::current_exception();
+			}
+		});
+	}
+	catch (agi::UserCancelException const&) {
+		return;
+	}
+	if (error) std::rethrow_exception(error);
+	auto line = context->selectionController->GetActiveLine();
+	if (!line || context->project->VideoProvider() != provider) return;
+	line->Start = context->videoController->TimeAtFrame(first, agi::vfr::START);
+	line->End = context->videoController->TimeAtFrame(last, agi::vfr::END);
+	context->ass->Commit(_("Align to video by key point"), AssFile::COMMIT_DIAG_TIME, -1, line);
+	Close();
+}
+}
+
+void ShowAlignToVideoDialog(agi::Context *c) {
 	c->dialog->Show<DialogAlignToVideo>(c);
 }

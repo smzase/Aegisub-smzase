@@ -56,7 +56,8 @@ BOOST_NOINLINE void throw_error(GLenum err, const char *msg) {
 /// @brief Structure tracking all precomputable information about a subtexture
 struct VideoOutGL::TextureInfo {
 	GLuint textureID = 0;
-	int dataOffset = 0;
+	int sourceXOffset = 0;
+	int sourceY = 0;
 	int sourceH = 0;
 	int sourceW = 0;
 };
@@ -167,8 +168,6 @@ void VideoOutGL::InitTextures(int width, int height, GLenum format, int bpp, boo
 
 	// Switch to video coordinates
 	CHECK_ERROR(glMatrixMode(GL_PROJECTION));
-	CHECK_ERROR(glLoadIdentity());
-	CHECK_ERROR(glPushMatrix());
 	if (frameFlipped) {
 		CHECK_ERROR(glOrtho(0.0f, frameWidth, 0.0f, frameHeight, -1000.0f, 1000.0f));
 	}
@@ -188,12 +187,10 @@ void VideoOutGL::InitTextures(int width, int height, GLenum format, int bpp, boo
 			// Width and height of the area read from the frame data
 			int sourceX = col * textureArea;
 			int sourceY = row * textureArea;
+			ti.sourceXOffset = sourceX * bpp;
+			ti.sourceY  = sourceY;
 			ti.sourceW  = std::min(frameWidth  - sourceX, maxTextureSize);
 			ti.sourceH  = std::min(frameHeight - sourceY, maxTextureSize);
-
-			// Used instead of GL_PACK_SKIP_ROWS/GL_PACK_SKIP_PIXELS due to
-			// performance issues with the emulation
-			ti.dataOffset = sourceY * frameWidth * bpp + sourceX * bpp;
 
 			int textureHeight = SmallestPowerOf2(ti.sourceH);
 			int textureWidth  = SmallestPowerOf2(ti.sourceW);
@@ -233,7 +230,6 @@ void VideoOutGL::InitTextures(int width, int height, GLenum format, int bpp, boo
 		}
 	}
 	CHECK_ERROR(glDisable(GL_TEXTURE_2D));
-	CHECK_ERROR(glPopMatrix());
 
 	glEndList();
 
@@ -259,17 +255,36 @@ void VideoOutGL::UploadFrameData(VideoFrame const& frame) {
 	CHECK_ERROR(glPixelStorei(GL_UNPACK_ROW_LENGTH, frame.pitch / 4));
 
 	for (auto& ti : textureList) {
+		size_t offset = ti.sourceY * frame.pitch + ti.sourceXOffset;
 		CHECK_ERROR(glBindTexture(GL_TEXTURE_2D, ti.textureID));
 		CHECK_ERROR(glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, ti.sourceW,
-			ti.sourceH, GL_BGRA_EXT, GL_UNSIGNED_BYTE, &frame.data[ti.dataOffset]));
+			ti.sourceH, GL_BGRA_EXT, GL_UNSIGNED_BYTE, &frame.data[offset]));
 	}
 
 	CHECK_ERROR(glPixelStorei(GL_UNPACK_ROW_LENGTH, 0));
 }
 
-void VideoOutGL::Render(int dx1, int dy1, int dx2, int dy2) {
-	CHECK_ERROR(glViewport(dx1, dy1, dx2, dy2));
+void VideoOutGL::Render(int client_width, int client_height, int dx1, int dy1, int dx2, int dy2) {
+	CHECK_ERROR(glMatrixMode(GL_PROJECTION));
+	CHECK_ERROR(glLoadIdentity());
+	CHECK_ERROR(glPushMatrix());
+
+	float cw = static_cast<float>(client_width);
+	float ch = static_cast<float>(client_height);
+	// Transform (-1, -1) ~ (1, 1) rect to (-1, 1) + 2 * ( (dx1 / client_width, dx2 / client_height) ~ ((dx1 + dx2) / client_width, (dy1 + dy2) / client_height)) )) rect
+	// x = -1 goes to -1 + 2 * dx1 / cw
+	// x = +1 goes to -1 + 2 * (dx1 + dx2) / cw
+	float matrix[16] = {
+		dx2 / cw,		 0, 0, 0,
+		0,        dy2 / ch, 0, 0,
+		0, 0, 1, 0,
+		-1 + (2 * dx1 + dx2) / cw, -1 + (2 * dy1 + dy2) / ch, 0, 1,
+	};
+	CHECK_ERROR(glMultMatrixf(matrix));
+
 	CHECK_ERROR(glCallList(dl));
+
+	CHECK_ERROR(glPopMatrix());
 	CHECK_ERROR(glMatrixMode(GL_MODELVIEW));
 	CHECK_ERROR(glLoadIdentity());
 

@@ -14,10 +14,12 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
+#pragma once
+
 #include "include/aegisub/video_provider.h"
 
 #include <libaegisub/exception.h>
-#include <libaegisub/fs_fwd.h>
+#include <libaegisub/fs.h>
 
 #include <atomic>
 #include <memory>
@@ -57,8 +59,9 @@ class AsyncVideoProvider {
 	std::vector<AssDialogue *> rows;
 
 	/// The preview contains just the events visible at this timestamp.
-	enum { NEW_SUBS_FILE = -1, SUBS_FILE_ALREADY_LOADED = -2 };
-	int preview_time = NEW_SUBS_FILE;
+	static constexpr double NEW_SUBS_FILE = -1;
+	static constexpr double SUBS_FILE_ALREADY_LOADED = -2;
+	double preview_time = NEW_SUBS_FILE;
 	bool preload_after_preview = false;
 
 	/// Carry unrendered edits and seeks across superseded queue entries.
@@ -89,9 +92,9 @@ public:
 	void LoadSubtitles(const AssFile *subs, bool preload = false) throw();
 
 	/// @brief Update a previously loaded subtitle file
-	/// @param changed Single line with its original row number
+	/// @param changed Line that has changed
 	///
-	/// This function only supports changes to existing lines, and not
+	/// This function only supports changes to a single existing line, and not
 	/// insertions or deletions.
 	void UpdateSubtitles(const AssDialogue *changed) throw();
 
@@ -118,26 +121,28 @@ public:
 	/// purposes like copying the current subtitles to the clipboard.
 	VideoFrame GetSubtitles(double time);
 
-	/// Ask the video provider to change YCbCr matricies
-	void SetColorSpace(std::string const& matrix);
+	/// Ask the video provider to change YCbCr matrices
+	void SetColorSpace(agi::ycbcr::Header matrix);
 
 	int GetFrameCount() const             { return source_provider->GetFrameCount(); }
 	int GetWidth() const                  { return source_provider->GetWidth(); }
 	int GetHeight() const                 { return source_provider->GetHeight(); }
 	double GetDAR() const                 { return source_provider->GetDAR(); }
+	std::pair<int, int> GetDisplayResolution() const;
 	agi::vfr::Framerate GetFPS() const    { return source_provider->GetFPS(); }
 	std::vector<int> GetKeyFrames() const { return source_provider->GetKeyFrames(); }
-	std::string GetColorSpace() const     { return source_provider->GetColorSpace(); }
-	std::string GetRealColorSpace() const { return source_provider->GetRealColorSpace(); }
+	agi::ycbcr::header_colorspace GetColorSpace() const     { return source_provider->GetColorSpace(); }
+	agi::ycbcr::header_colorspace GetRealColorSpace() const { return source_provider->GetRealColorSpace(); }
+	bool IsHDRorWCG() const { return source_provider->IsHDRorWCG(); }
 	std::string GetWarning() const        { return source_provider->GetWarning(); }
 	std::string GetDecoderName() const    { return source_provider->GetDecoderName(); }
 	bool ShouldSetVideoProperties() const { return source_provider->ShouldSetVideoProperties(); }
 	bool HasAudio() const                 { return source_provider->HasAudio(); }
 
 	/// @brief Constructor
-	/// @param videoFileName File to open
+	/// @param video_filename File to open
 	/// @param parent Event handler to send FrameReady events to
-	AsyncVideoProvider(agi::fs::path const& filename, std::string const& colormatrix, wxEvtHandler *parent, agi::BackgroundRunner *br);
+	AsyncVideoProvider(agi::fs::path const& video_filename, agi::ycbcr::Header colormatrix, wxEvtHandler *parent, agi::BackgroundRunner *br);
 	~AsyncVideoProvider();
 };
 

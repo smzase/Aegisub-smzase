@@ -14,10 +14,6 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
-/// @file visual_tool.h
-/// @see visual_tool.cpp
-/// @ingroup visual_ts
-
 #pragma once
 
 #include "gl_wrap.h"
@@ -28,6 +24,7 @@
 #include <libaegisub/signal.h>
 
 #include <set>
+#include <wx/event.h>
 
 class AssDialogue;
 class VideoDisplay;
@@ -46,7 +43,8 @@ namespace agi {
 /// different VisualTool<T>s are unrelated types otherwise. In addition, as much
 /// functionality as possible is implemented here to avoid having four copies
 /// of each method for no good reason (and four times as many error messages)
-class VisualToolBase {
+class VisualToolBase : public wxEvtHandler {
+	void SetResolutions();
 	void OnCommit(int type);
 	void OnSeek(int new_frame);
 
@@ -61,8 +59,8 @@ class VisualToolBase {
 
 	// Below here are the virtuals that must be implemented
 
-	/// Called when the script, video or screen resolutions change
-	virtual void OnCoordinateSystemsChanged() { DoRefresh(); }
+	/// Called when the video moves or changes size in the viewport
+	virtual void OnDisplayAreaChanged(Vector2D, Vector2D) { DoRefresh(); }
 
 	/// Called when the file is changed by something other than a visual tool
 	virtual void OnFileChanged() { DoRefresh(); }
@@ -74,7 +72,7 @@ class VisualToolBase {
 	virtual void OnLineChanged() { DoRefresh(); }
 
 	/// Generic refresh to simplify tools which have no interesting state and
-	/// can simply do do the same thing for any external change (i.e. most of
+	/// can simply do the same thing for any external change (i.e. most of
 	/// them). Called only by the above virtual methods.
 	virtual void DoRefresh() { }
 
@@ -102,9 +100,10 @@ protected:
 	Vector2D mouse_pos; ///< Last seen mouse position
 	Vector2D drag_start; ///< Mouse position at the beginning of the last drag
 	Vector2D script_res; ///< Script resolution
+	Vector2D layout_res; ///< Layout resolution
+	Vector2D canvas_size; ///< The size of the display area
 	Vector2D video_pos; ///< Top-left corner of the video in the display area
-	Vector2D video_res; ///< Video resolution
-	Vector2D client_size; ///< The size of the display area
+	Vector2D video_size; ///< Size of the video on screen. Not necessarily equal to the video resolution
 
 	const agi::OptionValue *highlight_color_primary_opt;
 	const agi::OptionValue *highlight_color_secondary_opt;
@@ -163,10 +162,12 @@ public:
 	// Stuff called by VideoDisplay
 	virtual void OnMouseEvent(wxMouseEvent &event)=0;
 	virtual void Draw()=0;
-	virtual void SetClientSize(int w, int h);
+	// Called by VideoDisplay to set the canvas size in GL coordinates (i.e. logical wx coordinates)
+	virtual void SetCanvasSize(int w, int h);
+	// Called by VideoDisplay to set the video's position and size in the canvas in GL coordinates
 	virtual void SetDisplayArea(int x, int y, int w, int h);
 	virtual void SetToolbar(wxToolBar *) { }
-	virtual void SetSubTool(int subtool) { }
+	virtual void SetSubTool([[maybe_unused]] int subtool) { }
 	virtual int GetSubTool() { return 0; }
 	virtual ~VisualToolBase() = default;
 };
@@ -192,13 +193,13 @@ private:
 	/// @brief Called at the beginning of a drag
 	/// @param feature The visual feature clicked on
 	/// @return Should the drag happen?
-	virtual bool InitializeDrag(FeatureType *feature) { return true; }
+	virtual bool InitializeDrag([[maybe_unused]] FeatureType *feature) { return true; }
 	/// @brief Called on every mouse event during a drag
 	/// @param feature The current feature to process; not necessarily the one clicked on
-	virtual void UpdateDrag(FeatureType *feature) { }
+	virtual void UpdateDrag([[maybe_unused]] FeatureType *feature) { }
 	/// @brief Called at the end of a drag
 	/// @param feature The current feature to process; not necessarily the one clicked on
-	virtual void EndDrag(FeatureType *feature) { }
+	virtual void EndDrag([[maybe_unused]] FeatureType *feature) { }
 
 protected:
 	std::set<FeatureType *> sel_features; ///< Currently selected visual features

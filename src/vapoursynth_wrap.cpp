@@ -24,9 +24,13 @@
 
 #include "VSScript4.h"
 
-#include "options.h"
-
-#ifndef _WIN32
+#include <clocale>
+#ifdef _WIN32
+#include <windows.h>
+#include <libaegisub/fs.h>
+#include <libaegisub/split.h>
+#include <libaegisub/util.h>
+#else
 #include <dlfcn.h>
 #endif
 
@@ -58,48 +62,34 @@ namespace {
 	void* hLib = nullptr;
 #endif
 	const VSAPI *api = nullptr;
-	VSSCRIPTAPI *scriptapi = nullptr;
+	const VSSCRIPTAPI *scriptapi = nullptr;
 	std::mutex VapourSynthMutex;
 }
 
-typedef VSSCRIPTAPI* VS_CC FUNC(int);
+typedef const VSSCRIPTAPI* VS_CC FUNC(int);
 
 VapourSynthWrapper::VapourSynthWrapper() {
 	// VSScript assumes it's only loaded once, so unlike AVS we can't unload it when the refcount reaches zero
 	if (!vs_loaded) {
 #ifdef _WIN32
 
-		std::wstring vsscriptDLLpath = L"";
-
-		HKEY hKey;
-		LONG lRes = RegOpenKeyEx(HKEY_CURRENT_USER, VS_INSTALL_REGKEY, 0, KEY_READ, &hKey);
-
-		if (lRes != ERROR_SUCCESS) {
-			lRes = RegOpenKeyEx(HKEY_LOCAL_MACHINE, VS_INSTALL_REGKEY, 0, KEY_READ, &hKey);
+		constexpr DWORD flags = LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32;
+		for (auto key : {HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}) {
+			wchar_t path[1024];
+			DWORD bytes = sizeof(path);
+			if (RegGetValueW(key, VS_INSTALL_REGKEY, L"VSScriptDLL", RRF_RT_REG_SZ, nullptr, path, &bytes) == ERROR_SUCCESS)
+				hLib = LoadLibraryExW(path, nullptr, flags | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR);
+			if (hLib) break;
 		}
-
-		if (lRes == ERROR_SUCCESS) {
-			WCHAR szBuffer[512];
-			DWORD dwBufferSize = sizeof(szBuffer);
-			ULONG nError;
-
-			nError = RegQueryValueEx(hKey, L"VSScriptDLL", 0, nullptr, (LPBYTE)szBuffer, &dwBufferSize);
-			RegCloseKey(hKey);
-
-			if (nError == ERROR_SUCCESS)
-				vsscriptDLLpath = szBuffer;
-		}
-
-		if (vsscriptDLLpath.length()) {
-			hLib = LoadLibraryW(vsscriptDLLpath.c_str());
-		}
-
+		if (!hLib) hLib = LoadLibraryExW(L"vsscript.dll", nullptr, flags);
 		if (!hLib) {
-#define CONCATENATE(x, y) x ## y
-#define _Lstr(x) CONCATENATE(L, x)
-			hLib = LoadLibraryW(_Lstr(VSSCRIPT_SO));
-#undef _Lstr
-#undef CONCATENATE
+			auto paths = agi::util::GetEnv("PATH").value_or("");
+			for (auto dir : agi::Split(paths, ';')) {
+				auto path = agi::fs::path(dir) / VSSCRIPT_SO;
+				if (!path.is_absolute()) continue;
+				hLib = LoadLibraryExW(path.c_str(), nullptr, flags | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR);
+				if (hLib) break;
+			}
 		}
 #else
 		hLib = dlopen(VSSCRIPT_SO, DLOPEN_FLAGS);
@@ -120,7 +110,16 @@ VapourSynthWrapper::VapourSynthWrapper() {
 		// half of wxwidgets on some operating systems due to locale mismatches. There's not really anything
 		// we can do to fix it except for saving it and setting it back to its original value afterwards.
 		std::string oldlocale(setlocale(LC_ALL, NULL));
+#ifdef _WIN32
+		std::wstring module(32768, L'\0');
+		module.resize(GetModuleFileNameW(hLib, module.data(), static_cast<DWORD>(module.size())));
+		auto directory = std::filesystem::path(module).parent_path();
+		auto dll_dir = AddDllDirectory(directory.c_str());
+#endif
 		scriptapi = getVSScriptAPI(VSSCRIPT_API_VERSION);
+#ifdef _WIN32
+		if (dll_dir) RemoveDllDirectory(dll_dir);
+#endif
 		setlocale(LC_ALL, oldlocale.c_str());
 
 		if (!scriptapi)
