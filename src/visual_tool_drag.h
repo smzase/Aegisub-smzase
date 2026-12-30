@@ -47,6 +47,14 @@ class VisualToolDrag final : public VisualTool<VisualToolDragDraggableFeature> {
 	/// The last announced selection set
 	std::vector<AssDialogue *> selection;
 
+	/// Lines entering or leaving the frame, sorted by transition frame.
+	struct Boundary {
+		int frame;
+		AssDialogue *line;
+	};
+	std::vector<Boundary> boundaries;
+	int indexed_frame = 0;
+
 	/// When the button is pressed, will it convert the line to a move (vs. from
 	/// move to pos)? Used to avoid changing the button's icon unnecessarily
 	bool button_is_move = false;

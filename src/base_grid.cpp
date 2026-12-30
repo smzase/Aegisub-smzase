@@ -263,16 +263,11 @@ void BaseGrid::OnSeek() {
 
 	auto it = begin(visible_rows);
 	for (int i : boost::irange(yPos, yPos + lines)) {
-		if (IsDisplayed(vis_index_line_map[i])) {
-			if (it == end(visible_rows) || *it != i) {
-				Refresh(false);
-				return;
-			}
-			++it;
-		}
+		while (it != end(visible_rows) && *it < i) ++it;
+		bool was_visible = it != end(visible_rows) && *it == i;
+		if (was_visible != IsDisplayed(vis_index_line_map[i]))
+			RefreshRect(wxRect(0, (i - yPos + 1) * lineHeight, GetClientSize().GetWidth(), lineHeight), false);
 	}
-	if (it != end(visible_rows))
-		Refresh(false);
 }
 
 void BaseGrid::OnPaint(wxPaintEvent &) {
@@ -356,11 +351,17 @@ void BaseGrid::OnPaint(wxPaintEvent &) {
 
 	const auto active_line = context->selectionController->GetActiveLine();
 	auto const& selection = context->selectionController->GetSelectedSet();
+	bool highlight = OPT_GET("Subtitle/Grid/Highlight Subtitles in Frame")->GetBool();
 	visible_rows.clear();
 
 	for (int i : agi::util::range(nDraw)) {
 		wxBrush color = row_colors.Default;
 		AssDialogue *curDiag = vis_index_line_map[i + yPos];
+		bool displayed = highlight && IsDisplayed(curDiag);
+		if (displayed) visible_rows.push_back(i + yPos);
+
+		int y = (i + 1) * lineHeight;
+		if (!IsExposed(0, y, w, lineHeight + 1)) continue;
 
 		bool inSel = !!selection.count(curDiag);
 		if (inSel && curDiag->Comment)
@@ -370,11 +371,8 @@ void BaseGrid::OnPaint(wxPaintEvent &) {
 		else if (curDiag->Comment)
 			color = row_colors.Comment;
 
-		if (OPT_GET("Subtitle/Grid/Highlight Subtitles in Frame")->GetBool() && IsDisplayed(curDiag)) {
-			if (color == row_colors.Default)
-				color = row_colors.Visible;
-			visible_rows.push_back(i + yPos);
-		}
+		if (displayed && color == row_colors.Default)
+			color = row_colors.Visible;
 
 		if (curDiag->Fold.hasFold() && !inSel) {
 			color = curDiag->Fold.isFolded() ? row_colors.FoldClosed : row_colors.FoldOpen;
@@ -397,7 +395,6 @@ void BaseGrid::OnPaint(wxPaintEvent &) {
 
 		// Draw text
 		int x = 0;
-		int y = (i + 1) * lineHeight;
 		for (size_t j : agi::util::range(columns.size())) {
 			if (paint_columns[j])
 				columns[j]->Paint(dc, x, y, curDiag, context);

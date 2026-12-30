@@ -49,7 +49,7 @@ class FrameMain : public wxFrame {
     void Thaw(void) {}
 #endif
 
-	bool showVideo = true; ///< Is the video display shown?
+	bool showVideo = false; ///< Is the video display shown?
 	bool showAudio = true; ///< Is the audio display shown?
 	wxTimer StatusClear;   ///< Status bar timeout timer
 
@@ -71,7 +71,7 @@ class FrameMain : public wxFrame {
 	void EnableToolBar(agi::OptionValue const& opt);
 
 	AudioBox *audioBox;      ///< The audio area
-	VideoBox *videoBox;      ///< The video area
+	VideoBox *videoBox = nullptr; ///< Created on the first video open
 
 	wxSizer *MainSizer;  ///< Arranges things from top to bottom in the window
 	wxSizer *TopSizer;   ///< Arranges video box and tool box from left to right
@@ -80,6 +80,7 @@ class FrameMain : public wxFrame {
 public:
 	FrameMain();
 	~FrameMain();
+	void EnsureVideoBox();
 
 	/// Set the status bar text
 	/// @param text New status bar text

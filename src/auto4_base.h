@@ -42,8 +42,13 @@
 #include "ass_export_filter.h"
 
 #include <boost/filesystem/path.hpp>
+#include <atomic>
+#include <functional>
+#include <future>
 #include <memory>
+#include <mutex>
 #include <vector>
+#include <wx/timer.h>
 
 class AssStyle;
 class DialogProgress;
@@ -155,6 +160,8 @@ namespace Automation4 {
 
 		/// Reload this script
 		virtual void Reload() = 0;
+		/// Publish commands and filters on the UI thread after loading.
+		virtual void RegisterFeatures() { }
 
 		/// The script's file name with path
 		agi::fs::path GetFilename() const { return filename; }
@@ -223,8 +230,22 @@ namespace Automation4 {
 	/// Manager for scripts in the autoload directory
 	class AutoloadScriptManager final : public ScriptManager {
 		std::string path;
+		std::vector<std::unique_ptr<Script>> pending;
+		std::atomic<size_t> next_script{0};
+		std::vector<std::future<void>> workers;
+		std::mutex requests_mutex;
+		std::vector<std::packaged_task<void()>> requests;
+		wxTimer timer;
+
+		void StartLoading();
+		void ProcessRequests();
+		void FinishLoading();
 	public:
 		AutoloadScriptManager(std::string path);
+		~AutoloadScriptManager() override;
+		static void RunOnMain(std::function<void()> task);
+		bool IsLoading() const { return !workers.empty(); }
+		void EnsureLoaded();
 		void Reload() override;
 	};
 
@@ -234,13 +255,7 @@ namespace Automation4 {
 		std::string engine_name;
 		std::string filename_pattern;
 
-		/// Load a file, or return nullptr if the file is not in a supported
-		/// format. If the file is in a supported format but is invalid, a
-		/// script should be returned which returns false from IsLoaded and
-		/// an appropriate error message from GetDescription.
-		///
-		/// This is private as it should only ever be called through
-		/// CreateFromFile
+		/// Construct an unloaded script, or return nullptr for unsupported files.
 		virtual std::unique_ptr<Script> Produce(agi::fs::path const& filename) const = 0;
 
 		static std::vector<std::unique_ptr<ScriptFactory>>& Factories();
@@ -265,8 +280,8 @@ namespace Automation4 {
 		/// Load a script from a file
 		/// @param filename Script to load
 		/// @param complain_about_unrecognised Should an error be displayed for files that aren't automation scripts?
-		/// @param create_unknown Create a placeholder rather than returning nullptr if no script engine supports the file
-		static std::unique_ptr<Script> CreateFromFile(agi::fs::path const& filename, bool complain_about_unrecognised, bool create_unknown=true);
+		static std::unique_ptr<Script> CreateFromFile(agi::fs::path const& filename, bool complain_about_unrecognised);
+		static std::unique_ptr<Script> Prepare(agi::fs::path const& filename);
 
 		static const std::vector<std::unique_ptr<ScriptFactory>>& GetFactories();
 	};

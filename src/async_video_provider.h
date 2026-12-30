@@ -21,7 +21,7 @@
 
 #include <atomic>
 #include <memory>
-#include <set>
+#include <vector>
 #include <wx/event.h>
 
 class AssDialogue;
@@ -29,7 +29,6 @@ class AssFile;
 class SubtitlesProvider;
 class VideoProvider;
 class VideoProviderError;
-struct AssDialogueBase;
 struct VideoFrame;
 namespace agi {
 	class BackgroundRunner;
@@ -54,23 +53,22 @@ class AsyncVideoProvider {
 	/// Copy of the subtitles file to avoid having to touch the project context
 	std::unique_ptr<AssFile> subs;
 
-	/// If >= 0, the subtitles provider current has just the lines visible on
-	/// that frame loaded. If -1, the entire file is loaded. If -2, the
-	/// currently loaded file is out of date.
-	int single_frame = -1;
+	/// Row lookup into the worker's copy. Only full loads change the order.
+	std::vector<AssDialogue *> rows;
 
-	/// Last rendered frame number
-	int last_rendered = -1;
-	/// Last rendered subtitles on that frame
-	std::vector<AssDialogueBase> last_lines;
-	/// Check if we actually need to honor a frame request or if no visible
-	/// lines have actually changed
-	bool NeedUpdate(std::vector<AssDialogueBase const*> const& visible_lines);
+	/// The preview contains just the events visible at this timestamp.
+	enum { NEW_SUBS_FILE = -1, SUBS_FILE_ALREADY_LOADED = -2 };
+	int preview_time = NEW_SUBS_FILE;
+	bool preload_after_preview = false;
+
+	/// Carry unrendered edits and seeks across superseded queue entries.
+	bool render_pending = false;
 
 	std::shared_ptr<VideoFrame> ProcFrame(int frame, double time, bool raw = false);
+	void LoadFullTrack();
 
 	/// Produce a frame if req_version is still the current version
-	void ProcAsync(uint_fast32_t req_version, bool check_updated);
+	void ProcAsync(uint_fast32_t req_version);
 
 	/// Monotonic counter used to drop frames when changes arrive faster than
 	/// they can be rendered
@@ -84,22 +82,22 @@ class AsyncVideoProvider {
 public:
 	/// @brief Load the passed subtitle file
 	/// @param subs File to load
+	/// @param preload Prepare the full track after showing the first frame
 	///
 	/// This function blocks until is it is safe for the calling thread to
 	/// modify subs
-	void LoadSubtitles(const AssFile *subs) throw();
+	void LoadSubtitles(const AssFile *subs, bool preload = false) throw();
 
 	/// @brief Update a previously loaded subtitle file
-	/// @param subs Subtitle file which was last passed to LoadSubtitles
-	/// @param changes Set of lines which have changed
+	/// @param changed Single line with its original row number
 	///
 	/// This function only supports changes to existing lines, and not
 	/// insertions or deletions.
-	void UpdateSubtitles(const AssFile *subs, const AssDialogue *changes) throw();
+	void UpdateSubtitles(const AssDialogue *changed) throw();
 
 	/// @brief Queue a request for a frame
 	/// @brief frame Frame number
-	/// @brief time  Exact start time of the frame in seconds
+	/// @brief time  Exact start time of the frame in milliseconds
 	///
 	/// This merely queues up a request and deletes any pending requests; there
 	/// is no guarantee that the requested frame will ever actually be produced
@@ -107,12 +105,12 @@ public:
 
 	/// @brief Synchronously get a frame
 	/// @brief frame Frame number
-	/// @brief time  Exact start time of the frame in seconds
+	/// @brief time  Exact start time of the frame in milliseconds
 	/// @brief raw   Get raw frame without subtitles
 	std::shared_ptr<VideoFrame> GetFrame(int frame, double time, bool raw = false);
 
 	/// @brief Synchronously get the subtitles with transparent background
-	/// @brief time  Exact start time of the frame in seconds
+	/// @brief time  Exact start time of the frame in milliseconds
 	///
 	/// This function is not used for drawing the subtitles on the screen and is not
 	/// guaranteed that drawing the resulting image on the current raw frame exactly

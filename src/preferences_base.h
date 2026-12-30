@@ -27,17 +27,16 @@ class wxSizer;
 class wxString;
 class wxTreebook;
 
-class OptionPage : public wxScrolled<wxPanel> {
+class OptionPage final : public wxScrolled<wxPanel> {
+	using Populate = void (*)(OptionPage *);
+	Populate populate;
+
 	template<class T>
 	void Add(wxSizer *sizer, wxString const& label, T *control);
 public:
-	enum Style {
-		PAGE_DEFAULT    =   0x00000000,
-		PAGE_SCROLL     =   0x00000001,
-		PAGE_SUB        =   0x00000002
-	};
+	enum Style { PAGE_DEFAULT, PAGE_SUB };
 
-	wxSizer *sizer;
+	wxSizer *sizer = nullptr;
 	Preferences *parent;
 	wxFlexGridSizer *PageSizer(wxString name);
 
@@ -53,5 +52,6 @@ public:
 	/// Enable ctrl only when cbx is not checked
 	void DisableIfChecked(wxControl *cbx, wxControl *ctrl);
 
-	OptionPage(wxTreebook *book, Preferences *parent, wxString name, int style = PAGE_DEFAULT);
+	OptionPage(wxTreebook *book, Preferences *parent, wxString name, Populate populate, Style style = PAGE_DEFAULT);
+	void EnsureInitialized();
 };

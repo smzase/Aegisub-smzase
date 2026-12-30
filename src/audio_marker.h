@@ -68,15 +68,16 @@ typedef std::vector<const AudioMarker*> AudioMarkerVector;
 /// Abstract interface for audio marker providers
 class AudioMarkerProvider {
 protected:
-	/// One or more of the markers provided by this object have changed
-	agi::signal::Signal<> AnnounceMarkerMoved;
+	/// A cursor move only invalidates its two positions. Other changes affect the whole view.
+	agi::signal::Signal<int, int> marker_moved;
+	void AnnounceMarkerMoved(int from = -1, int to = -1) { marker_moved(from, to); }
 
 	~AudioMarkerProvider() = default;
 public:
 	/// @brief Return markers in a time range
 	virtual void GetMarkers(const TimeRange &range, AudioMarkerVector &out) const = 0;
 
-	DEFINE_SIGNAL_ADDERS(AnnounceMarkerMoved, AddMarkerMovedListener)
+	DEFINE_SIGNAL_ADDERS(marker_moved, AddMarkerMovedListener)
 };
 
 /// @class AudioLabelProvider

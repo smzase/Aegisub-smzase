@@ -55,12 +55,11 @@
 #include <wx/spinctrl.h>
 #include <wx/stattext.h>
 #include <wx/treebook.h>
+#include <wx/treectrl.h>
 
 namespace {
 /// General preferences page
-void General(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("General"));
-
+void General(OptionPage *p) {
 	auto general = p->PageSizer(_("General"));
 	p->OptionAdd(general, _("Check for updates on startup"), "App/Auto/Check For Updates");
 	p->OptionAdd(general, _("Show main toolbar"), "App/Show Toolbar");
@@ -76,19 +75,14 @@ void General(wxTreebook *book, Preferences *parent) {
 	auto recent = p->PageSizer(_("Recently Used Lists"));
 	p->OptionAdd(recent, _("Files"), "Limits/MRU", 0, 16);
 	p->OptionAdd(recent, _("Find/Replace"), "Limits/Find Replace");
-
-	p->SetSizerAndFit(p->sizer);
 }
 
-void General_DefaultStyles(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("Default styles"), OptionPage::PAGE_SUB);
-
+void General_DefaultStyles(OptionPage *p) {
 	auto staticbox = new wxStaticBoxSizer(wxVERTICAL, p, _("Default style catalogs"));
 	p->sizer->Add(staticbox, 0, wxEXPAND, 5);
 	p->sizer->AddSpacer(8);
 
 	auto instructions = new wxStaticText(p, wxID_ANY, _("The chosen style catalogs will be loaded when you start a new file or import files in the various formats.\n\nYou can set up style catalogs in the Style Manager."));
-	p->sizer->Fit(p);
 	instructions->Wrap(400);
 	staticbox->Add(instructions, 0, wxALL, 5);
 	staticbox->AddSpacer(16);
@@ -117,14 +111,10 @@ void General_DefaultStyles(wxTreebook *book, Preferences *parent) {
 	p->OptionChoice(general, _("SRT import"), catalogs, "Subtitle Format/SRT/Default Style Catalog");
 	p->OptionChoice(general, _("TTXT import"), catalogs, "Subtitle Format/TTXT/Default Style Catalog");
 	p->OptionChoice(general, _("Plain text import"), catalogs, "Subtitle Format/TXT/Default Style Catalog");
-
-	p->SetSizerAndFit(p->sizer);
 }
 
 /// Audio preferences page
-void Audio(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("Audio"));
-
+void Audio(OptionPage *p) {
 	auto general = p->PageSizer(_("Options"));
 	p->OptionAdd(general, _("Default mouse wheel to zoom"), "Audio/Wheel Default to Zoom");
 	p->OptionAdd(general, _("Lock scroll on cursor"), "Audio/Lock Scroll on Cursor");
@@ -157,14 +147,10 @@ void Audio(wxTreebook *book, Preferences *parent) {
 
 	auto label = p->PageSizer(_("Audio labels"));
 	p->OptionFont(label, "Audio/Karaoke/");
-
-	p->SetSizerAndFit(p->sizer);
 }
 
 /// Video preferences page
-void Video(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("Video"));
-
+void Video(OptionPage *p) {
 	auto general = p->PageSizer(_("Options"));
 	p->OptionAdd(general, _("Show keyframes in slider"), "Video/Slider/Show Keyframes");
 	p->CellSkip(general);
@@ -200,14 +186,10 @@ void Video(wxTreebook *book, Preferences *parent) {
 	const wxString cres_arr[] = {_("Never"), _("Ask"), _("Always set"), _("Always resample")};
 	wxArrayString choice_res(4, cres_arr);
 	p->OptionChoice(resolution, _("Match video resolution on open"), choice_res, "Video/Script Resolution Mismatch");
-
-	p->SetSizerAndFit(p->sizer);
 }
 
 /// Interface preferences page
-void Interface(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("Interface"));
-
+void Interface(OptionPage *p) {
 	auto edit_box = p->PageSizer(_("Edit Box"));
 	p->OptionAdd(edit_box, _("Enable call tips"), "App/Call Tips");
 	p->OptionAdd(edit_box, _("Overwrite in time boxes"), "Subtitle/Time Edit/Insert Mode");
@@ -242,19 +224,12 @@ void Interface(wxTreebook *book, Preferences *parent) {
 	auto dark_mode = p->PageSizer(_("Dark Mode"));
 	p->OptionAdd(dark_mode, _("Enable experimental dark mode (restart required)"), "App/Dark Mode");
 #endif
-
-	p->SetSizerAndFit(p->sizer);
 }
 
 /// Interface Colours preferences subpage
-void Interface_Colours(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("Colors"), OptionPage::PAGE_SCROLL|OptionPage::PAGE_SUB);
-
-	delete p->sizer;
+void Interface_Colours(OptionPage *p) {
 	wxSizer *main_sizer = new wxBoxSizer(wxHORIZONTAL);
-
-	p->sizer = new wxBoxSizer(wxVERTICAL);
-	main_sizer->Add(p->sizer, wxEXPAND);
+	main_sizer->Add(p->sizer, 1, wxEXPAND);
 
 	auto audio = p->PageSizer(_("Audio Display"));
 	p->OptionAdd(audio, _("Play cursor"), "Colour/Audio Display/Play Cursor");
@@ -285,7 +260,7 @@ void Interface_Colours(wxTreebook *book, Preferences *parent) {
 
 	p->sizer = new wxBoxSizer(wxVERTICAL);
 	main_sizer->AddSpacer(5);
-	main_sizer->Add(p->sizer, wxEXPAND);
+	main_sizer->Add(p->sizer, 1, wxEXPAND);
 
 	auto color_schemes = p->PageSizer(_("Audio Color Schemes"));
 	wxArrayString schemes = to_wx(OPT_GET("Audio/Colour Schemes")->GetListString());
@@ -320,14 +295,10 @@ void Interface_Colours(wxTreebook *book, Preferences *parent) {
 	p->OptionAdd(visual_tools_alpha, _("Shaded Area"), "Colour/Visual Tools/Shaded Area Alpha", 0, 1, 0.1);
 
 	p->sizer = main_sizer;
-
-	p->SetSizerAndFit(p->sizer);
 }
 
 /// Backup preferences page
-void Backup(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("Backup"));
-
+void Backup(OptionPage *p) {
 	auto save = p->PageSizer(_("Automatic Save"));
 	wxControl *cb = p->OptionAdd(save, _("Enable"), "App/Auto/Save");
 	p->CellSkip(save);
@@ -340,14 +311,10 @@ void Backup(wxTreebook *book, Preferences *parent) {
 	cb = p->OptionAdd(backup, _("Enable"), "App/Auto/Backup");
 	p->CellSkip(backup);
 	p->OptionBrowse(backup, _("Path"), "Path/Auto/Backup", cb, true);
-
-	p->SetSizerAndFit(p->sizer);
 }
 
 /// Automation preferences page
-void Automation(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("Automation"));
-
+void Automation(OptionPage *p) {
 	auto general = p->PageSizer(_("General"));
 
 	p->OptionAdd(general, _("Base path"), "Path/Automation/Base");
@@ -361,29 +328,20 @@ void Automation(wxTreebook *book, Preferences *parent) {
 	const wxString ar_arr[4] = { _("No scripts"), _("Subtitle-local scripts"), _("Global autoload scripts"), _("All scripts") };
 	wxArrayString ar_choice(4, ar_arr);
 	p->OptionChoice(general, _("Autoreload on Export"), ar_choice, "Automation/Autoreload Mode");
-
-	p->SetSizerAndFit(p->sizer);
 }
 
 /// Advanced preferences page
-void Advanced(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("Advanced"));
-
+void Advanced(OptionPage *p) {
 	auto general = p->PageSizer(_("General"));
 
 	auto warning = new wxStaticText(p, wxID_ANY ,_("Changing these settings might result in bugs and/or crashes.  Do not touch these unless you know what you're doing."));
 	warning->SetFont(wxFont(12, wxFONTFAMILY_SWISS, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
-	p->sizer->Fit(p);
 	warning->Wrap(400);
 	general->Add(warning, 0, wxALL, 5);
-
-	p->SetSizerAndFit(p->sizer);
 }
 
 /// Advanced Audio preferences subpage
-void Advanced_Audio(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("Audio"), OptionPage::PAGE_SUB);
-
+void Advanced_Audio(OptionPage *p) {
 	auto expert = p->PageSizer(_("Expert"));
 
 	wxArrayString ap_choice = to_wx(GetAudioProviderNames());
@@ -452,14 +410,10 @@ void Advanced_Audio(wxTreebook *book, Preferences *parent) {
 	p->OptionAdd(dsound, _("Buffer latency"), "Player/Audio/DirectSound/Buffer Latency", 1, 1000);
 	p->OptionAdd(dsound, _("Buffer length"), "Player/Audio/DirectSound/Buffer Length", 1, 100);
 #endif
-
-	p->SetSizerAndFit(p->sizer);
 }
 
 /// Advanced Video preferences subpage
-void Advanced_Video(wxTreebook *book, Preferences *parent) {
-	auto p = new OptionPage(book, parent, _("Video"), OptionPage::PAGE_SUB);
-
+void Advanced_Video(OptionPage *p) {
 	auto expert = p->PageSizer(_("Expert"));
 
 	wxArrayString vp_choice = to_wx(VideoProviderFactory::GetClasses());
@@ -492,13 +446,10 @@ void Advanced_Video(wxTreebook *book, Preferences *parent) {
 	p->OptionAdd(bs, _("Seek preroll (Frames)"), "Provider/Video/BestSource/Seek Preroll");
 	p->OptionAdd(bs, _("Apply RFF"), "Provider/Video/BestSource/Apply RFF");
 #endif
-
-	p->SetSizerAndFit(p->sizer);
 }
 
-void VapourSynth(wxTreebook *book, Preferences *parent) {
 #ifdef WITH_VAPOURSYNTH
-	auto p = new OptionPage(book, parent, _("VapourSynth"), OptionPage::PAGE_SUB);
+void VapourSynth(OptionPage *p) {
 	auto general = p->PageSizer(_("General"));
 
 	const wxString log_levels[] = { "Quiet", "Fatal", "Critical", "Warning", "Information", "Debug" };
@@ -518,7 +469,6 @@ void VapourSynth(wxTreebook *book, Preferences *parent) {
 	};
 
 	auto vhint = new wxStaticText(p, wxID_ANY, _("This script will be executed to load video files that aren't\nVapourSynth scripts (i.e. end in .py or .vpy).\nThe filename variable stores the path to the file."));
-	p->sizer->Fit(p);
 	vhint->Wrap(400);
 	video->Add(vhint, 0, wxALL, 5);
 	p->CellSkip(video);
@@ -530,7 +480,6 @@ void VapourSynth(wxTreebook *book, Preferences *parent) {
 
 	auto audio = p->PageSizer(_("Default Audio Script"));
 	auto ahint = new wxStaticText(p, wxID_ANY, _("This script will be executed to load audio files that aren't\nVapourSynth scripts (i.e. end in .py or .vpy).\nThe filename variable stores the path to the file."));
-	p->sizer->Fit(p);
 	ahint->Wrap(400);
 	audio->Add(ahint, 0, wxALL, 5);
 	p->CellSkip(audio);
@@ -539,10 +488,8 @@ void VapourSynth(wxTreebook *book, Preferences *parent) {
 	p->CellSkip(audio);
 
 	audio->Add(make_default_button("Provider/Audio/VapourSynth/Default Script", adef), wxSizerFlags().Right());
-
-	p->SetSizerAndFit(p->sizer);
-#endif
 }
+#endif
 
 /// wxDataViewIconTextRenderer with command name autocompletion
 class CommandRenderer final : public wxDataViewCustomRenderer {
@@ -553,7 +500,6 @@ class CommandRenderer final : public wxDataViewCustomRenderer {
 public:
 	CommandRenderer()
 	: wxDataViewCustomRenderer("wxDataViewIconText", wxDATAVIEW_CELL_EDITABLE)
-	, autocomplete(to_wx(cmd::get_registered_commands()))
 	{
 	}
 
@@ -570,6 +516,9 @@ public:
 		wxTextCtrl* ctrl = new wxTextCtrl(parent, -1, text, label_rect.GetPosition(), label_rect.GetSize(), wxTE_PROCESS_ENTER);
 		ctrl->SetInsertionPointEnd();
 		ctrl->SelectAll();
+		// Enumerating commands waits for any autoload scripts still running.
+		if (autocomplete.empty())
+			autocomplete = to_wx(cmd::get_registered_commands());
 		ctrl->AutoComplete(autocomplete);
 		return ctrl;
 	}
@@ -657,35 +606,41 @@ static void edit_item(wxDataViewCtrl *dvc, wxDataViewItem item) {
 	dvc->EditItem(item, dvc->GetColumn(0));
 }
 
-class Interface_Hotkeys final : public OptionPage {
-	wxDataViewCtrl *dvc;
-	wxObjectDataPtr<HotkeyDataViewModel> model;
-	wxSearchCtrl *quick_search;
-
-	void OnNewButton(wxCommandEvent&);
-	void OnUpdateFilter(wxCommandEvent&);
-public:
-	Interface_Hotkeys(wxTreebook *book, Preferences *parent);
-};
-
 /// Interface Hotkeys preferences subpage
-Interface_Hotkeys::Interface_Hotkeys(wxTreebook *book, Preferences *parent)
-: OptionPage(book, parent, _("Hotkeys"), OptionPage::PAGE_SUB)
-, model(new HotkeyDataViewModel(parent))
-{
-	quick_search = new wxSearchCtrl(this, -1);
-	auto new_button = new wxButton(this, -1, _("&New"));
-	auto edit_button = new wxButton(this, -1, _("&Edit"));
-	auto delete_button = new wxButton(this, -1, _("&Delete"));
+void Interface_Hotkeys(OptionPage *p) {
+	wxObjectDataPtr<HotkeyDataViewModel> model(new HotkeyDataViewModel(p->parent));
+	auto quick_search = new wxSearchCtrl(p, -1);
+	auto new_button = new wxButton(p, -1, _("&New"));
+	auto edit_button = new wxButton(p, -1, _("&Edit"));
+	auto delete_button = new wxButton(p, -1, _("&Delete"));
+	auto dvc = new wxDataViewCtrl(p, -1);
 
-	new_button->Bind(wxEVT_BUTTON, &Interface_Hotkeys::OnNewButton, this);
+	new_button->Bind(wxEVT_BUTTON, [=](wxCommandEvent&) {
+		wxDataViewItem sel = dvc->GetSelection();
+		dvc->ExpandAncestors(sel);
+		dvc->Expand(sel);
+
+		wxDataViewItem new_item = model->New(sel);
+		if (new_item.IsOk()) {
+			dvc->Select(new_item);
+			dvc->EnsureVisible(new_item);
+			edit_item(dvc, new_item);
+		}
+	});
 	edit_button->Bind(wxEVT_BUTTON, [=](wxCommandEvent&) { edit_item(dvc, dvc->GetSelection()); });
 	delete_button->Bind(wxEVT_BUTTON, [=](wxCommandEvent&) { model->Delete(dvc->GetSelection()); });
 
-	quick_search->Bind(wxEVT_TEXT, &Interface_Hotkeys::OnUpdateFilter, this);
+	quick_search->Bind(wxEVT_TEXT, [=](wxCommandEvent&) {
+		model->SetFilter(quick_search->GetValue());
+		if (!quick_search->GetValue().empty()) {
+			wxDataViewItemArray contexts;
+			model->GetChildren(wxDataViewItem(nullptr), contexts);
+			for (auto const& context : contexts)
+				dvc->Expand(context);
+		}
+	});
 	quick_search->Bind(wxEVT_SEARCHCTRL_CANCEL_BTN, [=](wxCommandEvent&) { quick_search->SetValue(""); });
 
-	dvc = new wxDataViewCtrl(this, -1);
 	dvc->AssociateModel(model.get());
 #ifndef __APPLE__
 	dvc->AppendColumn(new wxDataViewColumn("Hotkey", new HotkeyRenderer, 0, 125, wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE));
@@ -704,34 +659,8 @@ Interface_Hotkeys::Interface_Hotkeys(wxTreebook *book, Preferences *parent)
 	buttons->Add(edit_button, wxSizerFlags().Border());
 	buttons->Add(delete_button, wxSizerFlags().Border());
 
-	sizer->Add(buttons, wxSizerFlags().Expand());
-	sizer->Add(dvc, wxSizerFlags(1).Expand().Border(wxLEFT | wxRIGHT));
-
-	SetSizerAndFit(sizer);
-}
-
-void Interface_Hotkeys::OnNewButton(wxCommandEvent&) {
-	wxDataViewItem sel = dvc->GetSelection();
-	dvc->ExpandAncestors(sel);
-	dvc->Expand(sel);
-
-	wxDataViewItem new_item = model->New(sel);
-	if (new_item.IsOk()) {
-		dvc->Select(new_item);
-		dvc->EnsureVisible(new_item);
-		edit_item(dvc, new_item);
-	}
-}
-
-void Interface_Hotkeys::OnUpdateFilter(wxCommandEvent&) {
-	model->SetFilter(quick_search->GetValue());
-
-	if (!quick_search->GetValue().empty()) {
-		wxDataViewItemArray contexts;
-		model->GetChildren(wxDataViewItem(nullptr), contexts);
-		for (auto const& context : contexts)
-			dvc->Expand(context);
-	}
+	p->sizer->Add(buttons, wxSizerFlags().Expand());
+	p->sizer->Add(dvc, wxSizerFlags(1).Expand().Border(wxLEFT | wxRIGHT));
 }
 }
 
@@ -771,6 +700,10 @@ void Preferences::OnResetDefault(wxCommandEvent&) {
 	if (wxYES != wxMessageBox(_("Are you sure that you want to restore the defaults? All your settings will be overridden."), _("Restore defaults?"), wxYES_NO))
 		return;
 
+	// Pages register their resettable options when their controls are built.
+	for (size_t i = 0; i < book->GetPageCount(); ++i)
+		static_cast<OptionPage *>(book->GetPage(i))->EnsureInitialized();
+
 	for (auto const& opt_name : option_names) {
 		agi::OptionValue *opt = OPT_SET(opt_name);
 		if (!opt->IsDefault())
@@ -790,23 +723,37 @@ Preferences::Preferences(wxWindow *parent): wxDialog(parent, -1, _("Preferences"
 	SetIcon(GETICON(options_button_16));
 
 	book = new wxTreebook(this, -1, wxDefaultPosition, wxDefaultSize);
-	General(book, this);
-	General_DefaultStyles(book, this);
-	Audio(book, this);
-	Video(book, this);
-	Interface(book, this);
-	Interface_Colours(book, this);
-	new Interface_Hotkeys(book, this);
-	Backup(book, this);
-	Automation(book, this);
-	Advanced(book, this);
-	Advanced_Audio(book, this);
-	Advanced_Video(book, this);
-	VapourSynth(book, this);
+	new OptionPage(book, this, _("General"), General);
+	new OptionPage(book, this, _("Default styles"), General_DefaultStyles, OptionPage::PAGE_SUB);
+	new OptionPage(book, this, _("Audio"), Audio);
+	new OptionPage(book, this, _("Video"), Video);
+	new OptionPage(book, this, _("Interface"), Interface);
+	new OptionPage(book, this, _("Colors"), Interface_Colours, OptionPage::PAGE_SUB);
+	new OptionPage(book, this, _("Hotkeys"), Interface_Hotkeys, OptionPage::PAGE_SUB);
+	new OptionPage(book, this, _("Backup"), Backup);
+	new OptionPage(book, this, _("Automation"), Automation);
+	new OptionPage(book, this, _("Advanced"), Advanced);
+	new OptionPage(book, this, _("Audio"), Advanced_Audio, OptionPage::PAGE_SUB);
+	new OptionPage(book, this, _("Video"), Advanced_Video, OptionPage::PAGE_SUB);
+#ifdef WITH_VAPOURSYNTH
+	new OptionPage(book, this, _("VapourSynth"), VapourSynth, OptionPage::PAGE_SUB);
+#endif
+	book->GetTreeCtrl()->ExpandAll();
 
-	book->Fit();
+	// Size the book independently of which pages have been visited.
+	wxSize page_size(520, 660);
+#if wxCHECK_VERSION(3, 1, 0)
+	page_size = FromDIP(page_size);
+#endif
+	book->SetMinSize(book->CalcSizeFromPage(page_size));
 
-	book->ChangeSelection(OPT_GET("Tool/Preferences/Page")->GetInt());
+	auto page = OPT_GET("Tool/Preferences/Page")->GetInt();
+	if (page < 0 || static_cast<uint64_t>(page) >= book->GetPageCount())
+		page = 0;
+	book->ChangeSelection(page);
+	book->Bind(wxEVT_TREEBOOK_PAGE_CHANGING, [this](wxBookCtrlEvent &evt) {
+		static_cast<OptionPage *>(book->GetPage(evt.GetSelection()))->EnsureInitialized();
+	});
 	book->Bind(wxEVT_TREEBOOK_PAGE_CHANGED, [](wxBookCtrlEvent &evt) {
 		OPT_SET("Tool/Preferences/Page")->SetInt(evt.GetSelection());
 	});
@@ -826,6 +773,7 @@ Preferences::Preferences(wxWindow *parent): wxDialog(parent, -1, _("Preferences"
 	mainSizer->Add(buttonSizer, wxSizerFlags(0).Expand().Border(wxALL & ~wxTOP));
 
 	SetSizerAndFit(mainSizer);
+	static_cast<OptionPage *>(book->GetCurrentPage())->EnsureInitialized();
 	CenterOnParent();
 
 	applyButton->Enable(false);

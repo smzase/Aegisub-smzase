@@ -285,14 +285,13 @@ bool AegisubApp::OnInit() {
 		Automation4::ScriptFactory::Register(agi::make_unique<Automation4::LuaScriptFactory>());
 		libass::CacheFonts();
 
-		// Load Automation scripts
-		StartupLog("Load global Automation scripts");
-		config::global_scripts = new Automation4::AutoloadScriptManager(OPT_GET("Path/Automation/Autoload")->GetString());
-
 		// Load export filters
 		StartupLog("Register export filters");
 		AssExportFilterChain::Register(agi::make_unique<AssFixStylesFilter>());
 		AssExportFilterChain::Register(agi::make_unique<AssTransformFramerateFilter>());
+
+		StartupLog("Start loading global Automation scripts");
+		config::global_scripts = new Automation4::AutoloadScriptManager(OPT_GET("Path/Automation/Autoload")->GetString());
 
 		StartupLog("Install PNG handler");
 		wxImage::AddHandler(new wxPNGHandler);
@@ -359,12 +358,13 @@ int AegisubApp::OnExit() {
 		wxTheClipboard->Close();
 	}
 
+	// Finish outstanding loads while Lua, the registries and options are alive.
+	delete config::global_scripts;
+	config::global_scripts = nullptr;
 	delete config::opt;
 	delete config::mru;
 	hotkey::clear();
 	cmd::clear();
-
-	delete config::global_scripts;
 
 	AssExportFilterChain::Clear();
 

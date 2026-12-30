@@ -63,8 +63,8 @@ namespace agi { namespace lua {
 			return false; // Leaves error message on stack
 
 		// loadstring returns nil, error on error or a function on success
-		if (lua_isnil(L, 1)) {
-			lua_remove(L, 1);
+		if (lua_isnil(L, -2)) {
+			lua_remove(L, -2);
 			return false;
 		}
 
@@ -154,10 +154,23 @@ namespace agi { namespace lua {
 		}
 #endif
 
-		luaL_loadstring(L, "return require('moonscript').loadstring");
-		if (lua_pcall(L, 0, 1, 0)) {
-			return false; // leave error message
-		}
+		// The bundled compiler installs its submodules in package.preload.
+		// Importing a submodule first may also load it as part of the compiler.
+		if (luaL_loadstring(L, R"lua(
+			local require, package = require, package
+			local load_module = package.loaders[2]
+			package.loaders[2] = function(name)
+				if name:sub(1, 11) == 'moonscript.' then
+					require('moonscript')
+					local loaded = package.loaded[name]
+					if loaded then return function() return loaded end end
+					if package.preload[name] then return package.preload[name] end
+				end
+				return load_module(name)
+			end
+			return function(...) return require('moonscript').loadstring(...) end
+		)lua") || lua_pcall(L, 0, 1, 0))
+			return false;
 		lua_setfield(L, LUA_REGISTRYINDEX, "moonscript");
 
 		return true;

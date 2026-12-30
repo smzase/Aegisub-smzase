@@ -188,9 +188,6 @@ void FrameMain::InitContents() {
 	StartupLog("Create subtitles grid");
 	context->subsGrid = new BaseGrid(Panel, context.get());
 
-	StartupLog("Create video box");
-	videoBox = new VideoBox(Panel, false, context.get());
-
 	StartupLog("Create audio box");
 	context->audioBox = audioBox = new AudioBox(Panel, context.get());
 
@@ -202,7 +199,6 @@ void FrameMain::InitContents() {
 	ToolsSizer->Add(audioBox, 0, wxEXPAND);
 	ToolsSizer->Add(EditBox, 1, wxEXPAND);
 	TopSizer = new wxBoxSizer(wxHORIZONTAL);
-	TopSizer->Add(videoBox, 0, wxEXPAND, 0);
 	TopSizer->Add(ToolsSizer, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 5);
 	MainSizer = new wxBoxSizer(wxVERTICAL);
 	MainSizer->Add(new wxStaticLine(Panel),0,wxEXPAND | wxALL,0);
@@ -213,6 +209,16 @@ void FrameMain::InitContents() {
 	StartupLog("Perform layout");
 	Layout();
 	StartupLog("Leaving InitContents");
+}
+
+void FrameMain::EnsureVideoBox() {
+	if (videoBox) return;
+	// Creating a GL canvas can load the graphics driver. Defer it until
+	// the first video, before dispatching the provider change to its listeners.
+	videoBox = new VideoBox(audioBox->GetParent(), false, context.get());
+	videoBox->Hide();
+	videoBox->MoveBeforeInTabOrder(audioBox);
+	TopSizer->Prepend(videoBox, 0, wxEXPAND);
 }
 
 void FrameMain::SetDisplayMode(int video, int audio) {
@@ -237,7 +243,7 @@ void FrameMain::SetDisplayMode(int video, int audio) {
 
 	context->videoController->Stop();
 
-	TopSizer->Show(videoBox, showVideo, true);
+	if (videoBox) TopSizer->Show(videoBox, showVideo, true);
 	ToolsSizer->Show(audioBox, showAudio, true);
 
 	MainSizer->Layout();

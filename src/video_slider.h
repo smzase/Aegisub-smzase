@@ -42,6 +42,8 @@ class AsyncVideoProvider;
 class VideoSlider: public wxWindow {
 	agi::Context *c; ///< Associated project context
 	std::vector<int> keyframes; ///< Currently loaded keyframes
+	std::vector<int> keyframe_pixels;
+	int keyframe_width = -1;
 	std::vector<agi::signal::Connection> connections;
 
 	int val = 0; ///< Current frame number

@@ -28,6 +28,8 @@
 //
 // Aegisub Project http://www.aegisub.org/
 //
+#include "audio_rendering_style.h"
+
 #include <libaegisub/signal.h>
 
 #include <chrono>
@@ -143,8 +145,7 @@ class AudioDisplay: public wxWindow {
 	/// @brief Remove the tracking cursor from the display
 	void RemoveTrackCursor();
 
-	/// Previous style ranges for optimizing redraw when ranges change
-	std::vector<std::pair<int, int>> style_ranges;
+	AudioRenderingStyleRanges style_ranges;
 
 	/// @brief Reload all rendering settings from Options and reset caches
 	///
@@ -204,7 +205,7 @@ class AudioDisplay: public wxWindow {
 	void OnSelectionChanged();
 	void OnStyleRangesChanged();
 	void OnTimingController();
-	void OnMarkerMoved();
+	void OnMarkerMoved(int from, int to);
 
 public:
 	AudioDisplay(wxWindow *parent, AudioController *controller, agi::Context *context);

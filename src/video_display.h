@@ -37,10 +37,12 @@
 #include "vector2d.h"
 #include "visual_tool_vector_clip.h"
 
+#include <chrono>
 #include <memory>
 #include <typeinfo>
 #include <vector>
 #include <wx/glcanvas.h>
+#include <wx/timer.h>
 
 // Prototypes
 class RetinaHelper;
@@ -119,6 +121,13 @@ class VideoDisplay final : public wxGLCanvas {
 	/// Frame which will replace the currently visible frame on the next render
 	std::shared_ptr<VideoFrame> pending_frame;
 
+	// Throttle hover paints to the screen period, independent of video fps.
+	using Clock = std::chrono::steady_clock;
+	Clock::duration hover_interval{};
+	Clock::time_point next_hover;
+	Clock::time_point refresh_rate_check;
+	wxTimer hover_timer;
+
 	std::unique_ptr<RetinaHelper> retina_helper;
 	int scale_factor;
 	agi::signal::Connection scale_factor_connection;
@@ -165,6 +174,9 @@ public:
 
 	/// @brief Render the currently visible frame
 	void Render();
+
+	/// Coalesce mouse motion at the display refresh rate.
+	void RequestHoverRedraw();
 
 	/// @brief Set the zoom level
 	/// @param value The new zoom level

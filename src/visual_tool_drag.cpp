@@ -26,6 +26,7 @@
 #include "include/aegisub/context.h"
 #include "libresrc/libresrc.h"
 #include "options.h"
+#include "project.h"
 #include "selection_controller.h"
 #include "video_controller.h"
 #include "video_display.h"
@@ -54,6 +55,7 @@ VisualToolDrag::VisualToolDrag(VideoDisplay *parent, agi::Context *context)
 : VisualTool<VisualToolDragDraggableFeature>(parent, context)
 {
 	connections.push_back(c->selectionController->AddSelectionListener(&VisualToolDrag::OnSelectedSetChanged, this));
+	connections.push_back(c->project->AddTimecodesListener(&VisualToolDrag::OnFileChanged, this));
 	auto const& sel_set = c->selectionController->GetSelectedSet();
 	selection.insert(begin(selection), begin(sel_set), end(sel_set));
 }
@@ -119,33 +121,57 @@ void VisualToolDrag::OnFileChanged() {
 	primary = nullptr;
 	active_feature = nullptr;
 
+	boundaries.clear();
+	auto vc = c->videoController.get();
+	indexed_frame = vc->GetFrameN();
 	for (auto& diag : c->ass->Events) {
-		if (IsDisplayed(&diag))
+		if (diag.Comment) continue;
+		int first = vc->FrameAtTime(diag.Start, agi::vfr::START);
+		int past = vc->FrameAtTime(diag.End, agi::vfr::END) + 1;
+		if (first >= past) continue;
+		boundaries.push_back({first, &diag});
+		boundaries.push_back({past, &diag});
+		if (first <= indexed_frame && indexed_frame < past)
 			MakeFeatures(&diag);
 	}
+	std::sort(boundaries.begin(), boundaries.end(), [](auto const& a, auto const& b) { return a.frame < b.frame; });
 
 	UpdateToggleButtons();
 }
 
 void VisualToolDrag::OnFrameChanged() {
+	// A seek in either direction only changes features for lines whose
+	// start or end was crossed. Keep other handles and their selection.
+	auto after = [&](int frame) {
+		return std::upper_bound(boundaries.begin(), boundaries.end(), frame,
+			[](int n, Boundary const& boundary) { return n < boundary.frame; });
+	};
+	auto first = after(std::min(indexed_frame, frame_number));
+	auto last = after(std::max(indexed_frame, frame_number));
+	indexed_frame = frame_number;
+	if (first == last) return;
+
+	std::vector<AssDialogue *> changed;
+	changed.reserve(last - first);
+	for (auto it = first; it != last; ++it)
+		changed.push_back(it->line);
+	std::sort(changed.begin(), changed.end(), [](auto a, auto b) { return a->Row < b->Row; });
+	changed.erase(std::unique(changed.begin(), changed.end()), changed.end());
+
 	if (primary && !IsDisplayed(primary->line))
 		primary = nullptr;
 
 	auto feat = features.begin();
 	auto end = features.end();
 
-	for (auto& diag : c->ass->Events) {
-		if (IsDisplayed(&diag)) {
-			// Features don't exist and should
-			if (feat == end || feat->line != &diag)
-				MakeFeatures(&diag, feat);
-			// Move past already existing features for the line
-			else
-				while (feat != end && feat->line == &diag) ++feat;
+	for (auto line : changed) {
+		while (feat != end && feat->line->Row < line->Row) ++feat;
+		if (IsDisplayed(line)) {
+			if (feat == end || feat->line != line)
+				MakeFeatures(line, feat);
 		}
 		else {
-			// Remove all features for this line (if any)
-			while (feat != end && feat->line == &diag) {
+			while (feat != end && feat->line == line) {
 				if (&*feat == active_feature) active_feature = nullptr;
 				feat->line = nullptr;
 				RemoveSelection(&*feat);

@@ -27,6 +27,7 @@
 #include "dialog_progress.h"
 #include "dialogs.h"
 #include "format.h"
+#include "frame_main.h"
 #include "include/aegisub/context.h"
 #include "include/aegisub/video_provider.h"
 #include "mkv_wrap.h"
@@ -289,7 +290,9 @@ bool Project::DoLoadVideo(agi::fs::path const& path) {
 
 	try {
 		auto old_matrix = context->ass->GetScriptInfo("YCbCr Matrix");
-		video_provider = agi::make_unique<AsyncVideoProvider>(path, old_matrix, context->videoController.get(), progress);
+		auto provider = agi::make_unique<AsyncVideoProvider>(path, old_matrix, context->videoController.get(), progress);
+		context->frame->EnsureVideoBox();
+		video_provider = std::move(provider);
 	}
 	catch (agi::UserCancelException const&) { return false; }
 	catch (agi::fs::FileSystemError const& err) {
@@ -305,7 +308,7 @@ bool Project::DoLoadVideo(agi::fs::path const& path) {
 	AnnounceVideoProviderModified(video_provider.get());
 
 	UpdateVideoProperties(context->ass.get(), video_provider.get(), context->parent);
-	video_provider->LoadSubtitles(context->ass.get());
+	video_provider->LoadSubtitles(context->ass.get(), true);
 
 	timecodes = video_provider->GetFPS();
 	keyframes = video_provider->GetKeyFrames();

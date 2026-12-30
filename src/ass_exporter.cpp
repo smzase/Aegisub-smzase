@@ -36,15 +36,19 @@
 
 #include "ass_export_filter.h"
 #include "ass_file.h"
+#include "auto4_base.h"
 #include "compat.h"
 #include "include/aegisub/context.h"
+#include "options.h"
 #include "project.h"
 #include "subtitle_format.h"
 
 #include <memory>
 #include <wx/sizer.h>
 
-AssExporter::AssExporter(agi::Context *c) : c(c) { }
+AssExporter::AssExporter(agi::Context *c) : c(c) {
+	config::global_scripts->EnsureLoaded();
+}
 
 void AssExporter::DrawSettings(wxWindow *parent, wxSizer *target_sizer) {
 	is_default = false;

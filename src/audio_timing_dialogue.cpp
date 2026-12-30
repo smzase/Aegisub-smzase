@@ -43,6 +43,7 @@
 #include <libaegisub/make_unique.h>
 
 #include <boost/range/algorithm.hpp>
+#include <unordered_set>
 #include <wx/pen.h>
 
 namespace {
@@ -63,7 +64,7 @@ class DialogueTimingMarker final : public AudioMarker {
 	/// Feet style for the marker
 	FeetStyle feet;
 
-	/// Rendering style of the owning line, needed for sorting
+	/// Rendering priority of the owning line
 	AudioRenderingStyle type;
 
 	/// The line which owns this marker
@@ -73,6 +74,8 @@ public:
 	int       GetPosition() const override { return position; }
 	wxPen     GetStyle()    const override { return *style; }
 	FeetStyle GetFeet()     const override { return feet; }
+	bool IsInactive() const { return type == AudioStyle_Inactive; }
+	AudioRenderingStyle GetType() const { return type; }
 
 	/// Move the marker to a new position
 	/// @param new_position The position to move the marker to, in milliseconds
@@ -85,7 +88,7 @@ public:
 	/// @param position Initial position of this marker
 	/// @param style Rendering style of this marker
 	/// @param feet Foot style of this marker
-	/// @param type Type of this marker, used only for sorting
+	/// @param type Rendering priority of this marker
 	/// @param line Line which this is a marker for
 	DialogueTimingMarker(int position, const Pen *style, FeetStyle feet, AudioRenderingStyle type, TimeableLine *line)
 	: position(position)
@@ -158,8 +161,6 @@ struct marker_ptr_cmp
 class TimeableLine {
 	/// The current tracked dialogue line
 	AssDialogue *line = nullptr;
-	/// The rendering style of this line
-	AudioRenderingStyle style;
 
 	/// One of the markers. Initially the left marker, but the user may change this.
 	DialogueTimingMarker marker1;
@@ -177,8 +178,7 @@ public:
 	/// @param style_left The rendering style for the start marker
 	/// @param style_right The rendering style for the end marker
 	TimeableLine(AudioRenderingStyle style, const Pen *style_left, const Pen *style_right)
-	: style(style)
-	, marker1(0, style_left, AudioMarker::Feet_Right, style, this)
+	: marker1(0, style_left, AudioMarker::Feet_Right, style, this)
 	, marker2(0, style_right, AudioMarker::Feet_Left, style, this)
 	, left_marker(&marker1)
 	, right_marker(&marker2)
@@ -188,7 +188,6 @@ public:
 	/// Explicit copy constructor needed due to that the markers have a pointer to this
 	TimeableLine(TimeableLine const& other)
 	: line(other.line)
-	, style(other.style)
 	, marker1(*other.left_marker, this)
 	, marker2(*other.right_marker, this)
 	, left_marker(&marker1)
@@ -201,12 +200,6 @@ public:
 
 	/// Get the time range for this line
 	operator TimeRange() const { return TimeRange(*left_marker, *right_marker); }
-
-	/// Add this line's style to the style ranges
-	void GetStyleRange(AudioRenderingStyleRanges *ranges) const
-	{
-		ranges->AddRange(*left_marker, *right_marker, style);
-	}
 
 	/// Get this line's markers
 	/// @param c Vector to add the markers to
@@ -297,10 +290,10 @@ class AudioTimingControllerDialogue final : public AudioTimingController {
 	TimeableLine active_line;
 
 	/// Inactive lines which are currently modifiable
-	std::list<TimeableLine> inactive_lines;
+	std::vector<TimeableLine> inactive_lines;
 
 	/// Selected lines which are currently modifiable
-	std::list<TimeableLine> selected_lines;
+	std::vector<TimeableLine> selected_lines;
 
 	/// All audio markers for active and inactive lines, sorted by position
 	std::vector<DialogueTimingMarker*> markers;
@@ -369,8 +362,8 @@ class AudioTimingControllerDialogue final : public AudioTimingController {
 	/// Try to snap all of the active markers to any inactive markers
 	/// @param snap_range Maximum distance to snap in milliseconds
 	/// @param active     Markers which should be snapped
-	/// @return The distance the markers were shifted by
-	int SnapMarkers(int snap_range, std::vector<AudioMarker*> const& markers) const;
+	/// @return Adjustment to the proposed marker positions
+	int GetSnapDistance(int snap_range, std::vector<AudioMarker*> const& active, int ms, int shift) const;
 
 	/// Commit all pending changes to the file
 	/// @param user_triggered Is this a user-initiated commit or an autocommit
@@ -424,7 +417,7 @@ AudioTimingControllerDialogue::AudioTimingControllerDialogue(agi::Context *c)
 , selection_connection(c->selectionController->AddSelectionListener(&AudioTimingControllerDialogue::OnSelectedSetChanged, this))
 {
 	keyframes_provider.AddMarkerMovedListener([=]{ AnnounceMarkerMoved(); });
-	video_position_provider.AddMarkerMovedListener([=]{ AnnounceMarkerMoved(); });
+	video_position_provider.AddMarkerMovedListener([=](int from, int to) { AnnounceMarkerMoved(from, to); });
 	seconds_provider.AddMarkerMovedListener([=]{ AnnounceMarkerMoved(); });
 
 	Revert();
@@ -437,11 +430,9 @@ void AudioTimingControllerDialogue::GetMarkers(const TimeRange &range, AudioMark
 
 	seconds_provider.GetMarkers(range, out_markers);
 
-	// Copy inactive line markers in the range
-	copy(
-		boost::lower_bound(markers, range.begin(), marker_ptr_cmp()),
-		boost::upper_bound(markers, range.end(), marker_ptr_cmp()),
-		back_inserter(out_markers));
+	auto first = boost::lower_bound(markers, range.begin(), marker_ptr_cmp());
+	auto last = std::upper_bound(first, markers.end(), range.end(), marker_ptr_cmp());
+	out_markers.insert(out_markers.end(), first, last);
 
 	keyframes_provider.GetMarkers(range, out_markers);
 	video_position_provider.GetMarkers(range, out_markers);
@@ -449,6 +440,9 @@ void AudioTimingControllerDialogue::GetMarkers(const TimeRange &range, AudioMark
 
 void AudioTimingControllerDialogue::OnSelectedSetChanged()
 {
+	// SetSelectionAndActive announces the selection before the active line.
+	// Revert will rebuild both sets for the new active line in that case.
+	if (active_line.GetLine() != context->selectionController->GetActiveLine()) return;
 	RegenerateSelectedLines();
 	RegenerateInactiveLines();
 }
@@ -462,11 +456,20 @@ void AudioTimingControllerDialogue::OnFileChanged(int type) {
 
 void AudioTimingControllerDialogue::GetRenderingStyles(AudioRenderingStyleRanges &ranges) const
 {
-	active_line.GetStyleRange(&ranges);
-	for (auto const& line : selected_lines)
-		line.GetStyleRange(&ranges);
-	for (auto const& line : inactive_lines)
-		line.GetStyleRange(&ranges);
+	// The markers are already sorted. Process all starts and ends at the
+	// same time together so touching/overlapping lines paint as one span.
+	int counts[AudioStyle_MAX] = {};
+	for (auto it = markers.begin(); it != markers.end(); ) {
+		int ms = (*it)->GetPosition();
+		do {
+			auto marker = *it++;
+			counts[marker->GetType()] += marker->GetFeet() == AudioMarker::Feet_Right ? 1 : -1;
+		} while (it != markers.end() && (*it)->GetPosition() == ms);
+
+		int style = AudioStyle_Primary;
+		while (style > AudioStyle_Normal && !counts[style]) --style;
+		ranges.SetStyle(ms, static_cast<AudioRenderingStyle>(style));
+	}
 }
 
 void AudioTimingControllerDialogue::Next(NextMode mode)
@@ -533,8 +536,6 @@ void AudioTimingControllerDialogue::Revert()
 		if (active_line.SetLine(line))
 		{
 			AnnounceUpdatedPrimaryRange();
-			if (inactive_line_mode->GetInt() == 0)
-				AnnounceUpdatedStyleRanges();
 		}
 		else
 		{
@@ -542,8 +543,8 @@ void AudioTimingControllerDialogue::Revert()
 		}
 	}
 
-	RegenerateInactiveLines();
 	RegenerateSelectedLines();
+	RegenerateInactiveLines();
 }
 
 void AudioTimingControllerDialogue::AddLeadIn()
@@ -659,40 +660,28 @@ void AudioTimingControllerDialogue::SetMarkers(std::vector<AudioMarker*> const& 
 	int shift = clicked_ms != INT_MIN ? ms - clicked_ms : 0;
 	if (shift) clicked_ms = ms;
 
-	// Since we're moving markers, the sorted list of markers will need to be
-	// resorted. To avoid resorting the entire thing, find the subrange that
-	// is effected.
-	int min_ms = ms;
-	int max_ms = ms;
-	for (AudioMarker *upd_marker : upd_markers)
-	{
-		auto marker = static_cast<DialogueTimingMarker*>(upd_marker);
-		if (shift < 0) {
-			min_ms = std::min<int>(*marker + shift, min_ms);
-			max_ms = std::max<int>(*marker, max_ms);
-		}
-		else {
-			min_ms = std::min<int>(*marker, min_ms);
-			max_ms = std::max<int>(*marker + shift, max_ms);
-		}
-	}
-
-	auto begin = boost::lower_bound(markers, min_ms, marker_ptr_cmp());
-	auto end = upper_bound(begin, markers.end(), max_ms, marker_ptr_cmp());
-
-	// Update the markers
-	for (auto upd_marker : upd_markers)
-	{
-		auto marker = static_cast<DialogueTimingMarker*>(upd_marker);
-		marker->SetPosition(clicked_ms != INT_MIN ? *marker + shift : ms);
-		modified_lines.insert(marker->GetLine());
-	}
-
-	int snap = SnapMarkers(snap_range, upd_markers);
+	// Query the sorted index before changing positions, then include any
+	// snap adjustment in the range that must be sorted again.
+	int snap = GetSnapDistance(snap_range, upd_markers, ms, shift);
 	if (clicked_ms != INT_MIN)
 		clicked_ms += snap;
 
-	// Resort the range
+	auto destination = [&](AudioMarker *marker) {
+		return (clicked_ms != INT_MIN ? marker->GetPosition() + shift : ms) + snap;
+	};
+	int min_ms = INT_MAX;
+	int max_ms = INT_MIN;
+	for (auto marker : upd_markers) {
+		min_ms = std::min({min_ms, marker->GetPosition(), destination(marker)});
+		max_ms = std::max({max_ms, marker->GetPosition(), destination(marker)});
+	}
+	auto begin = boost::lower_bound(markers, min_ms, marker_ptr_cmp());
+	auto end = upper_bound(begin, markers.end(), max_ms, marker_ptr_cmp());
+	for (auto m : upd_markers) {
+		auto marker = static_cast<DialogueTimingMarker*>(m);
+		marker->SetPosition(destination(marker));
+		modified_lines.insert(marker->GetLine());
+	}
 	sort(begin, end, marker_ptr_cmp());
 
 	if (auto_commit->GetBool()) DoCommit(false);
@@ -708,7 +697,12 @@ void AudioTimingControllerDialogue::RegenerateInactiveLines()
 		? static_cast<pred>([](AssDialogue const&) { return true; })
 		: static_cast<pred>([](AssDialogue const& d) { return !d.Comment; });
 
-	bool was_empty = inactive_lines.empty();
+	// Markers refer to their containing line. Drop references to lines
+	// about to be rebuilt when display options or the selection change.
+	for (auto it = modified_lines.begin(); it != modified_lines.end(); ) {
+		if ((*it)->GetLeftMarker()->IsInactive()) it = modified_lines.erase(it);
+		else ++it;
+	}
 	inactive_lines.clear();
 
 	auto const& sel = context->selectionController->GetSelectedSet();
@@ -741,6 +735,8 @@ void AudioTimingControllerDialogue::RegenerateInactiveLines()
 		break;
 	case 3: // All inactive lines
 	{
+		if (!context->ass->Events.empty())
+			inactive_lines.reserve(context->ass->Events.back().Row + 1);
 		AssDialogue *active_line = context->selectionController->GetActiveLine();
 		for (auto& line : context->ass->Events)
 		{
@@ -749,17 +745,10 @@ void AudioTimingControllerDialogue::RegenerateInactiveLines()
 		}
 		break;
 	}
-	default:
-		if (was_empty)
-		{
-			RegenerateMarkers();
-			return;
-		}
 	}
 
-	AnnounceUpdatedStyleRanges();
-
 	RegenerateMarkers();
+	AnnounceUpdatedStyleRanges();
 }
 
 void AudioTimingControllerDialogue::AddInactiveLine(Selection const& sel, AssDialogue *diag)
@@ -772,7 +761,12 @@ void AudioTimingControllerDialogue::AddInactiveLine(Selection const& sel, AssDia
 
 void AudioTimingControllerDialogue::RegenerateSelectedLines()
 {
-	bool was_empty = selected_lines.empty();
+	// A selection change also rebuilds the inactive lines. Only the
+	// active line can still have an uncommitted edit after both rebuilds.
+	for (auto it = modified_lines.begin(); it != modified_lines.end(); ) {
+		if (*it != &active_line) it = modified_lines.erase(it);
+		else ++it;
+	}
 	selected_lines.clear();
 
 	AssDialogue *active = context->selectionController->GetActiveLine();
@@ -783,17 +777,12 @@ void AudioTimingControllerDialogue::RegenerateSelectedLines()
 		selected_lines.emplace_back(AudioStyle_Selected, &style_inactive, &style_inactive);
 		selected_lines.back().SetLine(line);
 	}
-
-	if (!selected_lines.empty() || !was_empty)
-	{
-		AnnounceUpdatedStyleRanges();
-		RegenerateMarkers();
-	}
 }
 
 void AudioTimingControllerDialogue::RegenerateMarkers()
 {
 	markers.clear();
+	markers.reserve(2 * (1 + selected_lines.size() + inactive_lines.size()));
 
 	active_line.GetMarkers(&markers);
 	for (auto const& line : selected_lines)
@@ -825,99 +814,54 @@ std::vector<AudioMarker*> AudioTimingControllerDialogue::GetRightMarkers()
 	return ret;
 }
 
-int AudioTimingControllerDialogue::SnapMarkers(int snap_range, std::vector<AudioMarker*> const& active) const
+int AudioTimingControllerDialogue::GetSnapDistance(int snap_range, std::vector<AudioMarker*> const& active, int ms, int shift) const
 {
-	if (snap_range <= 0 || active.empty()) return 0;
+	if (snap_range <= 0) return 0;
 
-	auto marker_range = [&] {
-		int front = active.front()->GetPosition();
-		int min = front;
-		int max = front;
-		for (auto m : active)
-		{
-			auto pos = m->GetPosition();
-			if (pos < min) min = pos;
-			if (pos > max) max = pos;
-		}
-		return TimeRange{min - snap_range, max + snap_range};
-	}();
+	// A normal drag moves all grabbed boundaries to one time. Alt-drag
+	// translates the selection, so check both ends of every selected line.
+	bool translate = clicked_ms != INT_MIN;
+	std::vector<int> positions;
+	if (translate) {
+		for (auto marker : active)
+			positions.push_back(marker->GetPosition() + shift);
+	}
+	else positions.push_back(ms);
 
-	std::vector<int> inactive_markers;
-	inactive_markers.reserve(inactive_lines.size() * 2 + selected_lines.size() * 2 + 2 - active.size());
+	auto bounds = std::minmax_element(positions.begin(), positions.end());
+	auto first = boost::lower_bound(markers, *bounds.first - snap_range, marker_ptr_cmp());
+	auto last = std::upper_bound(first, markers.end(), *bounds.second + snap_range, marker_ptr_cmp());
+	std::unordered_set<AudioMarker *> moving;
+	if (!translate && active.size() > 1)
+		moving.insert(active.begin(), active.end());
 
-	// Add a marker to the set to check for snaps if it's in the right time
-	// range, isn't at the same place as a marker already in the set, and isn't
-	// one of the markers being moved
-	auto add_inactive = [&](const DialogueTimingMarker *m, bool check)
-	{
-		if (!marker_range.contains(*m)) return;
-		if (!inactive_markers.empty() && inactive_markers.back() == *m) return;
-		if (check && boost::find(active, m) != end(active)) return;
-		inactive_markers.push_back(*m);
-	};
-
-	bool moving_entire_selection = clicked_ms != INT_MIN;
-	for (auto const& line : inactive_lines)
-	{
-		// If we're alt-dragging the entire selection, there can't be any
-		// markers from inactive lines in the active set, so no need to check
-		// for them
-		add_inactive(line.GetLeftMarker(), !moving_entire_selection);
-		add_inactive(line.GetRightMarker(), !moving_entire_selection);
+	std::vector<int> candidates;
+	for (auto it = first; it != last; ++it) {
+		auto marker = *it;
+		if (translate && !marker->IsInactive()) continue;
+		if (marker == active.front() || moving.count(marker)) continue;
+		if (candidates.empty() || candidates.back() != marker->GetPosition())
+			candidates.push_back(marker->GetPosition());
 	}
 
-	// And similarly, there can't be any inactive markers from selected lines
-	if (!moving_entire_selection)
-	{
-		for (auto const& line : selected_lines)
-		{
-			add_inactive(line.GetLeftMarker(), true);
-			add_inactive(line.GetRightMarker(), true);
-		}
-		add_inactive(active_line.GetLeftMarker(), true);
-		add_inactive(active_line.GetRightMarker(), true);
-	}
-
-	int snap_distance = INT_MAX;
-	auto check = [&](int marker, int pos)
-	{
-		auto dist = marker - pos;
-		if (tabs(dist) < tabs(snap_distance))
-			snap_distance = dist;
-	};
-
-	int prev = -1;
+	int distance = INT_MAX;
 	AudioMarkerVector snap_markers;
-	for (const auto active_marker : active)
-	{
-		auto pos = active_marker->GetPosition();
-		if (pos == prev) continue;
-
+	for (int pos : positions) {
+		auto check = [&](int target) {
+			if (tabs(target - pos) < tabs(distance)) distance = target - pos;
+		};
 		snap_markers.clear();
 		TimeRange range(pos - snap_range, pos + snap_range);
 		keyframes_provider.GetMarkers(range, snap_markers);
 		video_position_provider.GetMarkers(range, snap_markers);
+		for (auto marker : snap_markers) check(marker->GetPosition());
 
-		for (const auto marker : snap_markers)
-		{
-			check(marker->GetPosition(), pos);
-			if (snap_distance == 0) return 0;
-		}
-
-		for (auto it = boost::lower_bound(inactive_markers, range.begin()); it != end(inactive_markers); ++it)
-		{
-			check(*it, pos);
-			if (snap_distance == 0) return 0;
-			if (*it > pos) break;
-		}
+		auto next = boost::lower_bound(candidates, pos);
+		if (next != candidates.begin()) check(*std::prev(next));
+		if (next != candidates.end()) check(*next);
+		if (distance == 0) return 0;
 	}
-
-	if (tabs(snap_distance) > snap_range)
-		return 0;
-
-	for (auto m : active)
-		static_cast<DialogueTimingMarker *>(m)->SetPosition(m->GetPosition() + snap_distance);
-	return snap_distance;
+	return tabs(distance) <= snap_range ? distance : 0;
 }
 
 } // namespace {

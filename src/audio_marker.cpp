@@ -108,20 +108,23 @@ VideoPositionMarkerProvider::VideoPositionMarkerProvider(agi::Context *c)
 VideoPositionMarkerProvider::~VideoPositionMarkerProvider() { }
 
 void VideoPositionMarkerProvider::Update(int frame_number) {
-	marker->SetPosition(vc->TimeAtFrame(frame_number));
-	AnnounceMarkerMoved();
+	int from = marker->GetPosition();
+	int to = vc->TimeAtFrame(frame_number);
+	marker->SetPosition(to);
+	AnnounceMarkerMoved(from, to);
 }
 
 void VideoPositionMarkerProvider::OptChanged(agi::OptionValue const& opt) {
 	if (opt.GetBool()) {
 		video_seek_slot.Unblock();
 		marker = agi::make_unique<VideoPositionMarker>();
-		marker->SetPosition(vc->GetFrameN());
+		marker->SetPosition(vc->TimeAtFrame(vc->GetFrameN()));
 	}
 	else {
 		video_seek_slot.Block();
 		marker.reset();
 	}
+	AnnounceMarkerMoved();
 }
 
 void VideoPositionMarkerProvider::GetMarkers(const TimeRange &range, AudioMarkerVector &out) const {

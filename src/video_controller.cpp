@@ -57,7 +57,7 @@ VideoController::VideoController(agi::Context *c)
 {
 	Bind(EVT_VIDEO_ERROR, &VideoController::OnVideoError, this);
 	Bind(EVT_SUBTITLES_ERROR, &VideoController::OnSubtitlesError, this);
-	playback.Bind(wxEVT_TIMER, &VideoController::OnPlayTimer, this);
+	playback.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { UpdatePlayback(); });
 }
 
 void VideoController::OnNewVideoProvider(AsyncVideoProvider *new_provider) {
@@ -77,10 +77,11 @@ void VideoController::OnSubtitlesCommit(int type, const AssDialogue *changed) {
 		}
 	}
 
-	if (!changed)
-		provider->LoadSubtitles(context->ass.get());
+	bool dialogue_only = type != AssFile::COMMIT_NEW && !(type & ~AssFile::COMMIT_DIAG_FULL);
+	if (dialogue_only && changed && changed->Row >= 0)
+		provider->UpdateSubtitles(changed);
 	else
-		provider->UpdateSubtitles(context->ass.get(), changed);
+		provider->LoadSubtitles(context->ass.get(), type == AssFile::COMMIT_NEW);
 }
 
 void VideoController::OnActiveLineChanged(AssDialogue *line) {
@@ -175,7 +176,9 @@ void VideoController::Stop() {
 	}
 }
 
-void VideoController::OnPlayTimer(wxTimerEvent &) {
+void VideoController::UpdatePlayback() {
+	if (!IsPlaying() || !provider) return;
+
 	using namespace std::chrono;
 	int next_frame = FrameAtTime(start_ms + duration_cast<milliseconds>(steady_clock::now() - playback_start_time).count());
 	if (next_frame == frame_n) return;
@@ -216,7 +219,8 @@ void VideoController::SetAspectRatio(AspectRatio type) {
 }
 
 int VideoController::TimeAtFrame(int frame, agi::vfr::Time type) const {
-	return context->project->Timecodes().TimeAtFrame(frame, type);
+	auto const& timecodes = context->project->Timecodes();
+	return timecodes.IsLoaded() ? timecodes.TimeAtFrame(frame, type) : 0;
 }
 
 int VideoController::FrameAtTime(int time, agi::vfr::Time type) const {

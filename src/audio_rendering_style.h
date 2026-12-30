@@ -27,6 +27,11 @@
 //
 // Aegisub Project http://www.aegisub.org/
 
+#pragma once
+
+#include <utility>
+#include <vector>
+
 /// @brief Styles audio may be rendered in
 ///
 /// The constants are ordered by priority:
@@ -47,18 +52,21 @@ enum AudioRenderingStyle {
 };
 
 
-/// @class AudioRenderingStyleRanges
-/// @brief Abstract container for ranges of audio rendering styles
-///
-/// Interface for producers of audio rendering ranges, consumers should
-/// implement this interface for objects to pass to producers.
+/// Style changes in chronological order, starting at the beginning of the audio.
 class AudioRenderingStyleRanges {
-protected:
-	~AudioRenderingStyleRanges() { }
+	std::vector<std::pair<int, AudioRenderingStyle>> points;
 public:
-	/// @brief Add a range to the line
-	/// @param start First milisecond in range
-	/// @param end   One past last milisecond in range
-	/// @param style Style of the range added
-	virtual void AddRange(int start, int end, AudioRenderingStyle style) = 0;
+	AudioRenderingStyleRanges() { Reset(); }
+	void Reset() {
+		points.clear();
+		points.emplace_back(0, AudioStyle_Normal);
+	}
+	void SetStyle(int ms, AudioRenderingStyle style) {
+		if (ms <= points.back().first)
+			points.back().second = style;
+		else if (style != points.back().second)
+			points.emplace_back(ms, style);
+	}
+	auto begin() const { return points.begin(); }
+	auto end() const { return points.end(); }
 };

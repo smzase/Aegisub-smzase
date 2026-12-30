@@ -312,5 +312,6 @@ void DialogAutomation::OnReloadAutoload(wxCommandEvent &)
 }
 
 void ShowAutomationDialog(agi::Context *c) {
+	config::global_scripts->EnsureLoaded();
 	c->dialog->Show<DialogAutomation>(c);
 }

@@ -43,7 +43,7 @@ namespace {
 		}
 
 		bool IsActive(const agi::Context *c) override {
-			return c->videoDisplay->ToolIsType(typeid(T));
+			return c->videoDisplay && c->videoDisplay->ToolIsType(typeid(T));
 		}
 
 		void operator()(agi::Context *c) override {
@@ -60,7 +60,7 @@ namespace {
 		}
 
 		bool IsActive(const agi::Context *c) override {
-			return c->videoDisplay->ToolIsType(typeid(VisualToolVectorClip)) && c->videoDisplay->GetSubTool() == M;
+			return c->videoDisplay && c->videoDisplay->ToolIsType(typeid(VisualToolVectorClip)) && c->videoDisplay->GetSubTool() == M;
 		}
 
 		void operator()(agi::Context *c) override {
@@ -74,7 +74,7 @@ namespace {
 		CMD_TYPE(COMMAND_VALIDATE | COMMAND_TOGGLE)
 
 		bool Validate(const agi::Context *c) override {
-			return c->videoDisplay->ToolIsType(typeid(VisualToolPerspective));
+			return c->videoDisplay && c->videoDisplay->ToolIsType(typeid(VisualToolPerspective));
 		}
 
 		virtual const bool CheckActive(int subtool) {
@@ -178,7 +178,7 @@ namespace {
 		STR_HELP("When the surrounding plane is also visible, switches which quad is locked. If inactive, the inner quad can only be resized without changing the perspective plane. If active, this holds for the outer quad instead.")
 
 		bool Validate(const agi::Context *c) override {
-			return c->videoDisplay->ToolIsType(typeid(VisualToolPerspective)) && c->videoDisplay->GetSubTool() & PERSP_OUTER;
+			return c->videoDisplay && c->videoDisplay->ToolIsType(typeid(VisualToolPerspective)) && c->videoDisplay->GetSubTool() & PERSP_OUTER;
 		}
 	};
 

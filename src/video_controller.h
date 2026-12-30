@@ -100,8 +100,6 @@ class VideoController final : public wxEvtHandler {
 
 	std::vector<agi::signal::Connection> connections;
 
-	void OnPlayTimer(wxTimerEvent &event);
-
 	void OnVideoError(VideoProviderErrorEvent const& err);
 	void OnSubtitlesError(SubtitlesProviderErrorEvent const& err);
 
@@ -154,6 +152,8 @@ public:
 	void PlayLine();
 	/// Stop playing
 	void Stop();
+	/// Request the frame due on the playback clock, if it has changed.
+	void UpdatePlayback();
 
 	DEFINE_SIGNAL_ADDERS(Seek, AddSeekListener)
 	DEFINE_SIGNAL_ADDERS(ARChange, AddARChangeListener)

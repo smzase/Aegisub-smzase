@@ -478,55 +478,6 @@ public:
 	}
 };
 
-class AudioStyleRangeMerger final : public AudioRenderingStyleRanges {
-	typedef std::map<int, AudioRenderingStyle> style_map;
-public:
-	typedef style_map::iterator iterator;
-
-private:
-	style_map points;
-
-	void Split(int point)
-	{
-		auto it = points.lower_bound(point);
-		if (it == points.end() || it->first != point)
-		{
-			assert(it != points.begin());
-			points[point] = (--it)->second;
-		}
-	}
-
-	void Restyle(int start, int end, AudioRenderingStyle style)
-	{
-		assert(points.lower_bound(end) != points.end());
-		for (auto pt = points.lower_bound(start); pt->first < end; ++pt)
-		{
-			if (style > pt->second)
-				pt->second = style;
-		}
-	}
-
-public:
-	AudioStyleRangeMerger()
-	{
-		points[0] = AudioStyle_Normal;
-	}
-
-	void AddRange(int start, int end, AudioRenderingStyle style) override
-	{
-
-		if (start < 0) start = 0;
-		if (end < start) return;
-
-		Split(start);
-		Split(end);
-		Restyle(start, end, style);
-	}
-
-	iterator begin() { return points.begin(); }
-	iterator end() { return points.end(); }
-};
-
 }
 
 class AudioMarkerInteractionObject final : public AudioDisplayInteractionObject {
@@ -577,7 +528,6 @@ AudioDisplay::AudioDisplay(wxWindow *parent, AudioController *controller, agi::C
 , controller(controller)
 , scrollbar(agi::make_unique<AudioDisplayScrollbar>(this))
 , timeline(agi::make_unique<AudioDisplayTimeline>(this))
-, style_ranges({{0, 0}})
 {
 	audio_renderer->SetAmplitudeScale(scale_amplitude);
 	SetZoomLevel(0);
@@ -841,6 +791,7 @@ void AudioDisplay::OnPaint(wxPaintEvent&)
 				std::max(0, TimeFromRelativeX(updrect.x - foot_size)),
 				std::max(0, TimeFromRelativeX(updrect.x + updrect.width + foot_size)));
 
+			wxDCClipper clip(dc, updrect);
 			PaintAudio(dc, updtime, updrect);
 			PaintMarkers(dc, updtime);
 			PaintLabels(dc, updtime);
@@ -858,12 +809,14 @@ void AudioDisplay::OnPaint(wxPaintEvent&)
 
 void AudioDisplay::PaintAudio(wxDC &dc, const TimeRange updtime, const wxRect updrect)
 {
-	auto pt = begin(style_ranges), pe = end(style_ranges);
-	while (pt != pe && pt + 1 != pe && (pt + 1)->first < updtime.begin()) ++pt;
+	auto pe = style_ranges.end();
+	auto pt = std::upper_bound(style_ranges.begin(), pe, updtime.begin(),
+		[](int ms, auto const& point) { return ms < point.first; });
+	--pt; // The first range begins at zero.
 
 	while (pt != pe && pt->first < updtime.end())
 	{
-		const auto range_style = static_cast<AudioRenderingStyle>(pt->second);
+		const auto range_style = pt->second;
 		const int range_x1 = std::max(updrect.x, RelativeXFromTime(pt->first));
 		int range_x2 = updrect.x + updrect.width;
 		if (++pt != pe)
@@ -883,21 +836,29 @@ void AudioDisplay::PaintMarkers(wxDC &dc, TimeRange updtime)
 
 	wxDCPenChanger pen_retainer(dc, wxPen());
 	wxDCBrushChanger brush_retainer(dc, wxBrush());
-	for (const auto marker : markers)
+	for (auto it = markers.begin(); it != markers.end(); )
 	{
+		auto marker = *it++;
 		int marker_x = RelativeXFromTime(marker->GetPosition());
+		int feet = marker->GetFeet();
+		auto pen = marker->GetStyle();
 
-		dc.SetPen(marker->GetStyle());
+		// Coincident starts and ends share one stroke but need both feet.
+		// Stop at a different pen to preserve the original paint order.
+		while (it != markers.end() && RelativeXFromTime((*it)->GetPosition()) == marker_x && (*it)->GetStyle() == pen)
+			feet |= (*it++)->GetFeet();
+
+		dc.SetPen(pen);
 		dc.DrawLine(marker_x, audio_top, marker_x, audio_top+audio_height);
 
-		if (marker->GetFeet() == AudioMarker::Feet_None) continue;
+		if (!feet) continue;
 
-		dc.SetBrush(wxBrush(marker->GetStyle().GetColour()));
+		dc.SetBrush(wxBrush(pen.GetColour()));
 		dc.SetPen(*wxTRANSPARENT_PEN);
 
-		if (marker->GetFeet() & AudioMarker::Feet_Left)
+		if (feet & AudioMarker::Feet_Left)
 			PaintFoot(dc, marker_x, -1);
-		if (marker->GetFeet() & AudioMarker::Feet_Right)
+		if (feet & AudioMarker::Feet_Right)
 			PaintFoot(dc, marker_x, 1);
 	}
 }
@@ -930,9 +891,8 @@ void AudioDisplay::PaintLabels(wxDC &dc, TimeRange updtime)
 		// If it doesn't fit, truncate
 		if (width < extent.GetWidth())
 		{
-			dc.SetClippingRegion(left, audio_top + 4, width, extent.GetHeight());
+			wxDCClipper clip(dc, left, audio_top + 4, width, extent.GetHeight());
 			dc.DrawText(label.text, left, audio_top + 4);
-			dc.DestroyClippingRegion();
 		}
 		// Otherwise center in the range
 		else
@@ -1266,7 +1226,6 @@ void AudioDisplay::OnTimingController()
 		timing_controller->AddUpdatedStyleRangesListener(&AudioDisplay::OnStyleRangesChanged, this);
 
 		OnStyleRangesChanged();
-		OnMarkerMoved();
 		OnSelectionChanged();
 	}
 }
@@ -1342,16 +1301,23 @@ void AudioDisplay::OnStyleRangesChanged()
 {
 	if (!controller->GetTimingController()) return;
 
-	AudioStyleRangeMerger asrm;
-	controller->GetTimingController()->GetRenderingStyles(asrm);
-
-	style_ranges.clear();
-	for (auto pair : asrm) style_ranges.push_back(pair);
+	style_ranges.Reset();
+	controller->GetTimingController()->GetRenderingStyles(style_ranges);
 
 	RefreshRect(wxRect(0, audio_top, GetClientSize().GetWidth(), audio_height), false);
 }
 
-void AudioDisplay::OnMarkerMoved()
+void AudioDisplay::OnMarkerMoved(int from, int to)
 {
-	RefreshRect(wxRect(0, audio_top, GetClientSize().GetWidth(), audio_height), false);
+	if (from < 0 || to < 0) {
+		RefreshRect(wxRect(0, audio_top, GetClientSize().GetWidth(), audio_height), false);
+		return;
+	}
+	int old_x = RelativeXFromTime(from);
+	int new_x = RelativeXFromTime(to);
+	if (old_x == new_x) return;
+	for (int x : {old_x, new_x}) {
+		if (x >= 0 && x < GetClientSize().GetWidth())
+			RefreshRect(wxRect(x - 1, audio_top, 3, audio_height), false);
+	}
 }

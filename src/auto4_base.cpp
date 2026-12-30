@@ -47,11 +47,14 @@
 
 #include <boost/algorithm/string/replace.hpp>
 #include <boost/algorithm/string/trim.hpp>
-#include <future>
+#include <algorithm>
+#include <chrono>
+#include <thread>
 
 #include <wx/dcmemory.h>
 #include <wx/log.h>
 #include <wx/sizer.h>
+#include <wx/thread.h>
 
 #ifdef __WINDOWS__
 #define WIN32_LEAN_AND_MEAN
@@ -258,7 +261,8 @@ namespace Automation4 {
 		std::string include_paths = OPT_GET("Path/Automation/Include")->GetString();
 		for (auto tok : agi::Split(include_paths, '|')) {
 			auto path = config::path->Decode(agi::str(tok));
-			if (path.is_absolute() && agi::fs::DirectoryExists(path))
+			if (!path.is_absolute() || std::find(include_path.begin(), include_path.end(), path) != include_path.end()) continue;
+			if (agi::fs::DirectoryExists(path))
 				include_path.emplace_back(std::move(path));
 		}
 	}
@@ -290,6 +294,7 @@ namespace Automation4 {
 	void ScriptManager::Reload(Script *script)
 	{
 		script->Reload();
+		script->RegisterFeatures();
 		ScriptsChanged();
 	}
 
@@ -304,38 +309,117 @@ namespace Automation4 {
 	}
 
 	// AutoloadScriptManager
+	static thread_local AutoloadScriptManager *loading_manager = nullptr;
+
 	AutoloadScriptManager::AutoloadScriptManager(std::string path)
 	: path(std::move(path))
 	{
-		Reload();
+		timer.Bind(wxEVT_TIMER, [this](wxTimerEvent&) {
+			ProcessRequests();
+			for (auto& worker : workers)
+				if (worker.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+			EnsureLoaded();
+		});
+		StartLoading();
+	}
+
+	AutoloadScriptManager::~AutoloadScriptManager()
+	{
+		next_script = pending.size();
+		FinishLoading();
+	}
+
+	// Initializers may use GUI-only APIs (e.g. clipboard). Keep these requests
+	// serviceable even when the UI thread must wait for a reload or shutdown.
+	void AutoloadScriptManager::RunOnMain(std::function<void()> task)
+	{
+		if (wxIsMainThread()) return task();
+		if (!loading_manager) return agi::dispatch::Main().Sync(std::move(task));
+
+		std::packaged_task<void()> request(std::move(task));
+		auto result = request.get_future();
+		{
+			std::lock_guard<std::mutex> lock(loading_manager->requests_mutex);
+			loading_manager->requests.push_back(std::move(request));
+		}
+		result.get();
+	}
+
+	void AutoloadScriptManager::ProcessRequests()
+	{
+		std::vector<std::packaged_task<void()>> jobs;
+		{
+			std::lock_guard<std::mutex> lock(requests_mutex);
+			jobs.swap(requests);
+		}
+		for (auto& job : jobs) job();
+	}
+
+	void AutoloadScriptManager::FinishLoading()
+	{
+		timer.Stop();
+		for (auto& worker : workers) {
+			while (worker.wait_for(std::chrono::milliseconds(2)) != std::future_status::ready)
+				ProcessRequests();
+		}
+		workers.clear();
 	}
 
 	void AutoloadScriptManager::Reload()
 	{
-		scripts.clear();
+		EnsureLoaded();
+		StartLoading();
+		EnsureLoaded();
+	}
 
-		std::vector<std::future<std::unique_ptr<Script>>> script_futures;
+	void AutoloadScriptManager::StartLoading()
+	{
+		// Snapshot options and include paths here. Workers own independent
+		// Lua states and never modify the command map or export filter chain.
+		pending.clear();
 
 		std::set<agi::fs::path> dirnames;
 		for (auto tok : agi::Split(path, '|')) {
 			auto dirname = config::path->Decode(agi::str(tok));
 			if (!agi::fs::DirectoryExists(dirname)) continue;
 
-			if (dirnames.count(dirname)) continue;
-			dirnames.insert(dirname);
+			if (!dirnames.insert(dirname).second) continue;
 
 			for (auto filename : agi::fs::DirectoryIterator(dirname, "*.*"))
-				script_futures.emplace_back(std::async(std::launch::async, [=] {
-					return ScriptFactory::CreateFromFile(dirname/filename, false, false);
-				}));
+				if (auto script = ScriptFactory::Prepare(dirname/filename))
+					pending.push_back(std::move(script));
 		}
 
+		next_script = 0;
+		auto limit = std::clamp(std::thread::hardware_concurrency() / 2, 1u, 8u);
+		for (size_t i = 0; i < std::min<size_t>(limit, pending.size()); ++i) {
+			workers.emplace_back(std::async(std::launch::async, [this] {
+				loading_manager = this;
+				for (;;) {
+					size_t index = next_script++;
+					if (index >= pending.size()) break;
+					pending[index]->Reload();
+				}
+				loading_manager = nullptr;
+			}));
+		}
+		if (!IsLoading()) RemoveAll();
+		else if (!timer.Start(25)) EnsureLoaded();
+	}
+
+	void AutoloadScriptManager::EnsureLoaded()
+	{
+		if (!IsLoading()) return;
+		FinishLoading();
+
+		scripts = std::move(pending);
 		int error_count = 0;
-		for (auto& future : script_futures) {
-			auto s = future.get();
-			if (s) {
-				if (!s->GetLoadedState()) ++error_count;
-				scripts.emplace_back(std::move(s));
+		for (auto& script : scripts) {
+			if (script->GetLoadedState())
+				script->RegisterFeatures();
+			else {
+				++error_count;
+				wxLogError(_("Failed to load Automation script '%s':\n%s"), script->GetFilename().wstring(), script->GetDescription());
 			}
 		}
 
@@ -368,6 +452,7 @@ namespace Automation4 {
 			return;
 		}
 
+		config::global_scripts->EnsureLoaded();
 		auto autobasefn(OPT_GET("Path/Automation/Base")->GetString());
 
 		for (auto tok : agi::Split(local_scripts, '|')) {
@@ -446,23 +531,29 @@ namespace Automation4 {
 		Factories().emplace_back(std::move(factory));
 	}
 
-	std::unique_ptr<Script> ScriptFactory::CreateFromFile(agi::fs::path const& filename, bool complain_about_unrecognised, bool create_unknown)
+	std::unique_ptr<Script> ScriptFactory::Prepare(agi::fs::path const& filename)
 	{
-		for (auto& factory : Factories()) {
-			auto s = factory->Produce(filename);
-			if (s) {
-				if (!s->GetLoadedState()) {
-					wxLogError(_("Failed to load Automation script '%s':\n%s"), filename.wstring(), s->GetDescription());
-				}
-				return s;
-			}
+		for (auto& factory : Factories())
+			if (auto script = factory->Produce(filename)) return script;
+		return nullptr;
+	}
+
+	std::unique_ptr<Script> ScriptFactory::CreateFromFile(agi::fs::path const& filename, bool complain_about_unrecognised)
+	{
+		if (auto script = Prepare(filename)) {
+			script->Reload();
+			if (script->GetLoadedState())
+				script->RegisterFeatures();
+			else
+				wxLogError(_("Failed to load Automation script '%s':\n%s"), filename.wstring(), script->GetDescription());
+			return script;
 		}
 
 		if (complain_about_unrecognised) {
 			wxLogError(_("The file was not recognised as an Automation script: %s"), filename.wstring());
 		}
 
-		return create_unknown ? agi::make_unique<UnknownScript>(filename) : nullptr;
+		return agi::make_unique<UnknownScript>(filename);
 	}
 
 	std::vector<std::unique_ptr<ScriptFactory>>& ScriptFactory::Factories()

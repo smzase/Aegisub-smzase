@@ -158,7 +158,7 @@ AudioTimingControllerKaraoke::AudioTimingControllerKaraoke(agi::Context *c, AssK
 	connections.push_back(OPT_SUB("Audio/Auto/Commit", [=](agi::OptionValue const& opt) { auto_commit = opt.GetBool(); }));
 
 	keyframes_provider.AddMarkerMovedListener([=]{ AnnounceMarkerMoved(); });
-	video_position_provider.AddMarkerMovedListener([=]{ AnnounceMarkerMoved(); });
+	video_position_provider.AddMarkerMovedListener([=](int from, int to) { AnnounceMarkerMoved(from, to); });
 
 	Revert();
 }
@@ -204,8 +204,10 @@ void AudioTimingControllerKaraoke::Prev() {
 void AudioTimingControllerKaraoke::GetRenderingStyles(AudioRenderingStyleRanges &ranges) const
 {
 	TimeRange sr = GetPrimaryPlaybackRange();
-	ranges.AddRange(sr.begin(), sr.end(), AudioStyle_Primary);
-	ranges.AddRange(start_marker, end_marker, AudioStyle_Selected);
+	ranges.SetStyle(start_marker, AudioStyle_Selected);
+	ranges.SetStyle(sr.begin(), AudioStyle_Primary);
+	ranges.SetStyle(sr.end(), AudioStyle_Selected);
+	ranges.SetStyle(end_marker, AudioStyle_Normal);
 }
 
 TimeRange AudioTimingControllerKaraoke::GetPrimaryPlaybackRange() const {
@@ -223,10 +225,9 @@ TimeRange AudioTimingControllerKaraoke::GetIdealVisibleTimeRange() const {
 }
 
 void AudioTimingControllerKaraoke::GetMarkers(TimeRange const& range, AudioMarkerVector &out) const {
-	size_t i;
-	for (i = 0; i < markers.size() && markers[i] < range.begin(); ++i) ;
-	for (; i < markers.size() && markers[i] < range.end(); ++i)
-		out.push_back(&markers[i]);
+	auto it = std::lower_bound(markers.begin(), markers.end(), range.begin());
+	for (; it != markers.end() && *it < range.end(); ++it)
+		out.push_back(&*it);
 
 	if (range.contains(start_marker)) out.push_back(&start_marker);
 	if (range.contains(end_marker)) out.push_back(&end_marker);

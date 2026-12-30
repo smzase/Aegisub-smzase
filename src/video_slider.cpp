@@ -76,12 +76,14 @@ void VideoSlider::SetValue(int value) {
 void VideoSlider::VideoOpened(AsyncVideoProvider *provider) {
 	if (provider) {
 		max = provider->GetFrameCount() - 1;
+		keyframe_width = -1;
 		Refresh(false);
 	}
 }
 
 void VideoSlider::KeyframesChanged(std::vector<int> const& newKeyframes) {
 	keyframes = newKeyframes;
+	keyframe_width = -1;
 	Refresh(false);
 }
 
@@ -220,10 +222,16 @@ void VideoSlider::OnPaint(wxPaintEvent &) {
 	int curX;
 	if (OPT_GET("Video/Slider/Show Keyframes")->GetBool()) {
 		dc.SetPen(wxPen(shad));
-		for (int frame : keyframes) {
-			curX = GetXAtValue(frame);
-			dc.DrawLine(curX,2,curX,8);
+		if (keyframe_width != w) {
+			keyframe_pixels.clear();
+			for (int frame : keyframes) {
+				int x = GetXAtValue(frame);
+				if (keyframe_pixels.empty() || keyframe_pixels.back() != x)
+					keyframe_pixels.push_back(x);
+			}
+			keyframe_width = w;
 		}
+		for (int x : keyframe_pixels) dc.DrawLine(x, 2, x, 8);
 	}
 
 	// Draw cursor

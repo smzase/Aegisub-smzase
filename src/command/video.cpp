@@ -718,7 +718,7 @@ public:
 	CMD_TYPE(COMMAND_VALIDATE | COMMAND_RADIO)
 
 	bool IsActive(const agi::Context *c) override {
-		return c->videoDisplay->GetZoom() == 1.;
+		return c->videoDisplay && c->videoDisplay->GetZoom() == 1.;
 	}
 
 	void operator()(agi::Context *c) override {
@@ -749,7 +749,7 @@ public:
 	CMD_TYPE(COMMAND_VALIDATE | COMMAND_RADIO)
 
 	bool IsActive(const agi::Context *c) override {
-		return c->videoDisplay->GetZoom() == 2.;
+		return c->videoDisplay && c->videoDisplay->GetZoom() == 2.;
 	}
 
 	void operator()(agi::Context *c) override {
@@ -767,7 +767,7 @@ public:
 	CMD_TYPE(COMMAND_VALIDATE | COMMAND_RADIO)
 
 	bool IsActive(const agi::Context *c) override {
-		return c->videoDisplay->GetZoom() == .5;
+		return c->videoDisplay && c->videoDisplay->GetZoom() == .5;
 	}
 
 	void operator()(agi::Context *c) override {

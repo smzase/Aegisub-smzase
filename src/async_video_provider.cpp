@@ -31,10 +31,13 @@
 #include <boost/gil/gil_all.hpp>
 #endif
 
-enum {
-	NEW_SUBS_FILE = -1,
-	SUBS_FILE_ALREADY_LOADED = -2
-};
+void AsyncVideoProvider::LoadFullTrack() {
+	if (preview_time == SUBS_FILE_ALREADY_LOADED) return;
+	preview_time = NEW_SUBS_FILE;
+	subs_provider->LoadSubtitles(subs.get());
+	preview_time = SUBS_FILE_ALREADY_LOADED;
+	preload_after_preview = false;
+}
 
 std::shared_ptr<VideoFrame> AsyncVideoProvider::ProcFrame(int frame_number, double time, bool raw) {
 	// Find an unused buffer to use or allocate a new one if needed
@@ -59,23 +62,13 @@ std::shared_ptr<VideoFrame> AsyncVideoProvider::ProcFrame(int frame_number, doub
 	if (raw || !subs_provider || !subs) return frame;
 
 	try {
-		if (single_frame != frame_number && single_frame != SUBS_FILE_ALREADY_LOADED) {
-			// Generally edits and seeks come in groups; if the last thing done
-			// was seek it is more likely that the user will seek again and
-			// vice versa. As such, if this is the first frame requested after
-			// an edit, only export the currently visible lines (because the
-			// other lines will probably not be viewed before the file changes
-			// again), and if it's a different frame, export the entire file.
-			if (single_frame != NEW_SUBS_FILE) {
-				subs_provider->LoadSubtitles(subs.get());
-				single_frame = SUBS_FILE_ALREADY_LOADED;
-			}
-			else {
-				AssFixStylesFilter::ProcessSubs(subs.get());
-				single_frame = frame_number;
-				subs_provider->LoadSubtitles(subs.get(), time);
-			}
+		// Repeated edits usually only need the frame at the edit position.
+		if (preview_time == NEW_SUBS_FILE) {
+			subs_provider->LoadSubtitles(subs.get(), time);
+			preview_time = time;
 		}
+		else if (preview_time != time)
+			LoadFullTrack();
 	}
 	catch (agi::Exception const& err) { throw SubtitlesProviderErrorEvent(err.GetMessage()); }
 
@@ -104,12 +97,14 @@ VideoFrame AsyncVideoProvider::GetSubtitles(double time) {
 	// and solve for the color and alpha. This has the benefit of being independent
 	// of the subtitle provider, as long as the provider works by alpha blending.
 	VideoFrame frame_black = GetBlankFrame(false);
-	if (!subs) return frame_black;
 	VideoFrame frame_white = GetBlankFrame(true);
 
-	subs_provider->LoadSubtitles(subs.get());
-	subs_provider->DrawSubtitles(frame_black, time / 1000.);
-	subs_provider->DrawSubtitles(frame_white, time / 1000.);
+	worker->Sync([&] {
+		if (!subs || !subs_provider) return;
+		LoadFullTrack();
+		subs_provider->DrawSubtitles(frame_black, time / 1000.);
+		subs_provider->DrawSubtitles(frame_white, time / 1000.);
+	});
 
 	using namespace boost::gil;
 	auto blackview = interleaved_view(frame_black.width, frame_black.height, (bgra8_pixel_t*) frame_black.data.data(), frame_black.width * 4);
@@ -159,33 +154,51 @@ AsyncVideoProvider::~AsyncVideoProvider() {
 	worker->Sync([]{});
 }
 
-void AsyncVideoProvider::LoadSubtitles(const AssFile *new_subs) throw() {
+void AsyncVideoProvider::LoadSubtitles(const AssFile *new_subs, bool preload) throw() {
 	uint_fast32_t req_version = ++version;
 
 	auto copy = new AssFile(*new_subs);
 	worker->Async([=]{
 		subs.reset(copy);
-		single_frame = NEW_SUBS_FILE;
-		ProcAsync(req_version, false);
+		AssFixStylesFilter::ProcessSubs(subs.get());
+		rows.clear();
+		for (auto& line : subs->Events)
+			rows.push_back(&line);
+		preload_after_preview = preload;
+		preview_time = NEW_SUBS_FILE;
+		render_pending = true;
+		ProcAsync(req_version);
 	});
 }
 
-void AsyncVideoProvider::UpdateSubtitles(const AssFile *new_subs, const AssDialogue *changed) throw() {
+static bool affects_frame(AssDialogueBase const& before, AssDialogueBase const& after, double time) {
+	auto visible = [time](AssDialogueBase const& line) {
+		return !line.Comment && line.Start <= time && time < line.End;
+	};
+	if (!visible(before)) return visible(after);
+	if (!visible(after)) return true;
+	if (before.Layer != after.Layer || before.Margin != after.Margin || before.Style != after.Style ||
+	    before.Effect != after.Effect || before.Text != after.Text)
+		return true;
+
+	// A timing-only edit can affect an animation even within the same frame.
+	return (before.Start != after.Start || before.End != after.End) &&
+	       (!after.Effect.get().empty() || after.Text.get().find('\\') != std::string::npos);
+}
+
+void AsyncVideoProvider::UpdateSubtitles(const AssDialogue *changed) throw() {
 	uint_fast32_t req_version = ++version;
 
-	// Copy just the line which were changed, then replace the line at the
-	// same index in the worker's copy of the file with the new entry
-	auto copy = new AssDialogue(*changed);
-	worker->Async([=]{
-		int i = 0;
-		auto it = subs->Events.begin();
-		std::advance(it, copy->Row - i);
-		i = copy->Row;
-		subs->Events.insert(it, *copy);
-		delete &*it--;
+	worker->Async([this, req_version, copy = AssDialogueBase(*changed)]() mutable {
+		auto& line = *rows.at(copy.Row);
+		if (copy.Style != line.Style && !subs->GetStyle(copy.Style.get()))
+			copy.Style = "Default";
 
-		single_frame = NEW_SUBS_FILE;
-		ProcAsync(req_version, true);
+		render_pending |= affects_frame(line, copy, time);
+		static_cast<AssDialogueBase&>(line) = std::move(copy);
+		preload_after_preview = false;
+		preview_time = NEW_SUBS_FILE;
+		ProcAsync(req_version);
 	});
 }
 
@@ -195,65 +208,32 @@ void AsyncVideoProvider::RequestFrame(int new_frame, double new_time) throw() {
 	worker->Async([=]{
 		time = new_time;
 		frame_number = new_frame;
-		ProcAsync(req_version, false);
+		render_pending = true;
+		ProcAsync(req_version);
 	});
 }
 
-bool AsyncVideoProvider::NeedUpdate(std::vector<AssDialogueBase const*> const& visible_lines) {
-	// Always need to render after a seek
-	if (single_frame != NEW_SUBS_FILE || frame_number != last_rendered)
-		return true;
-
-	// Obviously need to render if the number of visible lines has changed
-	if (visible_lines.size() != last_lines.size())
-		return true;
-
-	for (size_t i = 0; i < last_lines.size(); ++i) {
-		auto const& last = last_lines[i];
-		auto const& cur = *visible_lines[i];
-		if (last.Layer  != cur.Layer)  return true;
-		if (last.Margin != cur.Margin) return true;
-		if (last.Style  != cur.Style)  return true;
-		if (last.Effect != cur.Effect) return true;
-		if (last.Text   != cur.Text)   return true;
-
-		// Changing the start/end time effects the appearance only if the
-		// line is animated. This is obviously not a very accurate check for
-		// animated lines, but false positives aren't the end of the world
-		if ((last.Start != cur.Start || last.End != cur.End) &&
-			(!cur.Effect.get().empty() || cur.Text.get().find('\\') != std::string::npos))
-			return true;
-	}
-
-	return false;
-}
-
-void AsyncVideoProvider::ProcAsync(uint_fast32_t req_version, bool check_updated) {
+void AsyncVideoProvider::ProcAsync(uint_fast32_t req_version) {
 	// Only actually produce the frame if there's no queued changes waiting
-	if (req_version < version || frame_number < 0) return;
-
-	std::vector<AssDialogueBase const*> visible_lines;
-	for (auto const& line : subs->Events) {
-		if (!line.Comment && !(line.Start > time || line.End <= time))
-			visible_lines.push_back(&line);
-	}
-
-	if (check_updated && !NeedUpdate(visible_lines)) return;
-
-	last_lines.clear();
-	last_lines.reserve(visible_lines.size());
-	for (auto line : visible_lines)
-		last_lines.push_back(*line);
-	last_rendered = frame_number;
+	if (req_version != version || frame_number < 0 || !render_pending) return;
 
 	try {
 		FrameReadyEvent *evt = new FrameReadyEvent(ProcFrame(frame_number, time), time);
+		render_pending = false;
 		evt->SetEventType(EVT_FRAME_READY);
 		parent->QueueEvent(evt);
+
+		// After opening a file, let the UI show the first frame immediately
+		// while this worker prepares the rest of the track for playback.
+		if (preload_after_preview && preview_time >= 0 && req_version == version)
+			LoadFullTrack();
 	}
 	catch (wxEvent const& err) {
 		// Pass error back to parent thread
 		parent->QueueEvent(err.Clone());
+	}
+	catch (agi::Exception const& err) {
+		parent->QueueEvent(new SubtitlesProviderErrorEvent(err.GetMessage()));
 	}
 }
 

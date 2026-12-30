@@ -77,7 +77,7 @@ void VisualToolBase::OnCommit(int type) {
 		OnCoordinateSystemsChanged();
 	}
 
-	if (type & AssFile::COMMIT_DIAG_FULL || type & AssFile::COMMIT_DIAG_ADDREM) {
+	if (type & (AssFile::COMMIT_DIAG_FULL | AssFile::COMMIT_DIAG_ADDREM | AssFile::COMMIT_ORDER)) {
 		active_line = GetActiveDialogueLine();
 		OnFileChanged();
 	}
@@ -182,7 +182,7 @@ void VisualTool<FeatureType>::OnMouseEvent(wxMouseEvent &event) {
 
 	if (event.Leaving()) {
 		mouse_pos = Vector2D();
-		parent->Render();
+		parent->RequestHoverRedraw();
 		return;
 	}
 
@@ -279,7 +279,10 @@ void VisualTool<FeatureType>::OnMouseEvent(wxMouseEvent &event) {
 	if (active_line && left_double)
 		OnDoubleClick();
 
-	parent->Render();
+	if (event.Moving() || event.Entering())
+		parent->RequestHoverRedraw();
+	else
+		parent->Render();
 
 	// Only coalesce the changes made in a single drag
 	if (!event.LeftIsDown())

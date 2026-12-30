@@ -70,7 +70,6 @@
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/scope_exit.hpp>
 #include <cassert>
-#include <mutex>
 #include <wx/clipbrd.h>
 #include <wx/log.h>
 #include <wx/msgdlg.h>
@@ -128,7 +127,7 @@ namespace {
 	const char *clipboard_get()
 	{
 		std::string data;
-		agi::dispatch::Main().Sync([&] { data = GetClipboard(); });
+		AutoloadScriptManager::RunOnMain([&] { data = GetClipboard(); });
 		if (data.empty())
 			return nullptr;
 		return strndup(data);
@@ -138,7 +137,7 @@ namespace {
 	{
 		bool succeeded = false;
 
-		agi::dispatch::Main().Sync([&] {
+		AutoloadScriptManager::RunOnMain([&] {
 			wxClipboard &cb = *wxTheClipboard;
 			if (cb.Open()) {
 				succeeded = cb.SetData(new wxTextDataObject(wxString::FromUTF8(str)));
@@ -541,7 +540,9 @@ namespace {
 		std::string version;
 
 		std::vector<cmd::Command*> macros;
+		std::vector<std::unique_ptr<LuaCommand>> pending_macros;
 		std::vector<std::unique_ptr<ExportFilter>> filters;
+		bool registered = false;
 
 		/// load script and create internal structures etc.
 		void Create();
@@ -551,17 +552,18 @@ namespace {
 		static int LuaInclude(lua_State *L);
 
 	public:
-		LuaScript(agi::fs::path const& filename);
+		LuaScript(agi::fs::path const& filename) : Script(filename) { }
 		~LuaScript() { Destroy(); }
 
-		void RegisterCommand(LuaCommand *command);
+		void RegisterCommand(std::unique_ptr<LuaCommand> command);
 		void UnregisterCommand(LuaCommand *command);
-		void RegisterFilter(LuaExportFilter *filter);
+		void RegisterFilter(std::unique_ptr<LuaExportFilter> filter);
 
 		static LuaScript* GetScriptObject(lua_State *L);
 
 		// Script implementation
-		void Reload() override { Create(); }
+		void Reload() override;
+		void RegisterFeatures() override;
 
 		std::string GetName() const override { return name; }
 		std::string GetDescription() const override { return description; }
@@ -573,10 +575,22 @@ namespace {
 		std::vector<ExportFilter*> GetFilters() const override;
 	};
 
-	LuaScript::LuaScript(agi::fs::path const& filename)
-	: Script(filename)
+	void LuaScript::Reload()
 	{
-		Create();
+		try { Create(); }
+		catch (agi::Exception const& e) { description = e.GetMessage(); }
+		catch (std::exception const& e) { description = e.what(); }
+	}
+
+	void LuaScript::RegisterFeatures()
+	{
+		if (!L || registered) return;
+		for (auto& command : pending_macros)
+			cmd::reg(std::move(command));
+		pending_macros.clear();
+		for (auto& filter : filters)
+			AssExportFilterChain::Register(*filter);
+		registered = true;
 	}
 
 	void LuaScript::Create()
@@ -712,6 +726,8 @@ namespace {
 		// Assume the script object is clean if there's no Lua state
 		if (!L) return;
 
+		registered = false;
+		pending_macros.clear();
 		// loops backwards because commands remove themselves from macros when
 		// they're unregistered
 		for (int i = macros.size() - 1; i >= 0; --i)
@@ -731,15 +747,13 @@ namespace {
 		return ret;
 	}
 
-	void LuaScript::RegisterCommand(LuaCommand *command)
+	void LuaScript::RegisterCommand(std::unique_ptr<LuaCommand> command)
 	{
-		for (auto macro : macros) {
-			if (macro->name() == command->name()) {
-				error(L, "A macro named '%s' is already defined in script '%s'",
-					command->StrDisplay(nullptr).utf8_str().data(), name.c_str());
-			}
-		}
-		macros.push_back(command);
+		// cmd::reg replaces a command with the same name. The old command's
+		// destructor removes it from the script's list on registration.
+		macros.push_back(command.get());
+		if (registered) cmd::reg(std::move(command));
+		else pending_macros.push_back(std::move(command));
 	}
 
 	void LuaScript::UnregisterCommand(LuaCommand *command)
@@ -747,9 +761,10 @@ namespace {
 		macros.erase(remove(macros.begin(), macros.end(), command), macros.end());
 	}
 
-	void LuaScript::RegisterFilter(LuaExportFilter *filter)
+	void LuaScript::RegisterFilter(std::unique_ptr<LuaExportFilter> filter)
 	{
-		filters.emplace_back(filter);
+		if (registered) AssExportFilterChain::Register(*filter);
+		filters.push_back(std::move(filter));
 	}
 
 	LuaScript* LuaScript::GetScriptObject(lua_State *L)
@@ -851,12 +866,7 @@ namespace {
 	// LuaFeatureMacro
 	int LuaCommand::LuaRegister(lua_State *L)
 	{
-		static std::mutex mutex;
-		auto command = agi::make_unique<LuaCommand>(L);
-		{
-			std::lock_guard<std::mutex> lock(mutex);
-			cmd::reg(std::move(command));
-		}
+		LuaScript::GetScriptObject(L)->RegisterCommand(agi::make_unique<LuaCommand>(L));
 		return 0;
 	}
 
@@ -898,8 +908,6 @@ namespace {
 
 		// store the table in the registry
 		RegisterFeature();
-
-		LuaScript::GetScriptObject(L)->RegisterCommand(this);
 	}
 
 	LuaCommand::~LuaCommand()
@@ -1120,18 +1128,11 @@ namespace {
 
 		// store the table in the registry
 		RegisterFeature();
-
-		LuaScript::GetScriptObject(L)->RegisterFilter(this);
 	}
 
 	int LuaExportFilter::LuaRegister(lua_State *L)
 	{
-		static std::mutex mutex;
-		auto filter = agi::make_unique<LuaExportFilter>(L);
-		{
-			std::lock_guard<std::mutex> lock(mutex);
-			AssExportFilterChain::Register(std::move(filter));
-		}
+		LuaScript::GetScriptObject(L)->RegisterFilter(agi::make_unique<LuaExportFilter>(L));
 		return 0;
 	}
 

@@ -5493,7 +5493,11 @@ msgstr "空白"
 msgid "&Recent"
 msgstr "最近打开(&R)"
 
-#: ../src/menu.cpp:464
+#: ../src/menu.cpp:483
+msgid "Loading Automation scripts..."
+msgstr "正在加载自动化脚本…"
+
+#: ../src/menu.cpp:483
 msgid "No Automation macros loaded"
 msgstr "没有自动化宏被加载"
 

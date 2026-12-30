@@ -55,6 +55,7 @@
 
 #include <algorithm>
 #include <wx/combobox.h>
+#include <wx/display.h>
 #include <wx/menu.h>
 #include <wx/textctrl.h>
 #include <wx/toolbar.h>
@@ -106,6 +107,7 @@ VideoDisplay::VideoDisplay(wxToolBar *toolbar, bool freeSize, wxComboBox *zoomBo
 	});
 
 	Bind(wxEVT_PAINT, std::bind(&VideoDisplay::Render, this));
+	hover_timer.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { Render(); });
 	Bind(wxEVT_SIZE, &VideoDisplay::OnSizeEvent, this);
 	Bind(wxEVT_CONTEXT_MENU, &VideoDisplay::OnContextMenu, this);
 	Bind(wxEVT_ENTER_WINDOW, &VideoDisplay::OnMouseEvent, this);
@@ -154,7 +156,37 @@ void VideoDisplay::UploadFrameData(FrameReadyEvent &evt) {
 	Render();
 }
 
+void VideoDisplay::RequestHoverRedraw() {
+	using namespace std::chrono;
+	auto const now = Clock::now();
+	if (now >= refresh_rate_check) {
+		// The detached video window can move between monitors during playback.
+		int rate = 0;
+#if wxUSE_DISPLAY
+		int display = wxDisplay::GetFromWindow(this);
+		if (display != wxNOT_FOUND)
+			rate = wxDisplay(display).GetCurrentMode().GetRefresh();
+#endif
+		hover_interval = duration_cast<Clock::duration>(seconds(1)) / (rate > 1 ? rate : 60);
+		refresh_rate_check = now + seconds(1);
+	}
+
+	if (now >= next_hover) {
+		next_hover += hover_interval;
+		if (next_hover <= now)
+			next_hover = now + hover_interval;
+		Refresh(false);
+	}
+	else if (!hover_timer.IsRunning()) {
+		// Deliver the final position even if motion stops between paints.
+		hover_timer.StartOnce(static_cast<int>(ceil<milliseconds>(next_hover - now).count()));
+	}
+}
+
 void VideoDisplay::Render() try {
+	if (hover_timer.IsRunning())
+		hover_timer.Stop();
+
 	if (!con->project->VideoProvider() || !InitContext() || (!videoOut && !pending_frame))
 		return;
 
@@ -371,6 +403,11 @@ void VideoDisplay::OnSizeEvent(wxSizeEvent &event) {
 }
 
 void VideoDisplay::OnMouseEvent(wxMouseEvent& event) {
+	// Windows dispatches input and paint before timers. Keep the video clock
+	// moving even when a continuous stream of mouse events delays WM_TIMER.
+	if (event.Moving())
+		con->videoController->UpdatePlayback();
+
 	if (event.ButtonDown())
 		SetFocus();
 
@@ -528,6 +565,8 @@ Vector2D VideoDisplay::GetMousePosition() const {
 }
 
 void VideoDisplay::Unload() {
+	if (hover_timer.IsRunning())
+		hover_timer.Stop();
 	if (glContext) {
 		SetCurrent(*glContext);
 	}

@@ -33,6 +33,7 @@
 #include <wx/event.h>
 #include <wx/fontdlg.h>
 #include <wx/listctrl.h>
+#include <wx/odcombo.h>
 #include <wx/sizer.h>
 #include <wx/spinctrl.h>
 #include <wx/stattext.h>
@@ -83,21 +84,26 @@ static void font_button(Preferences *parent, wxTextCtrl *name, wxSpinCtrl *size)
 	}
 }
 
-OptionPage::OptionPage(wxTreebook *book, Preferences *parent, wxString name, int style)
-: wxScrolled<wxPanel>(book, -1, wxDefaultPosition, wxDefaultSize, wxVSCROLL)
-, sizer(new wxBoxSizer(wxVERTICAL))
+OptionPage::OptionPage(wxTreebook *book, Preferences *parent, wxString name, Populate populate, Style style)
+: wxScrolled<wxPanel>(book, -1, wxDefaultPosition, wxDefaultSize, wxVSCROLL | wxHSCROLL | wxTAB_TRAVERSAL)
+, populate(populate)
 , parent(parent)
 {
-	if (style & PAGE_SUB)
-		book->AddSubPage(this, name, true);
+	if (style == PAGE_SUB)
+		book->AddSubPage(this, name);
 	else
-		book->AddPage(this, name, true);
+		book->AddPage(this, name);
+}
 
-	if (style & PAGE_SCROLL)
-		SetScrollbars(0, 20, 0, 50);
-	else
-		SetScrollbars(0, 0, 0, 0);
+void OptionPage::EnsureInitialized() {
+	if (GetSizer()) return;
+
+	sizer = new wxBoxSizer(wxVERTICAL);
+	populate(this);
+	SetScrollRate(20, 20);
 	DisableKeyboardScrolling();
+	SetSizer(sizer);
+	FitInside();
 }
 
 template<class T>
@@ -174,13 +180,20 @@ void OptionPage::OptionChoice(wxFlexGridSizer *flex, const wxString &name, const
 	parent->AddChangeableOption(opt_name);
 	const auto opt = OPT_GET(opt_name);
 
+#if defined(__WXMSW__) && wxUSE_ODCOMBOBOX
+	// The Windows combo creates a list window and inserts every item up front.
+	// wxOwnerDrawnComboBox creates its popup only when the user opens it.
+	auto cb = new wxOwnerDrawnComboBox(this, -1, wxEmptyString, wxDefaultPosition, wxDefaultSize, choices, wxCB_READONLY);
+#else
 	auto cb = new wxComboBox(this, -1, wxEmptyString, wxDefaultPosition, wxDefaultSize, choices, wxCB_READONLY | wxCB_DROPDOWN);
+#endif
 	Add(flex, name, cb);
 
 	switch (opt->GetType()) {
 		case agi::OptionType::Int: {
-			int val = opt->GetInt();
-			cb->Select(val < (int)choices.size() ? val : 0);
+			auto val = opt->GetInt();
+			if (!choices.empty())
+				cb->Select(val >= 0 && static_cast<uint64_t>(val) < choices.size() ? static_cast<int>(val) : 0);
 			cb->Bind(wxEVT_COMBOBOX, IntCBUpdater(opt_name, parent));
 			break;
 		}

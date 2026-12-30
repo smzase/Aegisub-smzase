@@ -14,8 +14,10 @@
 
 #include "command.h"
 
+#include "../auto4_base.h"
 #include "../compat.h"
 #include "../format.h"
+#include "../options.h"
 
 #include <libaegisub/log.h>
 
@@ -30,6 +32,13 @@ namespace cmd {
 
 	static iterator find_command(std::string const& name) {
 		auto it = cmd_map.find(name);
+		if (it == cmd_map.end() && name.compare(0, 11, "automation/") == 0 &&
+		    config::global_scripts && config::global_scripts->IsLoading()) {
+			// Registering pending macros can rebuild the menu containing name.
+			auto requested = name;
+			config::global_scripts->EnsureLoaded();
+			return find_command(requested);
+		}
 		if (it == cmd_map.end())
 			throw CommandNotFound(agi::format(_("'%s' is not a valid command name"), name));
 		return it;
@@ -64,6 +73,7 @@ namespace cmd {
 	}
 
 	std::vector<std::string> get_registered_commands() {
+		if (config::global_scripts) config::global_scripts->EnsureLoaded();
 		std::vector<std::string> ret;
 		ret.reserve(cmd_map.size());
 		for (auto const& it : cmd_map)

@@ -45,6 +45,7 @@
 #include <wx/frame.h>
 #include <wx/menu.h>
 #include <wx/menuitem.h>
+#include <wx/wupdlock.h>
 
 #ifdef __WXMAC__
 #include <wx/app.h>
@@ -236,10 +237,20 @@ public:
 		parent->AppendSubMenu(mru.back(), _("&Recent"));
 	}
 
-	void OnMenuOpen(wxMenuEvent &) {
+	void OnMenuOpen(wxMenuEvent &event) {
 		if (!context)
 			return;
-		for (auto const& item : dynamic_items) UpdateItem(item);
+		// A macro validation can build a Lua view of the entire subtitle file.
+		// Only validate the opened menu tree when wx reports which one it is.
+		auto menu = event.GetMenu();
+		for (auto const& item : dynamic_items) {
+			if (menu) {
+				auto parent = item.second->GetMenu();
+				while (parent && parent != menu) parent = parent->GetParent();
+				if (!parent) continue;
+			}
+			UpdateItem(item);
+		}
 		for (auto item : mru) item->Update();
 	}
 
@@ -438,7 +449,7 @@ class AutomationMenu final : public wxMenu {
 		}
 
 		void GenerateMenu(wxMenu *parent, AutomationMenu *am) {
-			for (auto item : subitems) {
+			for (auto& item : subitems) {
 				if (item.command) {
 					am->cm->AddCommand(item.command, parent, item.displayname);
 					am->all_items.push_back(parent->GetMenuItems().back());
@@ -453,18 +464,23 @@ class AutomationMenu final : public wxMenu {
 	};
 
 	void Regenerate() {
+		// On Windows each append to an attached menu redraws the whole bar.
+		wxWindowUpdateLocker lock;
+		if (auto bar = GetMenuBar()) lock.Lock(bar);
+
 		for (auto item : all_items)
 			cm->Remove(item);
+		all_items.clear();
 
 		wxMenuItemList &items = GetMenuItems();
 		// Remove everything but automation manager and the separator
 		for (size_t i = items.size() - 1; i >= 2; --i)
-			Delete(items[i]);
+			Destroy(items[i]);
 
 		auto macros = config::global_scripts->GetMacros();
 		boost::push_back(macros, c->local_scripts->GetMacros());
 		if (macros.empty()) {
-			Append(-1, _("No Automation macros loaded"))->Enable(false);
+			Append(-1, config::global_scripts->IsLoading() ? _("Loading Automation scripts...") : _("No Automation macros loaded"))->Enable(false);
 			return;
 		}
 
