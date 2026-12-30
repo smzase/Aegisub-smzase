@@ -12,6 +12,8 @@
 // ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
+#pragma once
+
 #include <cstdlib>
 #include <utility>
 
@@ -21,10 +23,20 @@
 class wxBitmap;
 class wxIcon;
 
+struct ButtonImage {
+	const unsigned char *data;
+	size_t size;
+	int width;
+};
+
+wxBitmap libresrc_getbutton(const ButtonImage (&images)[5], int size, double scale, int dir);
 wxBitmap libresrc_getimage(const unsigned char *image, size_t size, double scale=1.0, int dir=0);
 wxIcon libresrc_geticon(const unsigned char *image, size_t size);
 #define GETIMAGE(a) libresrc_getimage(a, sizeof(a))
-#define GETIMAGEDIR(a, s, d) libresrc_getimage(a, sizeof(a), s, d)
+#define BUTTON_IMAGE(name, width) {name##_##width, sizeof(name##_##width), width}
+#define GETBUTTON(name, size, scale, dir) libresrc_getbutton({ \
+	BUTTON_IMAGE(name, 16), BUTTON_IMAGE(name, 24), BUTTON_IMAGE(name, 32), \
+	BUTTON_IMAGE(name, 48), BUTTON_IMAGE(name, 64) }, size, scale, dir)
 #define GETICON(a) libresrc_geticon(a, sizeof(a))
 
 #define GET_DEFAULT_CONFIG(a) std::make_pair(reinterpret_cast<const char *>(a), sizeof(a))

@@ -22,6 +22,7 @@
 
 #include "command/command.h"
 #include "compat.h"
+#include "dpi.h"
 #include "include/aegisub/context.h"
 #include "options.h"
 #include "selection_controller.h"
@@ -130,7 +131,7 @@ std::vector<Vector2D> MakeRect(Vector2D a, Vector2D b) {
 void VisualToolPerspective::AddTool(std::string command_name, VisualToolPerspectiveSetting setting) {
 	cmd::Command *command = cmd::get(command_name);
 	int icon_size = OPT_GET("App/Toolbar Icon Size")->GetInt();
-	toolBar->AddTool(BUTTON_ID_BASE + setting, command->StrDisplay(c), command->Icon(icon_size), command->GetTooltip("Video"), wxITEM_CHECK);
+	toolBar->AddTool(BUTTON_ID_BASE + setting, command->StrDisplay(c), command->Icon(icon_size, dpi::IconScale(toolBar)), command->GetTooltip("Video"), wxITEM_CHECK);
 }
 
 VisualToolPerspective::VisualToolPerspective(VideoDisplay *parent, agi::Context *context)
@@ -204,7 +205,8 @@ void VisualToolPerspective::SetSubTool(int subtool) {
 	wxString orgmodehelp = orgmode->StrDisplay(c) + wxString(". Click to cycle.\n") + orgmode->GetTooltip("Video");
 	toolBar->SetToolShortHelp(BUTTON_ID_BASE + PERSP_ORGMODE, orgmodehelp);
 	toolBar->SetToolLongHelp(BUTTON_ID_BASE + PERSP_ORGMODE, orgmodehelp);
-	toolBar->SetToolNormalBitmap(BUTTON_ID_BASE + PERSP_ORGMODE, orgmode->Icon(OPT_GET("App/Toolbar Icon Size")->GetInt()));
+	int icon_size = OPT_GET("App/Toolbar Icon Size")->GetInt();
+	toolBar->SetToolNormalBitmap(BUTTON_ID_BASE + PERSP_ORGMODE, orgmode->Icon(icon_size, dpi::IconScale(toolBar)));
 	toolBar->ToggleTool(BUTTON_ID_BASE + PERSP_ORGMODE, false);
 
 	settings = subtool;

@@ -51,6 +51,8 @@ Copy-New-Item $InstallerDir\bin\aegisub.exe  $PortableOutputDir
 
 Write-Output 'Copying - translations'
 Copy-New-Items "$InstallerDir\share\locale\*"  "$PortableOutputDir\locale" -Recurse
+python "$SourceRoot\tools\win-wx-translations.py" $BuildRoot "$PortableOutputDir\locale"
+if(!$?) { Exit $LASTEXITCODE }
 Write-Output 'Copying - dictionaries'
 Copy-New-Item $InstallerDepsDir\dictionaries\en_US.aff  $PortableOutputDir\dictionaries
 Copy-New-Item $InstallerDepsDir\dictionaries\en_US.dic  $PortableOutputDir\dictionaries

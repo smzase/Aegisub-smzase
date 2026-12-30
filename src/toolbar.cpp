@@ -20,6 +20,7 @@
 
 #include "command/command.h"
 #include "compat.h"
+#include "dpi.h"
 #include "include/aegisub/hotkey.h"
 #include "libresrc/libresrc.h"
 #include "options.h"
@@ -104,6 +105,11 @@ namespace {
 
 		/// Populate the toolbar with buttons
 		void Populate() {
+			double scale = dpi::IconScale(this, retina_helper.GetScaleFactor());
+#if defined(__WXMSW__) && !wxCHECK_VERSION(3, 1, 6)
+			if (dpi::enabled)
+				SetToolBitmapSize(wxSize(16, 16));
+#endif
 			json::Object const& root = get_root();
 			auto root_it = root.find(name);
 			if (root_it == root.end()) {
@@ -141,7 +147,7 @@ namespace {
 					flags & cmd::COMMAND_TOGGLE ? wxITEM_CHECK :
 					wxITEM_NORMAL;
 
-				wxBitmap const& bitmap = command->Icon(icon_size, retina_helper.GetScaleFactor(), GetLayoutDirection());
+				wxBitmap const& bitmap = command->Icon(icon_size, scale, GetLayoutDirection());
 				AddTool(TOOL_ID_BASE + commands.size(), command->StrDisplay(context), bitmap, command->GetTooltip(ht_context), kind);
 
 				commands.push_back(command);
@@ -154,6 +160,12 @@ namespace {
 			}
 
 			Realize();
+		}
+
+		void InitTools() {
+			Populate();
+			Bind(wxEVT_TOOL, &Toolbar::OnClick, this);
+			dpi::OnChange(this, [this] { RegenerateToolbar(); });
 		}
 
 	public:
@@ -170,8 +182,7 @@ namespace {
 		}))
 		, hotkeys_changed_slot(hotkey::inst->AddHotkeyChangeListener(&Toolbar::RegenerateToolbar, this))
 		{
-			Populate();
-			Bind(wxEVT_TOOL, &Toolbar::OnClick, this);
+			InitTools();
 		}
 
 		Toolbar(wxFrame *parent, std::string name, agi::Context *c, std::string ht_context)
@@ -192,8 +203,7 @@ namespace {
 		, hotkeys_changed_slot(hotkey::inst->AddHotkeyChangeListener(&Toolbar::RegenerateToolbar, this))
 		{
 			parent->SetToolBar(this);
-			Populate();
-			Bind(wxEVT_TOOL, &Toolbar::OnClick, this);
+			InitTools();
 		}
 	};
 }

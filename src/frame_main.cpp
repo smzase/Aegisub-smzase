@@ -47,6 +47,7 @@
 #include "command/command.h"
 #include "dialog_detached_video.h"
 #include "dialog_manager.h"
+#include "dpi.h"
 #include "libresrc/libresrc.h"
 #include "main.h"
 #include "options.h"
@@ -63,6 +64,7 @@
 #include <libaegisub/log.h>
 #include <libaegisub/make_unique.h>
 
+#include <wx/display.h>
 #include <wx/dnd.h>
 #include <wx/msgdlg.h>
 #include <wx/sizer.h>
@@ -94,10 +96,17 @@ public:
 };
 
 FrameMain::FrameMain()
-: wxFrame(nullptr, -1, "", wxDefaultPosition, wxSize(920,700), wxDEFAULT_FRAME_STYLE | wxCLIP_CHILDREN)
+: wxFrame(nullptr, -1, "", wxDefaultPosition, wxSize(920, 700), wxDEFAULT_FRAME_STYLE | wxCLIP_CHILDREN)
 , context(agi::make_unique<agi::Context>())
 {
 	StartupLog("Entering FrameMain constructor");
+	if (dpi::enabled) {
+		auto initial_size = dpi::FromDIP(this, GetSize());
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 1, 2)
+		initial_size.DecTo(wxDisplay(this).GetClientArea().GetSize());
+#endif
+		SetSize(initial_size);
+	}
 
 #ifdef __WXGTK__
 	// XXX HACK XXX

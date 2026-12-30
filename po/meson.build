@@ -7,7 +7,7 @@ i18n = import('i18n')
 # Until a solution is found, POT updates should continue to use make_pot.sh.
 i18n.gettext('aegisub',
 	         args: [
-	            '-k_', '-kSTR_MENU', '-kSTR_DISP', '-kSTR_HELP', '-kwxT',
+	            '-k_', '-kSTR_MENU', '-kSTR_DISP', '-kSTR_HELP', '-kCOMMAND_GROUP:5', '-kwxT', '-kwxGETTEXT_IN_CONTEXT:1c,2',
 	            '-kfmt_tl', '-kfmt_plural:2,3', '-kwxPLURAL:1,2',
 	            '--sort-by-file'
 	         ],

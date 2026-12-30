@@ -145,6 +145,8 @@ if (!(Test-Path dictionaries)) {
 Set-Location $BuildRoot
 meson compile aegisub-gmo
 if(!$?) { Exit $LASTEXITCODE }
+python "$SourceRoot\tools\win-wx-translations.py" $BuildRoot "$DepsDir\wxlocale"
+if(!$?) { Exit $LASTEXITCODE }
 
 # Invoke InnoSetup
 $IssUrl = Join-Path $InstallerDir "aegisub_depctrl.iss"

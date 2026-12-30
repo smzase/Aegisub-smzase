@@ -6,8 +6,13 @@
 #include <wx/colour.h>
 #include <wx/arrstr.h>
 #include <wx/string.h>
+#include <wx/translation.h>
 
 #include <libaegisub/color.h>
+
+#ifndef wxGETTEXT_IN_CONTEXT
+#define wxGETTEXT_IN_CONTEXT(context, text) _(text)
+#endif
 
 wxColour to_wx(agi::Color color);
 wxString to_wx(std::string const& str);

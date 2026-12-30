@@ -36,6 +36,7 @@
 #include "audio_renderer_waveform.h"
 #include "audio_timing.h"
 #include "compat.h"
+#include "dpi.h"
 #include "format.h"
 #include "include/aegisub/context.h"
 #include "include/aegisub/hotkey.h"
@@ -532,7 +533,7 @@ AudioDisplay::AudioDisplay(wxWindow *parent, AudioController *controller, agi::C
 	audio_renderer->SetAmplitudeScale(scale_amplitude);
 	SetZoomLevel(0);
 
-	SetMinClientSize(wxSize(-1, 70));
+	SetMinClientSize(dpi::FromDIP(this, wxSize(-1, 70)));
 	SetBackgroundStyle(wxBG_STYLE_PAINT);
 	SetThemeEnabled(false);
 

@@ -203,19 +203,19 @@ void VideoDisplay::Render() try {
 		}
 	}
 	catch (const VideoOutInitException& err) {
-		wxLogError(
+		wxLogError("%s", fmt_tl(
 			"Failed to initialize video display. Closing other running "
 			"programs and updating your video card drivers may fix this.\n"
 			"Error message reported: %s",
-			err.GetMessage());
+			err.GetMessage()));
 		con->project->CloseVideo();
 		return;
 	}
 	catch (const VideoOutRenderException& err) {
-		wxLogError(
+		wxLogError("%s", fmt_tl(
 			"Could not upload video frame to graphics card.\n"
 			"Error message reported: %s",
-			err.GetMessage());
+			err.GetMessage()));
 		return;
 	}
 
@@ -257,10 +257,10 @@ void VideoDisplay::Render() try {
 	SwapBuffers();
 }
 catch (const agi::Exception &err) {
-	wxLogError(
+	wxLogError("%s", fmt_tl(
 		"An error occurred trying to render the video frame on the screen.\n"
 		"Error message reported: %s",
-		err.GetMessage());
+		err.GetMessage()));
 	con->project->CloseVideo();
 }
 

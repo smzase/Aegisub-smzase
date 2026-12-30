@@ -16,7 +16,7 @@ maybe_append() {
 
 find ../src ../src/command -name '*.cpp' -o -name '*.h' \
   | xgettext --files-from=- -o - --c++ --sort-by-file \
-             -k_ -kSTR_MENU -kSTR_DISP -kSTR_HELP -kfmt_tl -kfmt_plural:2,3 -kwxT -kwxPLURAL:1,2 \
+             -k_ -kSTR_MENU -kSTR_DISP -kSTR_HELP -kCOMMAND_GROUP:5 -kfmt_tl -kfmt_plural:2,3 -kwxT -kwxPLURAL:1,2 -kwxGETTEXT_IN_CONTEXT:1c,2 \
   | sed 's/SOME DESCRIPTIVE TITLE./Aegisub 3.2/' \
   | sed 's/YEAR/2005-2014/' \
   | sed "s/THE PACKAGE'S COPYRIGHT HOLDER/Rodrigo Braz Monteiro, Niels Martin Hansen, Thomas Goyne et. al./" \
@@ -31,6 +31,10 @@ sed '/"text"/!d;s/^.*"text" : \("[^"]\+"\).*$/default_menu.json|0|\1/' ../src/li
 
 sed '/"text"/!d;s/^.*"text" : \("[^"]\+"\).*$/default_menu.json|0|\1/' ../src/libresrc/osx/default_menu.json \
   | maybe_append
+
+sed -n '/"main" : \[/,/^    \],/s/^.*"text" : \("[^"]\+"\).*$/\1/p' ../src/libresrc/default_menu.json | while read -r text; do
+  printf '\n#: default_menu.json:0\nmsgctxt "Menu bar"\nmsgid %s\nmsgstr ""\n' "$text" >> aegisub.pot
+done
 
 grep '"[A-Za-z ]\+" : {' -n ../src/libresrc/default_hotkey.json \
   | sed 's/^\([0-9]\+:\).*\("[^"]\+"\).*$/default_hotkey.json|\1|\2/' \

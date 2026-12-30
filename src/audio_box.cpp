@@ -36,6 +36,7 @@
 #include "audio_display.h"
 #include "audio_karaoke.h"
 #include "audio_timing.h"
+#include "dpi.h"
 #include "options.h"
 #include "project.h"
 #include "toggle_bitmap.h"
@@ -87,7 +88,7 @@ AudioBox::AudioBox(wxWindow *parent, agi::Context *context)
 	wxSizer *VertVolArea = new wxBoxSizer(wxVERTICAL);
 	VertVolArea->Add(VertVol,1,wxEXPAND,0);
 
-	auto link_btn = new ToggleBitmap(panel, context, "audio/opt/vertical_link", 16, "Audio", wxSize(20, -1));
+	auto link_btn = new ToggleBitmap(panel, context, "audio/opt/vertical_link", 16, "Audio", dpi::FromDIP(this, wxSize(20, -1)));
 	link_btn->SetMaxSize(wxDefaultSize);
 	VertVolArea->Add(link_btn, 0, wxRIGHT | wxEXPAND, 0);
 	OPT_SUB("Audio/Link", &AudioBox::OnVerticalLink, this);
@@ -111,7 +112,7 @@ AudioBox::AudioBox(wxWindow *parent, agi::Context *context)
 	wxSizer *audioSashSizer = new wxBoxSizer(wxHORIZONTAL);
 	audioSashSizer->Add(panel, 1, wxEXPAND);
 	SetSizerAndFit(audioSashSizer);
-	SetMinSize(wxSize(-1, OPT_GET("Audio/Display Height")->GetInt()));
+	SetMinSize(dpi::FromDIP(this, wxSize(-1, OPT_GET("Audio/Display Height")->GetInt())));
 	SetMinimumSizeY(panel->GetSize().GetHeight());
 
 	audioDisplay->Bind(wxEVT_MOUSEWHEEL, &AudioBox::OnMouseWheel, this);
@@ -167,7 +168,7 @@ void AudioBox::OnSashDrag(wxSashEvent &event) {
 	if (context->karaoke->IsEnabled())
 		new_height -= context->karaoke->GetSize().GetHeight() + 6;
 
-	OPT_SET("Audio/Display Height")->SetInt(new_height);
+	OPT_SET("Audio/Display Height")->SetInt(dpi::ToDIP(this, new_height));
 }
 
 void AudioBox::OnHorizontalZoom(wxScrollEvent &event) {

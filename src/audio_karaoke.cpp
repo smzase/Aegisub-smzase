@@ -30,6 +30,7 @@
 #include "audio_controller.h"
 #include "audio_timing.h"
 #include "compat.h"
+#include "dpi.h"
 #include "libresrc/libresrc.h"
 #include "options.h"
 #include "project.h"
@@ -68,11 +69,12 @@ AudioKaraoke::AudioKaraoke(wxWindow *parent, agi::Context *c)
 {
 	using std::bind;
 
-	cancel_button = new wxBitmapButton(this, -1, GETIMAGE(kara_split_cancel_16));
+	double scale = dpi::IconScale(this);
+	cancel_button = new wxBitmapButton(this, -1, GETBUTTON(kara_split_cancel, 16, scale, wxLayout_LeftToRight));
 	cancel_button->SetToolTip(_("Discard all uncommitted splits"));
 	cancel_button->Bind(wxEVT_BUTTON, bind(&AudioKaraoke::CancelSplit, this));
 
-	accept_button = new wxBitmapButton(this, -1, GETIMAGE(kara_split_accept_16));
+	accept_button = new wxBitmapButton(this, -1, GETBUTTON(kara_split_accept, 16, scale, wxLayout_LeftToRight));
 	accept_button->SetToolTip(_("Commit splits"));
 	accept_button->Bind(wxEVT_BUTTON, bind(&AudioKaraoke::AcceptSplit, this));
 

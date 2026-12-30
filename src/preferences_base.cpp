@@ -20,6 +20,7 @@
 
 #include "colour_button.h"
 #include "compat.h"
+#include "dpi.h"
 #include "options.h"
 #include "preferences.h"
 
@@ -100,7 +101,8 @@ void OptionPage::EnsureInitialized() {
 
 	sizer = new wxBoxSizer(wxVERTICAL);
 	populate(this);
-	SetScrollRate(20, 20);
+	int scroll_step = dpi::FromDIP(this, 20);
+	SetScrollRate(scroll_step, scroll_step);
 	DisableKeyboardScrolling();
 	SetSizer(sizer);
 	FitInside();
@@ -151,7 +153,7 @@ wxControl *OptionPage::OptionAdd(wxFlexGridSizer *flex, const wxString &name, co
 		}
 
 		case agi::OptionType::Color: {
-			auto cb = new ColourButton(this, wxSize(40,10), false, opt->GetColor());
+			auto cb = new ColourButton(this, dpi::FromDIP(this, wxSize(40, 10)), false, opt->GetColor());
 			cb->Bind(EVT_COLOR, ColourUpdater(opt_name, parent));
 			Add(flex, name, cb);
 			return cb;
@@ -170,7 +172,7 @@ wxTextCtrl *OptionPage::OptionAddMultiline(wxSizer *sizer, const char *opt_name)
 		throw agi::InternalError("Unsupported type for multiline option");
 	}
 
-	auto text = new wxTextCtrl(this, -1, to_wx(opt->GetString()), wxDefaultPosition, wxSize(-1, 200), wxTE_MULTILINE);
+	auto text = new wxTextCtrl(this, -1, to_wx(opt->GetString()), wxDefaultPosition, dpi::FromDIP(this, wxSize(-1, 200)), wxTE_MULTILINE);
 	text->Bind(wxEVT_TEXT, StringUpdater(opt_name, parent));
 	sizer->Add(text, wxSizerFlags().Expand());
 	return text;
@@ -215,10 +217,11 @@ void OptionPage::OptionChoice(wxFlexGridSizer *flex, const wxString &name, const
 wxFlexGridSizer* OptionPage::PageSizer(wxString name) {
 	auto tmp_sizer = new wxStaticBoxSizer(wxHORIZONTAL, this, name);
 	sizer->Add(tmp_sizer, 0,wxEXPAND, 5);
-	auto flex = new wxFlexGridSizer(2,5,5);
+	int gap = dpi::FromDIP(this, 5);
+	auto flex = new wxFlexGridSizer(2, gap, gap);
 	flex->AddGrowableCol(0,1);
 	tmp_sizer->Add(flex, 1, wxEXPAND, 5);
-	sizer->AddSpacer(8);
+	sizer->AddSpacer(dpi::FromDIP(this, 8));
 	return flex;
 }
 
@@ -230,7 +233,7 @@ void OptionPage::OptionBrowse(wxFlexGridSizer *flex, const wxString &name, const
 		throw agi::InternalError("Option must be agi::OptionType::String for BrowseButton.");
 
 	auto text = new wxTextCtrl(this, -1 , to_wx(opt->GetString()));
-	text->SetMinSize(wxSize(160, -1));
+	text->SetMinSize(dpi::FromDIP(this, wxSize(160, -1)));
 	text->Bind(wxEVT_TEXT, StringUpdater(opt_name, parent));
 
 	auto browse = new wxButton(this, -1, _("Browse..."));
@@ -262,7 +265,7 @@ void OptionPage::OptionFont(wxSizer *sizer, std::string opt_prefix) {
 	parent->AddChangeableOption(size_opt->GetName());
 
 	auto font_name = new wxTextCtrl(this, -1, to_wx(face_opt->GetString()));
-	font_name->SetMinSize(wxSize(160, -1));
+	font_name->SetMinSize(dpi::FromDIP(this, wxSize(160, -1)));
 	font_name->Bind(wxEVT_TEXT, StringUpdater(face_opt->GetName().c_str(), parent));
 
 	auto font_size = new wxSpinCtrl(this, -1, std::to_wstring((int)size_opt->GetInt()), wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 3, 42, size_opt->GetInt());

@@ -40,6 +40,7 @@
 #include "command/command.h"
 #include "compat.h"
 #include "dialog_style_editor.h"
+#include "dpi.h"
 #include "flyweight_hash.h"
 #include "include/aegisub/context.h"
 #include "include/aegisub/hotkey.h"
@@ -295,7 +296,12 @@ TimeEdit *SubsEditBox::MakeTimeCtrl(wxString const& tooltip, TimeField field) {
 
 void SubsEditBox::MakeButton(const char *cmd_name) {
 	cmd::Command *command = cmd::get(cmd_name);
-	wxBitmapButton *btn = new wxBitmapButton(this, -1, command->Icon(OPT_GET("App/Toolbar Icon Size")->GetInt(), retina_helper->GetScaleFactor()));
+	auto bitmap = [this, command] {
+		int size = OPT_GET("App/Toolbar Icon Size")->GetInt();
+		return command->Icon(size, dpi::IconScale(this, retina_helper->GetScaleFactor()));
+	};
+	auto btn = new wxBitmapButton(this, -1, bitmap());
+	dpi::OnChange(btn, [btn, bitmap] { btn->SetBitmap(bitmap()); });
 	ToolTipManager::Bind(btn, command->StrHelp(), "Subtitle Edit Box", cmd_name);
 
 	middle_right_sizer->Add(btn, wxSizerFlags().Expand());

@@ -14,11 +14,42 @@
 
 #include "libresrc.h"
 
+#include "../dpi.h"
+
+#include <algorithm>
 #include <wx/bitmap.h>
 #include <wx/icon.h>
 #include <wx/image.h>
 #include <wx/intl.h>
+#include <wx/math.h>
 #include <wx/mstream.h>
+
+wxBitmap libresrc_getbutton(const ButtonImage (&images)[5], int size, double scale, int dir) {
+	auto source = &images[0];
+	if (!dpi::enabled) {
+		for (auto const& image : images) {
+			if (image.width > size * scale) break;
+			source = &image;
+		}
+		return libresrc_getimage(source->data, source->size, scale, dir);
+	}
+
+	int pixels = wxRound(std::clamp(size, 16, 64) * scale);
+	for (auto const& image : images) {
+		source = &image;
+		if (image.width >= pixels) break;
+	}
+
+	wxMemoryInputStream mem(source->data, source->size);
+	wxImage image(mem);
+	if (source->width != pixels)
+		image.Rescale(pixels, pixels, wxIMAGE_QUALITY_HIGH);
+	wxBitmap bitmap(dir == wxLayout_RightToLeft ? image.Mirror() : image);
+#if wxCHECK_VERSION(3, 1, 6)
+	bitmap.SetScaleFactor(scale);
+#endif
+	return bitmap;
+}
 
 wxBitmap libresrc_getimage(const unsigned char *buff, size_t size, double scale, int dir) {
 	wxMemoryInputStream mem(buff, size);

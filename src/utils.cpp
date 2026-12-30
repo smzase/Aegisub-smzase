@@ -282,7 +282,7 @@ wxString LocalizedLanguageName(wxString const& lang) {
 		icu::UnicodeString ustr;
 		iculoc.getDisplayName(iculoc, ustr);
 #ifdef _MSC_VER
-		return wxString((const wchar_t*)ustr.getBuffer());
+		return wxString((const wchar_t*)ustr.getBuffer(), ustr.length());
 #else
 		std::string utf8;
 		ustr.toUTF8String(utf8);

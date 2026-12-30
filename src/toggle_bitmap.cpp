@@ -35,6 +35,7 @@
 #include "toggle_bitmap.h"
 
 #include "command/command.h"
+#include "dpi.h"
 #include "options.h"
 #include "tooltip_manager.h"
 
@@ -46,7 +47,7 @@ ToggleBitmap::ToggleBitmap(wxWindow *parent, agi::Context *context, const char *
 : wxControl(parent, -1, wxDefaultPosition, wxDefaultSize, (OPT_GET("App/Dark Mode")->GetBool() ? wxBORDER_SIMPLE : wxSUNKEN_BORDER))
 , context(context)
 , command(*cmd::get(cmd_name))
-, img(command.Icon(icon_size))
+, img(command.Icon(icon_size, dpi::IconScale(parent)))
 {
 	int w = size.GetWidth() != -1 ? size.GetWidth() : img.GetWidth();
 	int h = size.GetHeight() != -1 ? size.GetHeight() : img.GetHeight();
@@ -59,6 +60,9 @@ ToggleBitmap::ToggleBitmap(wxWindow *parent, agi::Context *context, const char *
 	ToolTipManager::Bind(this, command.StrHelp(), ht_ctx, cmd_name);
 	Bind(wxEVT_PAINT, &ToggleBitmap::OnPaint, this);
 	Bind(wxEVT_LEFT_DOWN, &ToggleBitmap::OnMouseEvent, this);
+	dpi::OnChange(this, [this, icon_size] {
+		img = command.Icon(icon_size, dpi::IconScale(this));
+	});
 }
 
 void ToggleBitmap::OnMouseEvent(wxMouseEvent &) {

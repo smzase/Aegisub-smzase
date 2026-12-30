@@ -18,6 +18,7 @@
 
 #include "command/command.h"
 #include "compat.h"
+#include "dpi.h"
 #include "include/aegisub/hotkey.h"
 #include "preferences.h"
 
@@ -41,7 +42,7 @@ protected:
 public:
 	virtual unsigned int GetChildren(wxDataViewItemArray &children) const=0;
 	virtual wxDataViewItem GetParent() const=0;
-	virtual void GetValue(wxVariant &variant, unsigned int col) const=0;
+	virtual void GetValue(wxVariant &variant, unsigned int col, wxWindow *window) const=0;
 	virtual bool IsContainer() const=0;
 	virtual bool SetValue(wxVariant const& variant, unsigned int col)=0;
 };
@@ -81,13 +82,13 @@ public:
 	wxDataViewItem GetParent() const override { return wxDataViewItem(parent); }
 	bool IsContainer() const override { return false; }
 
-	void GetValue(wxVariant &variant, unsigned int col) const override {
+	void GetValue(wxVariant &variant, unsigned int col, wxWindow *window) const override {
 		if (col == 0)
 			variant = to_wx(combo.Str());
 		else if (col == 1) {
 			wxIcon icon;
 			try {
-				auto icon_bmp = cmd::get(combo.CmdName())->Icon(16);
+				auto icon_bmp = cmd::get(combo.CmdName())->Icon(16, dpi::IconScale(window));
 				if (icon_bmp.IsOk())
 					icon.CopyFromBitmap(icon_bmp);
 			}
@@ -196,7 +197,7 @@ public:
 	wxDataViewItem GetParent() const override { return wxDataViewItem(nullptr); }
 	bool IsContainer() const override { return true; }
 	bool SetValue(wxVariant const&, unsigned int) override { return false; }
-	void GetValue(wxVariant &variant, unsigned int col) const override {
+	void GetValue(wxVariant &variant, unsigned int col, wxWindow *) const override {
 		if (col == 1)
 			variant << wxDataViewIconText(translated_name);
 		else
@@ -245,7 +246,7 @@ public:
 	wxDataViewItem GetParent() const override { return wxDataViewItem(nullptr); }
 	bool IsContainer() const override { return true; }
 	bool SetValue(wxVariant const&, unsigned int) override { return false; }
-	void GetValue(wxVariant &, unsigned int) const override { }
+	void GetValue(wxVariant &, unsigned int, wxWindow *) const override { }
 
 	unsigned int GetChildren(wxDataViewItemArray &out) const override {
 		out.reserve(categories.size());
@@ -282,7 +283,7 @@ wxDataViewItem HotkeyDataViewModel::GetParent(wxDataViewItem const& item) const 
 }
 
 void HotkeyDataViewModel::GetValue(wxVariant &variant, wxDataViewItem const& item, unsigned int col) const {
-	get(item)->GetValue(variant, col);
+	get(item)->GetValue(variant, col, parent);
 }
 
 bool HotkeyDataViewModel::IsContainer(wxDataViewItem const& item) const {

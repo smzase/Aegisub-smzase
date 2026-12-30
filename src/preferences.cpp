@@ -23,6 +23,7 @@
 #include "audio_renderer_waveform.h"
 #include "command/command.h"
 #include "compat.h"
+#include "dpi.h"
 #include "help_button.h"
 #include "hotkey_data_view_model.h"
 #include "include/aegisub/audio_player.h"
@@ -43,6 +44,7 @@
 
 #include <libaegisub/hotkey.h>
 
+#include <algorithm>
 #include <unordered_set>
 
 #include <wx/checkbox.h>
@@ -83,7 +85,7 @@ void General_DefaultStyles(OptionPage *p) {
 	p->sizer->AddSpacer(8);
 
 	auto instructions = new wxStaticText(p, wxID_ANY, _("The chosen style catalogs will be loaded when you start a new file or import files in the various formats.\n\nYou can set up style catalogs in the Style Manager."));
-	instructions->Wrap(400);
+	instructions->Wrap(dpi::FromDIP(p, 400));
 	staticbox->Add(instructions, 0, wxALL, 5);
 	staticbox->AddSpacer(16);
 
@@ -190,6 +192,11 @@ void Video(OptionPage *p) {
 
 /// Interface preferences page
 void Interface(OptionPage *p) {
+#ifdef __WXMSW__
+	auto general = p->PageSizer(_("General"));
+	p->OptionAdd(general, _("Enable high DPI scaling"), "App/High DPI");
+#endif
+
 	auto edit_box = p->PageSizer(_("Edit Box"));
 	p->OptionAdd(edit_box, _("Enable call tips"), "App/Call Tips");
 	p->OptionAdd(edit_box, _("Overwrite in time boxes"), "Subtitle/Time Edit/Insert Mode");
@@ -214,7 +221,7 @@ void Interface(OptionPage *p) {
 	auto tl_assistant = p->PageSizer(_("Translation Assistant"));
 	p->OptionAdd(tl_assistant, _("Skip over whitespace"), "Tool/Translation Assistant/Skip Whitespace");
 
-	auto visual_tools = p->PageSizer(_("Visual Tools"));
+	auto visual_tools = p->PageSizer(_("Visual Typesetting Tools"));
 	p->OptionAdd(visual_tools, _("Shape handle size"), "Tool/Visual/Shape Handle Size");
 
 	auto color_picker = p->PageSizer(_("Colour Picker"));
@@ -334,9 +341,9 @@ void Automation(OptionPage *p) {
 void Advanced(OptionPage *p) {
 	auto general = p->PageSizer(_("General"));
 
-	auto warning = new wxStaticText(p, wxID_ANY ,_("Changing these settings might result in bugs and/or crashes.  Do not touch these unless you know what you're doing."));
+	auto warning = new wxStaticText(p, wxID_ANY ,_("Changing these settings might result in bugs and/or crashes. Do not touch these unless you know what you're doing."));
 	warning->SetFont(wxFont(12, wxFONTFAMILY_SWISS, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
-	warning->Wrap(400);
+	warning->Wrap(dpi::FromDIP(p, 400));
 	general->Add(warning, 0, wxALL, 5);
 }
 
@@ -469,7 +476,7 @@ void VapourSynth(OptionPage *p) {
 	};
 
 	auto vhint = new wxStaticText(p, wxID_ANY, _("This script will be executed to load video files that aren't\nVapourSynth scripts (i.e. end in .py or .vpy).\nThe filename variable stores the path to the file."));
-	vhint->Wrap(400);
+	vhint->Wrap(dpi::FromDIP(p, 400));
 	video->Add(vhint, 0, wxALL, 5);
 	p->CellSkip(video);
 
@@ -480,7 +487,7 @@ void VapourSynth(OptionPage *p) {
 
 	auto audio = p->PageSizer(_("Default Audio Script"));
 	auto ahint = new wxStaticText(p, wxID_ANY, _("This script will be executed to load audio files that aren't\nVapourSynth scripts (i.e. end in .py or .vpy).\nThe filename variable stores the path to the file."));
-	ahint->Wrap(400);
+	ahint->Wrap(dpi::FromDIP(p, 400));
 	audio->Add(ahint, 0, wxALL, 5);
 	p->CellSkip(audio);
 
@@ -510,8 +517,9 @@ public:
 		wxString text = iconText.GetText();
 
 		// adjust the label rect to take the width of the icon into account
-		label_rect.x += icon_width;
-		label_rect.width -= icon_width;
+		int offset = dpi::FromDIP(parent, icon_width);
+		label_rect.x += offset;
+		label_rect.width -= offset;
 
 		wxTextCtrl* ctrl = new wxTextCtrl(parent, -1, text, label_rect.GetPosition(), label_rect.GetSize(), wxTE_PROCESS_ENTER);
 		ctrl->SetInsertionPointEnd();
@@ -536,7 +544,7 @@ public:
 		if (icon.IsOk())
 			dc->DrawIcon(icon, rect.x, rect.y + (rect.height - icon.GetHeight()) / 2);
 
-		RenderText(value.GetText(), icon_width, rect, dc, state);
+		RenderText(value.GetText(), dpi::FromDIP(GetView(), icon_width), rect, dc, state);
 
 		return true;
 	}
@@ -544,10 +552,12 @@ public:
 	wxSize GetSize() const override {
 		if (!value.GetText().empty()) {
 			wxSize size = GetTextExtent(value.GetText());
-			size.x += icon_width;
+			size.x += dpi::FromDIP(GetView(), icon_width);
+			if (dpi::enabled)
+				size.y = std::max(size.y, dpi::FromDIP(GetView(), 16));
 			return size;
 		}
-		return wxSize(80,20);
+		return dpi::FromDIP(GetView(), wxSize(80, 20));
 	}
 
 	bool GetValueFromEditorCtrl(wxWindow* editor, wxVariant &var) override {
@@ -610,6 +620,7 @@ static void edit_item(wxDataViewCtrl *dvc, wxDataViewItem item) {
 void Interface_Hotkeys(OptionPage *p) {
 	wxObjectDataPtr<HotkeyDataViewModel> model(new HotkeyDataViewModel(p->parent));
 	auto quick_search = new wxSearchCtrl(p, -1);
+	quick_search->SetDescriptiveText(_("Search"));
 	auto new_button = new wxButton(p, -1, _("&New"));
 	auto edit_button = new wxButton(p, -1, _("&Edit"));
 	auto delete_button = new wxButton(p, -1, _("&Delete"));
@@ -643,15 +654,15 @@ void Interface_Hotkeys(OptionPage *p) {
 
 	dvc->AssociateModel(model.get());
 #ifndef __APPLE__
-	dvc->AppendColumn(new wxDataViewColumn("Hotkey", new HotkeyRenderer, 0, 125, wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE));
-	dvc->AppendColumn(new wxDataViewColumn("Command", new CommandRenderer, 1, 250, wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE));
+	dvc->AppendColumn(new wxDataViewColumn(_("Hotkey"), new HotkeyRenderer, 0, dpi::FromDIP(p, 125), wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE));
+	dvc->AppendColumn(new wxDataViewColumn(_("Command"), new CommandRenderer, 1, dpi::FromDIP(p, 250), wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE));
 #else
-	auto col = new wxDataViewColumn("Hotkey", new wxDataViewTextRenderer("string", wxDATAVIEW_CELL_EDITABLE), 0, 150, wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE);
+	auto col = new wxDataViewColumn(_("Hotkey"), new wxDataViewTextRenderer("string", wxDATAVIEW_CELL_EDITABLE), 0, 150, wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE);
 	col->SetMinWidth(150);
 	dvc->AppendColumn(col);
-	dvc->AppendColumn(new wxDataViewColumn("Command", new wxDataViewIconTextRenderer("wxDataViewIconText", wxDATAVIEW_CELL_EDITABLE), 1, 250, wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE));
+	dvc->AppendColumn(new wxDataViewColumn(_("Command"), new wxDataViewIconTextRenderer("wxDataViewIconText", wxDATAVIEW_CELL_EDITABLE), 1, 250, wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE));
 #endif
-	dvc->AppendTextColumn("Description", 2, wxDATAVIEW_CELL_INERT, 300, wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE);
+	dvc->AppendTextColumn(_("Description"), 2, wxDATAVIEW_CELL_INERT, dpi::FromDIP(p, 300), wxALIGN_LEFT, wxCOL_SORTABLE | wxCOL_RESIZABLE);
 
 	wxSizer *buttons = new wxBoxSizer(wxHORIZONTAL);
 	buttons->Add(quick_search, wxSizerFlags(1).Expand().Border());
@@ -741,7 +752,7 @@ Preferences::Preferences(wxWindow *parent): wxDialog(parent, -1, _("Preferences"
 	book->GetTreeCtrl()->ExpandAll();
 
 	// Size the book independently of which pages have been visited.
-	wxSize page_size(520, 660);
+	wxSize page_size(dpi::enabled ? 560 : 520, 660);
 #if wxCHECK_VERSION(3, 1, 0)
 	page_size = FromDIP(page_size);
 #endif

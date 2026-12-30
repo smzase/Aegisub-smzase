@@ -24,6 +24,7 @@
 #include "auto4_base.h"
 #include "command/command.h"
 #include "compat.h"
+#include "dpi.h"
 #include "format.h"
 #include "libresrc/libresrc.h"
 #include "options.h"
@@ -202,7 +203,7 @@ public:
 #ifndef __WXMAC__
 		/// @todo Maybe make this a configuration option instead?
 		if (kind == wxITEM_NORMAL)
-			item->SetBitmap(co->Icon(16));
+			item->SetBitmap(co->Icon(16, dpi::IconScale(context->parent)));
 #endif
 		parent->Append(item);
 		items.push_back(co->name());
@@ -538,13 +539,20 @@ namespace menu {
 			std::string submenu, disp;
 			read_entry(item, "submenu", &submenu);
 			read_entry(item, "text", &disp);
+			auto label = to_wx(disp);
+#if wxCHECK_VERSION(3, 1, 1)
+			auto translated = wxTranslations::Get()->GetTranslatedString(label, wxEmptyString, "Menu bar");
+			label = translated ? *translated : _(label);
+#else
+			label = _(label);
+#endif
 			if (!submenu.empty()) {
-				menu->Append(build_menu(submenu, c, &menu->cm), _(to_wx(disp)));
+				menu->Append(build_menu(submenu, c, &menu->cm), label);
 			}
 			else {
 				read_entry(item, "special", &submenu);
 				if (submenu == "automation")
-					menu->Append(new AutomationMenu(c, &menu->cm), _(to_wx(disp)));
+					menu->Append(new AutomationMenu(c, &menu->cm), label);
 			}
 		}
 

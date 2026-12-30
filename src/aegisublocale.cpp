@@ -65,8 +65,8 @@ wxTranslations *AegisubLocale::GetTranslations() {
 void AegisubLocale::Init(std::string const& language) {
 	wxTranslations *translations = GetTranslations();
 	translations->SetLanguage(to_wx(language));
-	translations->AddCatalog(AEGISUB_CATALOG);
 	translations->AddStdCatalog();
+	translations->AddCatalog(AEGISUB_CATALOG);
 
 	setlocale(LC_NUMERIC, "C");
 	setlocale(LC_CTYPE, "C");
@@ -94,9 +94,18 @@ std::string AegisubLocale::PickLanguage() {
 	langs.insert(langs.begin(), "en_US");
 
 	// Check if user local language is available, if so, make it first
-	const wxLanguageInfo *info = wxLocale::GetLanguageInfo(wxLocale::GetSystemLanguage());
-	if (info) {
-		auto it = std::find(langs.begin(), langs.end(), info->CanonicalName);
+	int system_language = wxLocale::GetSystemLanguage();
+	if (system_language != wxLANGUAGE_UNKNOWN) {
+		auto system_info = wxLocale::GetLanguageInfo(system_language);
+		auto it = std::find_if(langs.begin(), langs.end(), [=](wxString const& lang) {
+			auto info = wxLocale::FindLanguageInfo(lang);
+			if (!system_info || !info) return false;
+#if wxCHECK_VERSION(3, 2, 0)
+			return info->Language == system_language || info->GetCanonicalWithRegion() == system_info->GetCanonicalWithRegion();
+#else
+			return info->Language == system_language || info->CanonicalName == system_info->CanonicalName;
+#endif
+		});
 		if (it != langs.end())
 			std::rotate(langs.begin(), it, it + 1);
 	}
@@ -110,7 +119,7 @@ std::string AegisubLocale::PickLanguage() {
 	if (!active_language.empty())
 		style |= wxCANCEL;
 
-	wxSingleChoiceDialog dialog(nullptr, "Please choose a language:", "Language", langNames,
+	wxSingleChoiceDialog dialog(nullptr, _("Please choose a language:"), _("Language"), langNames,
 			(void **)nullptr,
 			style);
 	if (dialog.ShowModal() == wxID_OK) {
