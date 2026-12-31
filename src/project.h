@@ -54,8 +54,10 @@ class Project : private agi::signal::ConnectionScope {
 	void ShowError(std::string const& message);
 
 	bool DoLoadSubtitles(agi::fs::path const& path, std::string encoding, ProjectProperties &properties);
+	void RestoreSubtitleView(ProjectProperties const& properties);
+	void OpenAudioProvider(agi::fs::path const& path);
 	void DoLoadAudio(agi::fs::path const& path, bool quiet);
-	bool DoLoadVideo(agi::fs::path const& path);
+	bool DoLoadVideo(agi::fs::path const& path, bool interactive = true);
 	void DoLoadTimecodes(agi::fs::path const& path);
 	void DoLoadKeyframes(agi::fs::path const& path);
 
@@ -69,29 +71,33 @@ public:
 	~Project();
 
 	void LoadSubtitles(agi::fs::path path, std::string encoding="", bool load_linked=true);
+	/// Open just this document without linked files or automation, propagating errors.
+	void LoadSubtitlesOnly(agi::fs::path const& path, std::string const& encoding);
 	void SetSubtitlesFilename(agi::fs::path path);
-	void CloseSubtitles();
+	void CloseSubtitles(bool unload_linked = true);
 	bool CanLoadSubtitlesFromVideo() const { return video_has_subtitles; }
 
-	void LoadAudio(agi::fs::path path);
+	void LoadAudio(agi::fs::path path, bool interactive = true);
 	void ReloadAudio();
 	void CloseAudio();
 	agi::AudioProvider *AudioProvider() const { return audio_provider.get(); }
 	agi::fs::path const& AudioName() const { return audio_file; }
 
-	void LoadVideo(agi::fs::path path);
+	void LoadVideo(agi::fs::path path, bool interactive = true);
 	void ReloadVideo();
 	void CloseVideo();
 	AsyncVideoProvider *VideoProvider() const { return video_provider.get(); }
 	agi::fs::path const& VideoName() const { return video_file; }
 
-	void LoadTimecodes(agi::fs::path path);
+	void LoadTimecodes(agi::fs::path path, bool interactive = true);
 	void CloseTimecodes();
+	agi::fs::path const& TimecodesName() const { return timecodes_file; }
 	bool CanCloseTimecodes() const { return !timecodes_file.empty(); }
 	agi::vfr::Framerate const& Timecodes() const { return timecodes; }
 
-	void LoadKeyframes(agi::fs::path path);
+	void LoadKeyframes(agi::fs::path path, bool interactive = true);
 	void CloseKeyframes();
+	agi::fs::path const& KeyframesName() const { return keyframes_file; }
 	bool CanCloseKeyframes() const { return !keyframes_file.empty(); }
 	std::vector<int> const& Keyframes() const { return keyframes; }
 

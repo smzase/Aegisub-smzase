@@ -298,6 +298,14 @@
 		"Undo Levels" : 50
 	},
 
+	"MCP" : {
+		"Enabled" : false,
+		"Port" : 42062,
+		"Token" : "",
+		"Allow Editing" : false,
+		"Allow Files" : false
+	},
+
 	"Path" : {
 		"Auto" : {
 			"Backup" : "?state/autoback",

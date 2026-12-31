@@ -102,6 +102,13 @@ aegisub_src = files(
     'image_position_picker.cpp',
     'initial_line_state.cpp',
     'main.cpp',
+    'mcp_lines.cpp',
+    'mcp_media.cpp',
+    'mcp_project.cpp',
+    'mcp_protocol.cpp',
+    'mcp_server.cpp',
+    'mcp_styles.cpp',
+    'mcp_tools.cpp',
     'menu.cpp',
     'mkv_wrap.cpp',
     'pen.cpp',
@@ -192,6 +199,9 @@ elif host_machine.system() == 'windows'
         'font_file_lister_gdi.cpp',
     )
     deps += cc.find_library('dwmapi', required: true)
+    deps += cc.find_library('ws2_32')
+    deps += cc.find_library('mswsock')
+    deps += cc.find_library('bcrypt')
 
     if cc.has_header('wingdi.h')
         deps += cc.find_library('gdi32', required: true)

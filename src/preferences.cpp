@@ -30,8 +30,10 @@
 #include "include/aegisub/hotkey.h"
 #include "include/aegisub/subtitles_provider.h"
 #include "libresrc/libresrc.h"
+#include "mcp_server.h"
 #include "options.h"
 #include "preferences_base.h"
+#include "utils.h"
 #include "video_provider_manager.h"
 
 #ifdef WITH_PORTAUDIO
@@ -48,6 +50,7 @@
 #include <unordered_set>
 
 #include <wx/checkbox.h>
+#include <wx/button.h>
 #include <wx/combobox.h>
 #include <wx/dc.h>
 #include <wx/display.h>
@@ -400,6 +403,94 @@ void Automation(OptionPage *p) {
 	const wxString ar_arr[4] = { _("No scripts"), _("Subtitle-local scripts"), _("Global autoload scripts"), _("All scripts") };
 	wxArrayString ar_choice(4, ar_arr);
 	p->OptionChoice(general, _("Autoreload on Export"), ar_choice, "Automation/Autoreload Mode");
+}
+
+void MCP(OptionPage *p) {
+	auto server = p->PageSizer(_("Local MCP server"));
+	auto enabled = static_cast<wxCheckBox *>(p->OptionAdd(server, _("Enable MCP on this computer"), "MCP/Enabled"));
+	p->CellSkip(server);
+	auto port = static_cast<wxSpinCtrl *>(p->OptionAdd(server, _("Port number"), "MCP/Port", {.min = 1024, .max = 65535}));
+	auto state = new wxStaticText(server.box, -1, mcp::status());
+	state->Wrap(dpi::FromDIP(p, 360));
+	server.sizer->Add(state, wxSizerFlags().Expand());
+	p->CellSkip(server);
+	p->parent->FindWindow(wxID_APPLY)->Bind(wxEVT_BUTTON, [p, state](wxCommandEvent& event) {
+		event.Skip();
+		// Refresh after OnApply has either changed the listener or kept the old one.
+		p->CallAfter([p, state] {
+			state->SetLabel(mcp::status());
+			state->Wrap(dpi::FromDIP(p, 360));
+			p->Layout();
+			p->FitInside();
+		});
+	});
+
+	auto permissions = p->PageSizer(_("Client permissions"));
+	auto info = new wxStaticText(permissions.box, -1, _("Connected clients can read open projects, subtitles, video frames, audio clips and waveforms."));
+	info->Wrap(dpi::FromDIP(p, 430));
+	permissions.sizer->Add(info);
+	p->CellSkip(permissions);
+	p->OptionAdd(permissions, _("Allow editing, selection and playback control"), "MCP/Allow Editing");
+	p->CellSkip(permissions);
+	p->OptionAdd(permissions, _("Allow opening, closing, saving and exporting files"), "MCP/Allow Files");
+	p->CellSkip(permissions);
+
+	auto connection = new wxStaticBoxSizer(wxVERTICAL, p, _("Client setup (Streamable HTTP)"));
+	p->sizer->Add(connection, wxSizerFlags().Expand());
+	auto box = connection->GetStaticBox();
+	auto endpoint = new wxTextCtrl(box, -1, "", wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
+	connection->Add(endpoint, wxSizerFlags().Expand().Border());
+	auto update_url = [port, endpoint] {
+		endpoint->ChangeValue(wxString::Format("http://127.0.0.1:%d/mcp", port->GetValue()));
+	};
+	update_url();
+	port->Bind(wxEVT_SPINCTRL, [update_url](wxSpinEvent& event) { update_url(); event.Skip(); });
+	port->Bind(wxEVT_TEXT, [p, port, update_url](wxCommandEvent& event) {
+		long value;
+		if (event.GetString().ToLong(&value) && value >= port->GetMin() && value <= port->GetMax()) {
+			p->parent->SetOption(std::make_unique<agi::OptionValueInt>("MCP/Port", value));
+			update_url();
+		}
+		event.Skip();
+	});
+
+	// Stage token rotation like any other option so Cancel keeps existing clients connected.
+	p->parent->AddChangeableOption("MCP/Token");
+	auto token = new wxTextCtrl(box, -1, to_wx(OPT_GET("MCP/Token")->GetString()), wxDefaultPosition,
+	                            wxDefaultSize, wxTE_READONLY | wxTE_PASSWORD);
+	token->SetHint(_("Bearer token generated when enabled"));
+	connection->Add(token, wxSizerFlags().Expand().Border());
+	auto buttons = new wxBoxSizer(wxHORIZONTAL);
+	auto copy_token = new wxButton(box, -1, _("Copy token"));
+	auto renew = new wxButton(box, -1, _("Generate new token"));
+	auto copy_config = new wxButton(box, -1, _("Copy Codex config"));
+	buttons->Add(copy_token, wxSizerFlags().Border());
+	buttons->Add(renew, wxSizerFlags().Border());
+	buttons->AddStretchSpacer();
+	buttons->Add(copy_config, wxSizerFlags().Border());
+	connection->Add(buttons, wxSizerFlags().Expand());
+	auto generate = [=] {
+		auto value = mcp::generate_token();
+		token->ChangeValue(to_wx(value));
+		p->parent->SetOption(std::make_unique<agi::OptionValueString>("MCP/Token", value));
+		copy_token->Enable();
+		copy_config->Enable();
+	};
+	copy_token->Enable(!token->IsEmpty());
+	copy_config->Enable(!token->IsEmpty());
+	enabled->Bind(wxEVT_CHECKBOX, [=](wxCommandEvent& event) {
+		if (event.IsChecked() && token->IsEmpty()) generate();
+		event.Skip();
+	});
+	renew->Bind(wxEVT_BUTTON, [generate](wxCommandEvent&) { generate(); });
+	copy_token->Bind(wxEVT_BUTTON, [token](wxCommandEvent&) { SetClipboard(from_wx(token->GetValue())); });
+	copy_config->Bind(wxEVT_BUTTON, [endpoint, token](wxCommandEvent&) {
+		SetClipboard("[mcp_servers.aegisub]\nurl = \"" + from_wx(endpoint->GetValue()) +
+		             "\"\nhttp_headers = { Authorization = \"Bearer " + from_wx(token->GetValue()) + "\" }\n");
+	});
+	auto hint = new wxStaticText(box, -1, _("Send the request header Authorization: Bearer <token>\nApply changes, then reconnect your client."));
+	hint->Wrap(dpi::FromDIP(p, 430));
+	connection->Add(hint, wxSizerFlags().Border());
 }
 
 /// Advanced preferences page
@@ -755,12 +846,19 @@ void Preferences::AddChangeableOption(std::string const& name) {
 	option_names.push_back(name);
 }
 
-void Preferences::OnOK(wxCommandEvent &event) {
-	OnApply(event);
-	EndModal(0);
-}
-
-void Preferences::OnApply(wxCommandEvent &) {
+void Preferences::OnApply(wxCommandEvent &event) {
+	auto mcp_change = pending_changes.lower_bound("MCP/");
+	if (mcp_change != pending_changes.end() && mcp_change->first.starts_with("MCP/")) {
+		auto option = [this](char const *name) -> agi::OptionValue const * {
+			auto it = pending_changes.find(name);
+			return it != pending_changes.end() ? it->second.get() : OPT_GET(name);
+		};
+		auto error = mcp::configure(option("MCP/Enabled")->GetBool(), option("MCP/Port")->GetInt(), option("MCP/Token")->GetString());
+		if (!error.empty()) {
+			wxMessageBox(error, "MCP", wxOK | wxICON_ERROR, this);
+			return;
+		}
+	}
 	for (auto const& change : pending_changes)
 		OPT_SET(change.first)->Set(change.second.get());
 	pending_changes.clear();
@@ -771,6 +869,7 @@ void Preferences::OnApply(wxCommandEvent &) {
 
 	applyButton->Enable(false);
 	config::opt->Flush();
+	if (event.GetId() == wxID_OK) EndModal(0);
 }
 
 void Preferences::OnResetDefault(wxCommandEvent&) {
@@ -786,6 +885,7 @@ void Preferences::OnResetDefault(wxCommandEvent&) {
 		if (!opt->IsDefault())
 			opt->Reset();
 	}
+	mcp::stop();
 	config::opt->Flush();
 
 	agi::hotkey::Hotkey def_hotkeys("", GET_DEFAULT_CONFIG(default_hotkey));
@@ -815,6 +915,7 @@ Preferences::Preferences(wxWindow *parent): wxDialog(parent, -1, _("Preferences"
 #ifdef WITH_VAPOURSYNTH
 	new OptionPage(book, this, _("VapourSynth"), VapourSynth, OptionPage::PAGE_SUB);
 #endif
+	new OptionPage(book, this, "MCP", MCP);
 	book->GetTreeCtrl()->ExpandAll();
 
 	// Size the book independently of which pages have been visited.
@@ -854,7 +955,7 @@ Preferences::Preferences(wxWindow *parent): wxDialog(parent, -1, _("Preferences"
 
 	applyButton->Enable(false);
 
-	Bind(wxEVT_BUTTON, &Preferences::OnOK, this, wxID_OK);
+	Bind(wxEVT_BUTTON, &Preferences::OnApply, this, wxID_OK);
 	Bind(wxEVT_BUTTON, &Preferences::OnApply, this, wxID_APPLY);
 	Bind(wxEVT_BUTTON, std::bind(&HelpButton::OpenPage, "Options"), wxID_HELP);
 	defaultButton->Bind(wxEVT_BUTTON, &Preferences::OnResetDefault, this);

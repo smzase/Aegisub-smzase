@@ -49,6 +49,7 @@
 #include "frame_main.h"
 #include "include/aegisub/context.h"
 #include "libresrc/libresrc.h"
+#include "mcp_server.h"
 #include "options.h"
 #include "project.h"
 #include "subs_controller.h"
@@ -385,6 +386,7 @@ bool AegisubApp::OnInit() {
 		auto const& args = argv.GetArguments();
 		if (args.size() > 1)
 			OpenFiles(wxArrayStringsAdapter(args.size() - 1, &args[1]));
+		mcp::start();
 	}
 	catch (agi::Exception const& e) {
 		wxMessageBox(to_wx(e.GetMessage()), _("Fatal error while initializing"));
@@ -409,6 +411,7 @@ bool AegisubApp::OnInit() {
 }
 
 int AegisubApp::OnExit() {
+	mcp::stop();
 	for (auto frame : frames)
 		delete frame;
 	frames.clear();
@@ -439,6 +442,11 @@ int AegisubApp::OnExit() {
 
 agi::Context& AegisubApp::NewProjectContext() {
 	auto frame = new FrameMain;
+	active_project_id = frame->context->project_id = next_project_id++;
+	frame->Bind(wxEVT_ACTIVATE, [this, id = active_project_id](wxActivateEvent &event) {
+		if (event.GetActive()) active_project_id = id;
+		event.Skip();
+	});
 	frame->Bind(wxEVT_DESTROY, [=, this](wxWindowDestroyEvent& evt) {
 		if (evt.GetWindow() != frame) {
 			evt.Skip();
@@ -452,6 +460,17 @@ agi::Context& AegisubApp::NewProjectContext() {
 	});
 	frames.push_back(frame);
 	return *frame->context;
+}
+
+std::vector<agi::Context *> AegisubApp::ProjectContexts() const {
+	std::vector<agi::Context *> result;
+	for (auto frame : frames) {
+		if (frame->IsBeingDeleted() || !frame->context || !frame->context->dialog) continue;
+		result.push_back(frame->context.get());
+		if (frame->context->project_id == active_project_id)
+			std::swap(result.front(), result.back());
+	}
+	return result;
 }
 
 void AegisubApp::CloseAll() {

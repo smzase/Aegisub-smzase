@@ -68,6 +68,7 @@ struct Context {
 	BaseGrid *subsGrid = nullptr;
 	std::unique_ptr<DialogManager> dialog;
 	FrameMain *frame = nullptr;
+	int project_id = 0;
 	VideoDisplay *videoDisplay = nullptr;
 
 	Context();

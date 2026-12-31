@@ -17,6 +17,7 @@
 #pragma once
 
 #include <libaegisub/fs.h>
+#include <libaegisub/scoped_ptr.h>
 #include <libaegisub/signal.h>
 
 #include <boost/container/list.hpp>
@@ -55,6 +56,7 @@ class SubsController : private agi::signal::ConnectionScope {
 	/// Needed to handle Save -> Undo -> Edit, which would result in the file
 	/// being marked unmodified if we reused commit IDs
 	int next_commit_id = 1;
+	bool suspend_save_on_change = false;
 
 	/// Timer for triggering autosaves
 	wxTimer autosave_timer;
@@ -93,6 +95,14 @@ public:
 
 	/// The file's path and filename if any, or platform-appropriate "untitled"
 	agi::fs::path Filename() const;
+	agi::fs::path const& FilePath() const { return filename; }
+	int Revision() const { return commit_id; }
+
+	/// Edits from an external client must not implicitly overwrite the document.
+	[[nodiscard]] auto SuspendAutoSaveOnChange() {
+		bool previous = std::exchange(suspend_save_on_change, true);
+		return agi::scoped_holder(&suspend_save_on_change, [previous](bool *flag) { *flag = previous; });
+	}
 
 	/// Does the file have unsaved changes?
 	bool IsModified() const { return commit_id != saved_commit_id; };
@@ -100,7 +110,8 @@ public:
 	/// @brief Load from a file
 	/// @param file File name
 	/// @param charset Character set of file
-	ProjectProperties Load(agi::fs::path const& file, const char *charset);
+	/// @param allow_scripts Permit the usual interactive prompt for local scripts
+	ProjectProperties Load(agi::fs::path const& file, const char *charset, bool allow_scripts = true);
 
 	/// @brief Save to a file
 	/// @param file Path to save to

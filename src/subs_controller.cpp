@@ -40,7 +40,18 @@
 
 #include <wx/msgdlg.h>
 
+#undef CreateDirectory
+
 namespace {
+	bool can_save(agi::fs::path const& filename, AssFile const& file) {
+		try {
+			return SubtitleFormat::GetWriter(filename)->CanSave(&file);
+		}
+		catch (...) {
+			return false;
+		}
+	}
+
 	void autosave_timer_changed(wxTimer *timer) {
 		int freq = OPT_GET("App/Auto/Save Every Seconds")->GetInt();
 		if (freq > 0 && OPT_GET("App/Auto/Save")->GetBool())
@@ -165,34 +176,37 @@ void SubsController::SetSelectionController(SelectionController *selection_contr
 	selection_connection = selection_controller->AddSelectionListener(&SubsController::OnSelectionChanged, this);
 }
 
-ProjectProperties SubsController::Load(agi::fs::path const& filename, const char *charset) {
+ProjectProperties SubsController::Load(agi::fs::path const& filename, const char *charset, bool allow_scripts) {
 	AssFile temp;
 
 	SubtitleFormat::GetReader(filename, charset)->ReadFile(&temp, filename, context->project->Timecodes(), charset);
+	if (!allow_scripts && !temp.Properties.automation_scripts.empty())
+		throw agi::InvalidInputException("Open subtitles referencing automation scripts manually in Aegisub.");
+
+	// A backup failure must leave the current file, history and selection intact.
+	if (OPT_GET("App/Auto/Backup")->GetBool() && can_save(filename, temp)) {
+		auto path_str = OPT_GET("Path/Auto/Backup")->GetString();
+		agi::fs::path path;
+		if (path_str.empty())
+			path = filename.parent_path();
+		else {
+			auto paths = *context->path;
+			paths.SetToken("?script", filename.parent_path());
+			path = paths.Decode(path_str);
+		}
+		agi::fs::CreateDirectory(path);
+		agi::fs::Copy(filename, path/(filename.stem().string() + ".ORIGINAL" + filename.extension().string()));
+	}
 
 	context->ass->swap(temp);
 	auto props = context->ass->Properties;
-
 	SetFileName(filename);
 
 	// Push the initial state of the file onto the undo stack
 	undo_stack.clear();
 	redo_stack.clear();
-	autosaved_commit_id = saved_commit_id = commit_id + 1;
+	autosaved_commit_id = saved_commit_id = next_commit_id;
 	context->ass->Commit("", AssFile::COMMIT_NEW);
-
-	// Save backup of file
-	if (CanSave() && OPT_GET("App/Auto/Backup")->GetBool()) {
-		auto path_str = OPT_GET("Path/Auto/Backup")->GetString();
-		agi::fs::path path;
-		if (path_str.empty())
-			path = filename.parent_path();
-		else
-			path = context->path->Decode(path_str);
-		agi::fs::CreateDirectory(path);
-		agi::fs::Copy(filename, path/(filename.stem().string() + ".ORIGINAL" + filename.extension().string()));
-	}
-
 	FileOpen(filename);
 	return props;
 }
@@ -203,6 +217,7 @@ void SubsController::Save(agi::fs::path const& filename, const char *encoding) {
 		throw agi::InvalidInputException("Unknown file type.");
 
 	int old_autosaved_commit_id = autosaved_commit_id, old_saved_commit_id = saved_commit_id;
+	auto old_filename = this->filename;
 	try {
 		autosaved_commit_id = saved_commit_id = commit_id;
 
@@ -218,6 +233,8 @@ void SubsController::Save(agi::fs::path const& filename, const char *encoding) {
 	catch (...) {
 		autosaved_commit_id = old_autosaved_commit_id;
 		saved_commit_id = old_saved_commit_id;
+		this->filename = old_filename;
+		context->project->SetSubtitlesFilename(old_filename);
 		throw;
 	}
 
@@ -225,13 +242,13 @@ void SubsController::Save(agi::fs::path const& filename, const char *encoding) {
 }
 
 void SubsController::Close() {
+	AssFile blank;
+	blank.LoadDefault(true, OPT_GET("Subtitle Format/ASS/Default Style Catalog")->GetString());
 	undo_stack.clear();
 	redo_stack.clear();
-	autosaved_commit_id = saved_commit_id = commit_id + 1;
+	autosaved_commit_id = saved_commit_id = next_commit_id;
 	filename.clear();
-	AssFile blank;
 	blank.swap(*context->ass);
-	context->ass->LoadDefault(true, OPT_GET("Subtitle Format/ASS/Default Style Catalog")->GetString());
 	context->ass->Commit("", AssFile::COMMIT_NEW);
 	FileOpen(filename);
 }
@@ -292,12 +309,7 @@ void SubsController::AutoSave() {
 }
 
 bool SubsController::CanSave() const {
-	try {
-		return SubtitleFormat::GetWriter(filename)->CanSave(context->ass.get());
-	}
-	catch (...) {
-		return false;
-	}
+	return can_save(filename, *context->ass);
 }
 
 void SubsController::SetFileName(agi::fs::path const& path) {
@@ -345,7 +357,7 @@ void SubsController::OnCommit(AssFileCommit c) {
 	while ((int)undo_stack.size() > depth)
 		undo_stack.pop_front();
 
-	if (undo_stack.size() > 1 && OPT_GET("App/Auto/Save on Every Change")->GetBool() && !filename.empty() && CanSave())
+	if (!suspend_save_on_change && undo_stack.size() > 1 && OPT_GET("App/Auto/Save on Every Change")->GetBool() && !filename.empty() && CanSave())
 		Save(filename);
 
 	*c.commit_id = commit_id;

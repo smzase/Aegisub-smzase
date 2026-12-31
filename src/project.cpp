@@ -148,6 +148,11 @@ bool Project::DoLoadSubtitles(agi::fs::path const& path, std::string encoding, P
 		return false;
 	}
 
+	RestoreSubtitleView(properties);
+	return true;
+}
+
+void Project::RestoreSubtitleView(ProjectProperties const& properties) {
 	Selection sel;
 	AssDialogue *active_line = nullptr;
 	if (!context->ass->Events.empty()) {
@@ -157,8 +162,12 @@ bool Project::DoLoadSubtitles(agi::fs::path const& path, std::string encoding, P
 	}
 	context->selectionController->SetSelectionAndActive(std::move(sel), active_line);
 	context->subsGrid->ScrollTo(properties.scroll_position);
+}
 
-	return true;
+void Project::LoadSubtitlesOnly(agi::fs::path const& path, std::string const& encoding) {
+	auto properties = context->subsController->Load(path, encoding.c_str(), false);
+	RestoreSubtitleView(properties);
+	UpdateRelativePaths();
 }
 
 void Project::LoadSubtitles(agi::fs::path path, std::string encoding, bool load_linked) {
@@ -177,10 +186,13 @@ void Project::SetSubtitlesFilename(agi::fs::path path) {
 	UpdateRelativePaths();
 }
 
-void Project::CloseSubtitles() {
+void Project::CloseSubtitles(bool unload_linked) {
 	context->subsController->Close();
 	context->path->SetToken("?script", "");
-	LoadUnloadFiles(context->ass->Properties);
+	if (unload_linked)
+		LoadUnloadFiles(context->ass->Properties);
+	else
+		UpdateRelativePaths();
 	auto line = &*context->ass->Events.begin();
 	context->selectionController->SetSelectionAndActive({line}, line);
 }
@@ -322,14 +334,20 @@ void Project::LoadUnloadFiles(ProjectProperties properties) {
 		DoLoadAudio(video, true);
 }
 
-void Project::DoLoadAudio(agi::fs::path const& path, bool quiet) {
+void Project::OpenAudioProvider(agi::fs::path const& path) {
 	if (!progress)
 		progress = new DialogProgress(context->parent);
 
-	std::unique_ptr<agi::AudioProvider> provider;
+	auto provider = GetAudioProvider(path, *context->path, progress);
+	audio_provider.swap(provider);
+	SetPath(audio_file, "?audio", "Audio", path);
+	AnnounceAudioProviderModified(audio_provider.get());
+}
+
+void Project::DoLoadAudio(agi::fs::path const& path, bool quiet) {
 	try {
 		try {
-			provider = GetAudioProvider(path, *context->path, progress);
+			OpenAudioProvider(path);
 		}
 		catch (agi::UserCancelException const&) { return; }
 		catch (...) {
@@ -354,14 +372,11 @@ void Project::DoLoadAudio(agi::fs::path const& path, bool quiet) {
 	catch (agi::Exception const& e) {
 		return ShowError(e.GetMessage());
 	}
-
-	audio_provider.swap(provider);
-	SetPath(audio_file, "?audio", "Audio", path);
-	AnnounceAudioProviderModified(audio_provider.get());
 }
 
-void Project::LoadAudio(agi::fs::path path) {
-	DoLoadAudio(path, false);
+void Project::LoadAudio(agi::fs::path path, bool interactive) {
+	if (interactive) DoLoadAudio(path, false);
+	else OpenAudioProvider(path);
 }
 
 void Project::CloseAudio() {
@@ -370,7 +385,7 @@ void Project::CloseAudio() {
 	SetPath(audio_file, "?audio", "", "");
 }
 
-bool Project::DoLoadVideo(agi::fs::path const& path) {
+bool Project::DoLoadVideo(agi::fs::path const& path, bool interactive) {
 	if (!progress)
 		progress = new DialogProgress(context->parent);
 
@@ -379,20 +394,26 @@ bool Project::DoLoadVideo(agi::fs::path const& path) {
 		context->frame->EnsureVideoBox();
 		video_provider = std::move(provider);
 	}
-	catch (agi::UserCancelException const&) { return false; }
+	catch (agi::UserCancelException const&) {
+		if (!interactive) throw;
+		return false;
+	}
 	catch (agi::fs::FileSystemError const& err) {
+		if (!interactive) throw;
 		config::mru->Remove("Video", path);
 		ShowError(to_wx(err.GetMessage()));
 		return false;
 	}
 	catch (VideoProviderError const& err) {
+		if (!interactive) throw;
 		ShowError(to_wx(err.GetMessage()));
 		return false;
 	}
 
 	AnnounceVideoProviderModified(video_provider.get());
 
-	UpdateVideoProperties(context->ass.get(), video_provider.get(), context->parent);
+	if (interactive)
+		UpdateVideoProperties(context->ass.get(), video_provider.get(), context->parent);
 	video_provider->LoadSubtitles(context->ass.get(), true);
 
 	timecodes = video_provider->GetFPS();
@@ -403,7 +424,7 @@ bool Project::DoLoadVideo(agi::fs::path const& path) {
 	SetPath(video_file, "?video", "Video", path);
 
 	std::string warning = video_provider->GetWarning();
-	if (!warning.empty())
+	if (interactive && !warning.empty())
 		wxMessageBox(to_wx(warning), _("Warning"), wxICON_WARNING | wxOK);
 
 	video_has_subtitles = false;
@@ -415,10 +436,10 @@ bool Project::DoLoadVideo(agi::fs::path const& path) {
 	return true;
 }
 
-void Project::LoadVideo(agi::fs::path path) {
+void Project::LoadVideo(agi::fs::path path, bool interactive) {
 	if (path.empty()) return;
-	if (!DoLoadVideo(path)) return;
-	if (OPT_GET("Video/Open Audio")->GetBool() && audio_file != video_file && video_provider->HasAudio())
+	if (!DoLoadVideo(path, interactive)) return;
+	if (interactive && OPT_GET("Video/Open Audio")->GetBool() && audio_file != video_file && video_provider->HasAudio())
 		DoLoadAudio(video_file, true);
 
 	double dar = video_provider->GetDAR();
@@ -445,7 +466,8 @@ void Project::DoLoadTimecodes(agi::fs::path const& path) {
 	AnnounceTimecodesModified(timecodes);
 }
 
-void Project::LoadTimecodes(agi::fs::path path) {
+void Project::LoadTimecodes(agi::fs::path path, bool interactive) {
+	if (!interactive) return DoLoadTimecodes(path);
 	try {
 		DoLoadTimecodes(path);
 	}
@@ -471,7 +493,8 @@ void Project::DoLoadKeyframes(agi::fs::path const& path) {
 	AnnounceKeyframesModified(keyframes);
 }
 
-void Project::LoadKeyframes(agi::fs::path path) {
+void Project::LoadKeyframes(agi::fs::path path, bool interactive) {
+	if (!interactive) return DoLoadKeyframes(path);
 	try {
 		DoLoadKeyframes(path);
 	}

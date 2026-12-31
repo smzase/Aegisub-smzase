@@ -62,11 +62,14 @@ class AegisubApp : public wxApp {
 	void OpenFiles(wxArrayStringsAdapter filenames);
 
 	std::vector<FrameMain *> frames;
+	int next_project_id = 1;
+	int active_project_id = 0;
 public:
 	AegisubApp();
 	AegisubLocale locale;
 
 	agi::Context& NewProjectContext();
+	std::vector<agi::Context *> ProjectContexts() const;
 	void CloseAll();
 
 	// Apple events

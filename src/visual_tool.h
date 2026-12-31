@@ -149,13 +149,14 @@ protected:
 	void GetLineClip(AssDialogue *diag, Vector2D &p1, Vector2D &p2, bool &inverse);
 	std::string GetLineVectorClip(AssDialogue *diag, int &scale, bool &inverse);
 
-	void RemoveOverride(AssDialogue *line, std::string const& tag);
-	void SetOverride(AssDialogue* line, std::string const& tag, std::string const& value);
 	void SetSelectedOverride(std::string const& tag, std::string const& value);
 
 	VisualToolBase(VideoDisplay *parent, agi::Context *context);
 
 public:
+	static void RemoveOverride(AssDialogue *line, std::string const& tag);
+	static void SetOverride(AssDialogue *line, std::string const& tag, std::string const& value);
+
 	/// Convert a point from video to script coordinates
 	Vector2D ToScriptCoords(Vector2D point) const;
 	/// Convert a point from script to video coordinates

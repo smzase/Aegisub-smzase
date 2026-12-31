@@ -21,6 +21,7 @@
 
 #include <atomic>
 #include <concepts>
+#include <iosfwd>
 #include <memory>
 #include <vector>
 
@@ -111,5 +112,7 @@ std::unique_ptr<AudioProvider> CreateHDAudioProvider(std::unique_ptr<AudioProvid
                                                      agi::fs::path const& dir);
 std::unique_ptr<AudioProvider> CreateRAMAudioProvider(std::unique_ptr<AudioProvider> source_provider);
 
+/// Write a PCM WAV covering [start_time, end_time) in milliseconds.
+void WriteAudioClip(AudioProvider const& provider, std::ostream& stream, int start_time, int end_time);
 void SaveAudioClip(AudioProvider const& provider, agi::fs::path const& path, int start_time, int end_time);
 }

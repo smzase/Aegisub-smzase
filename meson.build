@@ -162,19 +162,11 @@ endif
 use_bundled_boost = force_all_fallbacks or force_fallback_for.contains('boost')
 
 if not use_bundled_boost
-    boost_dep = dependency('boost', version: '>=1.70.0',
+    # Use the bundled headers on systems predating Boost.JSON's string_view support.
+    boost_dep = dependency('boost', version: '>=1.83.0',
                             modules: boost_modules,
                             required: false,
                             static: boost_static)
-
-    if boost_dep.version().version_compare('<1.77.0')
-        # boost regex is header-only since version 1.77.0, and some distributions have stopped shipping the stub module since then.
-        # So we need to require boost.regex for older versions but can't require it for newer versions.
-        boost_dep = dependency('boost', version: '>=1.70.0',
-                                modules: boost_modules + ['regex'],
-                                required: false,
-                                static: boost_static)
-    endif
 endif
 
 if use_bundled_boost or not boost_dep.found()

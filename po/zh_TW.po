@@ -6144,6 +6144,79 @@ msgstr "本地字幕腳本"
 msgid "Autoreload on Export"
 msgstr "自動重新載入輸出"
 
+#: ../src/preferences.cpp
+msgid "Local MCP server"
+msgstr "本機 MCP 伺服器"
+
+#: ../src/preferences.cpp
+msgid "Enable MCP on this computer"
+msgstr "在本機啟用 MCP"
+
+#: ../src/preferences.cpp
+msgid "Port number"
+msgstr "連接埠"
+
+#: ../src/preferences.cpp
+msgid "Client permissions"
+msgstr "用戶端權限"
+
+#: ../src/preferences.cpp
+msgid "Connected clients can read open projects, subtitles, video frames, audio clips and waveforms."
+msgstr "已連線的用戶端可讀取已開啟的專案、字幕、影片畫格、音訊片段與波形。"
+
+#: ../src/preferences.cpp
+msgid "Allow editing, selection and playback control"
+msgstr "允許編輯字幕、調整選取範圍與控制播放"
+
+#: ../src/preferences.cpp
+msgid "Allow opening, closing, saving and exporting files"
+msgstr "允許開啟、關閉、儲存與匯出檔案"
+
+#: ../src/preferences.cpp
+msgid "Client setup (Streamable HTTP)"
+msgstr "用戶端連線（Streamable HTTP）"
+
+#: ../src/preferences.cpp
+msgid "Bearer token generated when enabled"
+msgstr "啟用時自動產生存取權杖"
+
+#: ../src/preferences.cpp
+msgid "Copy token"
+msgstr "複製權杖"
+
+#: ../src/preferences.cpp
+msgid "Generate new token"
+msgstr "重新產生權杖"
+
+#: ../src/preferences.cpp
+msgid "Copy Codex config"
+msgstr "複製 Codex 設定"
+
+#: ../src/preferences.cpp
+msgid "Send the request header Authorization: Bearer <token>\nApply changes, then reconnect your client."
+msgstr "請在請求標頭中填入 Authorization: Bearer <權杖>\n套用變更後，請重新連線。"
+
+#: ../src/mcp_server.cpp
+msgid "Choose a port between 1024 and 65535."
+msgstr "請選擇 1024 到 65535 之間的連接埠。"
+
+#: ../src/mcp_server.cpp
+msgid "Could not start the MCP server. Check the port and try again."
+msgstr "MCP 伺服器啟動失敗，請檢查連接埠是否被占用。"
+
+#: ../src/mcp_server.cpp
+#, c-format
+msgid "Listening on port %d"
+msgstr "正在監聽連接埠 %d"
+
+#: ../src/mcp_server.cpp
+msgid "Generate a new MCP token."
+msgstr "請重新產生 MCP 權杖。"
+
+#: ../src/mcp_server.cpp
+msgid "Server stopped"
+msgstr "伺服器已停止"
+
 #: ../src/preferences.cpp:397
 msgid "Advanced"
 msgstr "進階"

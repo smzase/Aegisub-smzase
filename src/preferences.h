@@ -41,7 +41,6 @@ private:
 	std::vector<Thunk> pending_callbacks;
 	std::vector<std::string> option_names;
 
-	void OnOK(wxCommandEvent &);
 	void OnCancel(wxCommandEvent &);
 	void OnApply(wxCommandEvent &);
 	void OnResetDefault(wxCommandEvent&);
