@@ -56,10 +56,15 @@
 #include <algorithm>
 #include <cmath>
 #include <wx/combobox.h>
+#include <wx/dcclient.h>
 #include <wx/display.h>
 #include <wx/menu.h>
 #include <wx/textctrl.h>
 #include <wx/toolbar.h>
+
+#ifdef __WXMSW__
+#include <wx/scopeguard.h>
+#endif
 
 #ifdef HAVE_OPENGL_GL_H
 #include <OpenGL/gl.h>
@@ -74,6 +79,44 @@ wxGLAttributes buildGLAttributes() {
 	wxGLAttributes attrs;
 	attrs.PlatformDefaults().RGBA().MinRGBA(8, 8, 8, 0).DoubleBuffer().Stencil(8).EndList();
 	return attrs;
+}
+
+void layoutVideoBox(wxWindow *videoBox, [[maybe_unused]] bool resizing) {
+	auto panel = videoBox->GetParent();
+#ifdef __WXMSW__
+	// Buffer the grid, audio and edit panes separately. Compositing their
+	// common parent would briefly cover the OpenGL canvas with a black frame.
+	std::vector<wxWindow *> panes;
+	if (resizing && !panel->IsFrozen()) {
+		for (auto pane : panel->GetChildren()) {
+			if (pane == videoBox || pane->GetChildren().empty() || pane->IsFrozen()) continue;
+			// WM_SETREDRAW(TRUE) would show a previously hidden pane.
+			if (::IsWindowVisible(pane->GetHWND())) panes.push_back(pane);
+		}
+	}
+
+	// Suppress pixel copies while moving each container. wxWindow::Freeze()
+	// would also freeze and invalidate every button and text control inside it.
+	for (auto pane : panes)
+		::SendMessage(pane->GetHWND(), WM_SETREDRAW, FALSE, 0);
+	auto repaint = wxMakeGuard([panel, &panes] {
+		for (auto pane : panes) {
+			::SendMessage(pane->GetHWND(), WM_SETREDRAW, TRUE, 0);
+			bool const buffered = pane->IsDoubleBuffered();
+			if (!buffered) pane->SetDoubleBuffered(true);
+			::RedrawWindow(pane->GetHWND(), nullptr, nullptr,
+				RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
+			if (!buffered) pane->SetDoubleBuffered(false);
+		}
+
+		// Moving panes with redraw disabled leaves their old pixels in the
+		// sizer margins. Repaint just the parent background, not the GL canvas.
+		if (!panes.empty())
+			::RedrawWindow(panel->GetHWND(), nullptr, nullptr,
+				RDW_INVALIDATE | RDW_ERASE | RDW_NOCHILDREN | RDW_UPDATENOW);
+	});
+#endif
+	panel->Layout();
 }
 
 }
@@ -115,6 +158,8 @@ VideoDisplay::VideoDisplay(wxToolBar *toolbar, bool freeSize, wxComboBox *zoomBo
 	con->videoController->Bind(EVT_FRAME_READY, &VideoDisplay::UploadFrameData, this);
 	connections = agi::signal::make_vector({
 		con->project->AddVideoProviderListener([this] (AsyncVideoProvider *provider) {
+			zoom_timer.Stop();
+			wheelRemainder = 0;
 			if (provider && render_failed) {
 				Unload();
 				render_failed = false;
@@ -129,8 +174,12 @@ VideoDisplay::VideoDisplay(wxToolBar *toolbar, bool freeSize, wxComboBox *zoomBo
 		LOG_E("video/display") << "Failed to enable touch events.";
 	}
 
-	Bind(wxEVT_PAINT, std::bind(&VideoDisplay::Render, this));
+	Bind(wxEVT_PAINT, [this](wxPaintEvent&) {
+		wxPaintDC dc(this);
+		Render();
+	});
 	hover_timer.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { Render(); });
+	zoom_timer.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { SetWindowZoom(pendingZoom); });
 	Bind(wxEVT_SIZE, &VideoDisplay::OnSizeEvent, this);
 	Bind(wxEVT_CONTEXT_MENU, &VideoDisplay::OnContextMenu, this);
 	Bind(wxEVT_ENTER_WINDOW, &VideoDisplay::OnMouseEvent, this);
@@ -146,7 +195,7 @@ VideoDisplay::VideoDisplay(wxToolBar *toolbar, bool freeSize, wxComboBox *zoomBo
 	Bind(wxEVT_GESTURE_ZOOM, &VideoDisplay::OnGestureZoom, this);
 
 	Bind(wxEVT_DPI_CHANGED, [this] (wxDPIChangedEvent &e) {
-		double new_zoom = windowZoomValue * GetContentScaleFactor() / scale_factor;
+		double new_zoom = GetWindowZoom() * GetContentScaleFactor() / scale_factor;
 		scale_factor = GetContentScaleFactor();
 		SetWindowZoom(new_zoom);
 		e.Skip();
@@ -254,14 +303,15 @@ void VideoDisplay::Render() try {
 
 	if (!content_height || !content_width)
 		PositionVideo();
-	if (render_failed) return;
 
 	wxSize client_size = GetClientSize();
 	client_size = wxSize(std::max(1, client_size.GetWidth()), std::max(1, client_size.GetHeight()));
 
-	videoOut->Render(client_size.GetWidth() * scale_factor, client_size.GetHeight() * scale_factor,
+	// The video projection and the visual tools both use the full canvas.
+	auto const pixels = client_size * scale_factor;
+	E(glViewport(0, 0, pixels.GetWidth(), pixels.GetHeight()));
+	videoOut->Render(pixels.GetWidth(), pixels.GetHeight(),
 		content_left, content_bottom, content_width, content_height);
-	E(glViewport(0, 0, client_size.GetWidth() * scale_factor, client_size.GetHeight() * scale_factor));
 
 	E(glMatrixMode(GL_PROJECTION));
 	E(glLoadIdentity());
@@ -416,8 +466,6 @@ void VideoDisplay::PositionVideo(bool preserveContentSize) {
 		tool->SetDisplayArea(content_left / scale_factor, content_top / scale_factor,
 		                     content_width / scale_factor, content_height / scale_factor);
 	}
-
-	Render();
 }
 
 void VideoDisplay::FitClientSizeToVideo() {
@@ -443,18 +491,19 @@ void VideoDisplay::FitClientSizeToVideo() {
 	else {
 		SetMinClientSize(newViewportSize / scale_factor);
 		SetMaxClientSize(newViewportSize / scale_factor);
-
-		GetGrandParent()->Layout();
+		layoutVideoBox(GetParent(), tool && newViewportSize != viewportSize);
 	}
 
 	UpdateViewportSize(true, newViewportSize); // must be called after setting the client size
 	PositionVideo();
+	Refresh(false);
 }
 
 void VideoDisplay::OnSizeEvent(wxSizeEvent &) {
 	bool preserveContentSize = freeSize && IsContentZoomActive();
 	if (freeSize) UpdateViewportSize(false);
 	PositionVideo(preserveContentSize);
+	Refresh(false);
 }
 
 void VideoDisplay::OnMouseEvent(wxMouseEvent& event) {
@@ -483,7 +532,7 @@ void VideoDisplay::OnMouseLeave(wxMouseEvent& event) {
 }
 
 void VideoDisplay::OnMouseWheel(wxMouseEvent& event) {
-	if (int wheel = event.GetWheelRotation()) {
+	if (int wheel = event.GetWheelRotation(); wheel && event.GetWheelDelta() > 0) {
 		if (ForwardMouseWheelEvent(this, event)) {
 			const char *opt = "Scroll Action";
 			if (event.CmdDown() && event.ShiftDown()) {
@@ -502,7 +551,9 @@ void VideoDisplay::OnMouseWheel(wxMouseEvent& event) {
 					dir = -1;
 					[[fallthrough]];
 				case SCALE_VIDEO:
-					SetWindowZoom(windowZoomValue + dir * .125 * (wheel / event.GetWheelDelta()));
+					wheelRemainder += dir * wheel;
+					StepWindowZoom(wheelRemainder / event.GetWheelDelta());
+					wheelRemainder %= event.GetWheelDelta();
 					break;
 
 				case ZOOM_VIDEO_REV:
@@ -562,6 +613,7 @@ void VideoDisplay::Pan(Vector2D delta) {
 	pan_x += delta.X() * scale_factor;
 	pan_y += delta.Y() * scale_factor;
 	PositionVideo();
+	Render();
 }
 
 void VideoDisplay::OnContextMenu(wxContextMenuEvent&) {
@@ -574,8 +626,24 @@ void VideoDisplay::OnKeyDown(wxKeyEvent &event) {
 	hotkey::check("Video", con, event);
 }
 
+void VideoDisplay::StepWindowZoom(int steps) {
+	if (!steps) return;
+	double value = std::clamp(GetWindowZoom() + steps * .125, .125, 10.);
+	if (value == windowZoomValue) {
+		zoom_timer.Stop();
+		return;
+	}
+
+	// Process queued steps together before resizing the grid and editors.
+	pendingZoom = value;
+	if (zoom_timer.IsRunning()) return;
+	if (freeSize || !zoom_timer.StartOnce(1))
+		SetWindowZoom(value);
+}
+
 void VideoDisplay::SetWindowZoom(double value) {
 	if (!std::isfinite(value) || value <= 0) return;
+	zoom_timer.Stop();
 	windowZoomValue = std::clamp(value, .125, 10.);
 	size_t selIndex = windowZoomValue / .125 - 1;
 	if (selIndex < zoomBox->GetCount())
@@ -621,6 +689,7 @@ void VideoDisplay::ZoomAndPan(double newZoomValue, Vector2D anchorPoint, wxPoint
 	contentZoomValue = newZoomValue;
 
 	PositionVideo();
+	Render();
 }
 
 void VideoDisplay::ResetContentZoom() {
@@ -628,15 +697,13 @@ void VideoDisplay::ResetContentZoom() {
 	pan_y = 0;
 	contentZoomValue = 1;
 	PositionVideo();
+	Render();
 }
 
 void VideoDisplay::SetWindowZoomFromBox(wxCommandEvent &) {
 	int sel = zoomBox->GetSelection();
-	if (sel != wxNOT_FOUND) {
-		windowZoomValue = (sel + 1) * .125;
-		con->ass->Properties.video_zoom = windowZoomValue;
-		FitClientSizeToVideo();
-	}
+	if (sel != wxNOT_FOUND)
+		SetWindowZoom((sel + 1) * .125);
 }
 
 void VideoDisplay::SetWindowZoomFromBoxText(wxCommandEvent &) {
@@ -665,6 +732,7 @@ void VideoDisplay::SetTool(std::unique_ptr<VisualToolBase> new_tool) {
 		// FitClientSizeToVideo fits the window to the video, which we don't want to do
 		GetGrandParent()->Layout();
 		PositionVideo();
+		Refresh(false);
 	}
 }
 
@@ -678,6 +746,8 @@ Vector2D VideoDisplay::GetMousePosition() const {
 }
 
 void VideoDisplay::Unload() {
+	zoom_timer.Stop();
+	wheelRemainder = 0;
 	if (hover_timer.IsRunning())
 		hover_timer.Stop();
 	if (glContext) {

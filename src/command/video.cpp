@@ -780,7 +780,7 @@ struct video_zoom_in final : public validator_video_attached {
 	STR_HELP("Zoom video in")
 
 	void operator()(agi::Context *c) override {
-		c->videoDisplay->SetWindowZoom(c->videoDisplay->GetWindowZoom() + .125);
+		c->videoDisplay->StepWindowZoom(1);
 	}
 };
 
@@ -792,7 +792,7 @@ struct video_zoom_out final : public validator_video_attached {
 	STR_HELP("Zoom video out")
 
 	void operator()(agi::Context *c) override {
-		c->videoDisplay->SetWindowZoom(c->videoDisplay->GetWindowZoom() - .125);
+		c->videoDisplay->StepWindowZoom(-1);
 	}
 };
 }

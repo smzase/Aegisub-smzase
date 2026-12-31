@@ -101,6 +101,11 @@ class VideoDisplay final : public wxGLCanvas {
 
 	/// The current window zoom level, that is, the ratio of the viewport size to the original video resolution.
 	double windowZoomValue;
+	/// Combine queued wheel and shortcut steps into one docked layout.
+	wxTimer zoom_timer;
+	double pendingZoom = 1;
+	/// Accumulated rotation from high-resolution wheels, in wheel delta units.
+	int wheelRemainder = 0;
 
 	/// The zoom level of the video inside the viewport.
 	double contentZoomValue = 1;
@@ -239,8 +244,10 @@ public:
 	/// @brief Set the window zoom level
 	/// @param value The new zoom level
 	void SetWindowZoom(double value);
-	/// @brief Get the current window zoom level
-	double GetWindowZoom() const { return windowZoomValue; }
+	/// Adjust window zoom by a number of 12.5 percentage point steps.
+	void StepWindowZoom(int steps);
+	/// Get the requested zoom level, including any queued steps.
+	double GetWindowZoom() const { return zoom_timer.IsRunning() ? pendingZoom : windowZoomValue; }
 
 	/// @brief Reset content zoom and pan
 	void ResetContentZoom();
