@@ -1111,8 +1111,7 @@ void VisualToolTransform::OnMouseEvent(wxMouseEvent& event) {
 			parent->RequestHoverRedraw();
 		}
 	}
-	else if (event.LeftDClick() && !dragging) {
-		if (Hit(p) != Pivot) return Finish(true);
+	else if (event.LeftDClick() && !dragging && Hit(p) == Pivot) {
 		state.custom_pivot = {};
 		state.anchor = {.5f, .5f};
 		Record(_("Reference point"));
