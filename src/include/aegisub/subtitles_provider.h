@@ -34,6 +34,7 @@
 
 #pragma once
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -41,13 +42,16 @@
 class AssFile;
 struct VideoFrame;
 
+// Replacement event records keyed by source row. Never applied to the file.
+using SubtitlePreview = std::map<int, std::vector<std::string>>;
+
 class SubtitlesProvider {
 	std::vector<char> buffer;
 	virtual void LoadSubtitles(const char *data, size_t len)=0;
 
 public:
 	virtual ~SubtitlesProvider() = default;
-	void LoadSubtitles(AssFile *subs, int time = -1);
+	void LoadSubtitles(AssFile *subs, int time = -1, SubtitlePreview const& preview = {});
 	virtual void DrawSubtitles(VideoFrame &dst, double time)=0;
 	virtual void Reinitialize() { }
 };

@@ -367,19 +367,30 @@ void SubsController::OnTextSelectionChanged() {
 }
 
 void SubsController::Undo() {
-	if (undo_stack.size() <= 1) return;
-	redo_stack.splice(redo_stack.end(), undo_stack, std::prev(undo_stack.end()));
-
-	commit_id = undo_stack.back().commit_id;
-
-	text_selection_connection.Block();
-	undo_stack.back().Apply(context);
-	text_selection_connection.Unblock();
+	JumpToHistory(static_cast<int>(undo_stack.size()) - 2);
 }
 
 void SubsController::Redo() {
-	if (redo_stack.empty()) return;
-	undo_stack.splice(undo_stack.end(), redo_stack, std::prev(redo_stack.end()));
+	JumpToHistory(static_cast<int>(undo_stack.size()));
+}
+
+std::pair<std::vector<wxString>, int> SubsController::History() const {
+	std::vector<wxString> labels;
+	for (auto const& item : undo_stack) labels.push_back(item.undo_description);
+	for (auto it = redo_stack.rbegin(); it != redo_stack.rend(); ++it)
+		labels.push_back(it->undo_description);
+	return {std::move(labels), static_cast<int>(undo_stack.size()) - 1};
+}
+
+void SubsController::JumpToHistory(int index) {
+	if (index < 0 || size_t(index) >= undo_stack.size() + redo_stack.size()) return;
+	size_t count = size_t(index) + 1;
+	if (count == undo_stack.size()) return;
+	// Move snapshots without replaying every intermediate state in the UI.
+	while (undo_stack.size() > count)
+		redo_stack.splice(redo_stack.end(), undo_stack, std::prev(undo_stack.end()));
+	while (undo_stack.size() < count)
+		undo_stack.splice(undo_stack.end(), redo_stack, std::prev(redo_stack.end()));
 
 	commit_id = undo_stack.back().commit_id;
 

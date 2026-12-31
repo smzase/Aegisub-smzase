@@ -16,9 +16,11 @@
 
 #include "command.h"
 
+#include "../frame_main.h"
 #include "../include/aegisub/context.h"
 #include "../libresrc/libresrc.h"
 #include "../project.h"
+#include "../video_controller.h"
 #include "../video_display.h"
 #include "../visual_tool_clip.h"
 #include "../visual_tool_cross.h"
@@ -28,6 +30,7 @@
 #include "../visual_tool_rotatez.h"
 #include "../visual_tool_scale.h"
 #include "../visual_tool_shape.h"
+#include "../visual_tool_transform.h"
 #include "../visual_tool_vector_clip.h"
 
 
@@ -184,6 +187,25 @@ namespace {
 			return vector_icon(R"(<path d="M4 25Q4 3 24 5L18 25Z" fill="#aad5ff" stroke="#803000" stroke-width="2"/>
 				<path d="M2 23h5v5H2zM21 3h5v5h-5z" fill="white" stroke="red" stroke-width="2"/>
 				<path d="M14 27l2-6L27 10l4 4-11 11z" fill="#ffce62" stroke="#803000" stroke-width="1.5"/>)", height, GETBUNDLE(visual_vector_clip_drag, height));
+		}
+	};
+
+	struct visual_mode_transform final : public visual_tool_command<VisualToolTransform> {
+		CMD_NAME("video/tool/transform")
+		// A standalone menu action, not a toolbar radio group. wxWidgets
+		// preselects a lone radio item and ignores clicks on it.
+		CMD_TYPE(COMMAND_VALIDATE)
+		CMD_ICON(visual_scale)
+		STR_MENU("Free Transform")
+		STR_DISP("Free Transform")
+		STR_HELP("Transform selected text and drawings in the video")
+		void operator()(agi::Context *c) override {
+			if (!Validate(c) || !c->videoDisplay) return;
+			c->videoController->Stop();
+			c->frame->SetDisplayMode(1, -1);
+			if (!IsActive(c)) visual_tool_command<VisualToolTransform>::operator()(c);
+			else c->videoDisplay->SetSubTool(0);
+			c->videoDisplay->SetFocus();
 		}
 	};
 
@@ -401,6 +423,7 @@ namespace cmd {
 		reg(std::make_unique<visual_mode_vector_clip>());
 		reg(std::make_unique<visual_mode_drawing>());
 		reg(std::make_unique<visual_mode_shape>());
+		reg(std::make_unique<visual_mode_transform>());
 
 		reg(std::make_unique<visual_mode_vclip_drag>());
 		reg(std::make_unique<visual_mode_vclip_line>());

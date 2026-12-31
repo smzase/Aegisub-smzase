@@ -17,6 +17,7 @@
 #pragma once
 
 #include "include/aegisub/video_provider.h"
+#include "include/aegisub/subtitles_provider.h"
 
 #include <libaegisub/exception.h>
 #include <libaegisub/fs.h>
@@ -57,6 +58,7 @@ class AsyncVideoProvider {
 
 	/// Row lookup into the worker's copy. Only full loads change the order.
 	std::vector<AssDialogue *> rows;
+	SubtitlePreview preview;
 
 	/// The preview contains just the events visible at this timestamp.
 	static constexpr double NEW_SUBS_FILE = -1;
@@ -97,6 +99,8 @@ public:
 	/// This function only supports changes to a single existing line, and not
 	/// insertions or deletions.
 	void UpdateSubtitles(const AssDialogue *changed) throw();
+	/// Replace only the selected rows for visual editing. Empty restores the file.
+	void SetSubtitlePreview(SubtitlePreview replacements);
 
 	/// @brief Queue a request for a frame
 	/// @brief frame Frame number

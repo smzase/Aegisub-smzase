@@ -333,7 +333,7 @@ void VideoDisplay::Render() try {
 		}
 	}
 
-	if ((mouse_pos || !autohideTools->GetBool()) && tool)
+	if (tool && (mouse_pos || !autohideTools->GetBool() || tool->AlwaysShow()))
 		tool->Draw();
 
 	SwapBuffers();
@@ -617,9 +617,11 @@ void VideoDisplay::Pan(Vector2D delta) {
 }
 
 void VideoDisplay::OnContextMenu(wxContextMenuEvent&) {
-	if (!context_menu) context_menu = menu::GetMenu("video_context", (wxID_HIGHEST + 1) + 9000, con);
+	// Tool-specific items can change between two clicks (mode, selection).
+	auto popup = menu::GetMenu("video_context", (wxID_HIGHEST + 1) + 9000, con);
+	if (tool) tool->PrependContextMenu(*popup);
 	SetCursor(wxNullCursor);
-	menu::OpenPopupMenu(context_menu.get(), this);
+	menu::OpenPopupMenu(popup.get(), this);
 }
 
 void VideoDisplay::OnKeyDown(wxKeyEvent &event) {

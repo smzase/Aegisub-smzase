@@ -69,8 +69,6 @@ class VideoDisplay final : public wxGLCanvas {
 
 	agi::Context *con;
 
-	std::unique_ptr<wxMenu> context_menu;
-
 	/// The size in physical pixels of the ideal viewport at the current window zoom level.
 	/// Includes any letter- or pillarboxing if applicable and is unaffected by content
 	/// zoom level and panning.

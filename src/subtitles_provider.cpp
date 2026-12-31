@@ -68,7 +68,7 @@ std::unique_ptr<SubtitlesProvider> SubtitlesProviderFactory::GetProvider(agi::Ba
 	throw error;
 }
 
-void SubtitlesProvider::LoadSubtitles(AssFile *subs, int time) {
+void SubtitlesProvider::LoadSubtitles(AssFile *subs, int time, SubtitlePreview const& preview) {
 	buffer.clear();
 
 	auto push_header = [&](const char *str) {
@@ -100,8 +100,10 @@ void SubtitlesProvider::LoadSubtitles(AssFile *subs, int time) {
 
 	push_header("[Events]\n");
 	for (auto const& line : subs->Events) {
-		if (!line.Comment && (time < 0 || !(line.Start > time || line.End <= time)))
-			push_line(line.GetEntryData());
+		if (line.Comment || (time >= 0 && (line.Start > time || line.End <= time))) continue;
+		auto replacement = preview.find(line.Row);
+		if (replacement == preview.end()) push_line(line.GetEntryData());
+		else for (auto const& record : replacement->second) push_line(record);
 	}
 
 	LoadSubtitles(&buffer[0], buffer.size());

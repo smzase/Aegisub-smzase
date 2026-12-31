@@ -8251,3 +8251,176 @@ msgstr "圆角半径（像素）："
 #: ../src/visual_tool_shape.cpp
 msgid "Blur:"
 msgstr "模糊："
+
+#: ../src/libresrc/default_menu_platform.json ../src/libresrc/osx/default_menu.json
+msgctxt "Menu bar"
+msgid "Typesettin&g"
+msgstr "屏幕字(&G)"
+
+#: ../src/command/vis_tool.cpp
+msgid "Free Transform"
+msgstr "自由变换"
+
+#: ../src/command/vis_tool.cpp
+msgid "Transform selected text and drawings in the video"
+msgstr "在视频中变换所选文字与绘图"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Skew"
+msgstr "斜切"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Distort"
+msgstr "扭曲"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Perspective"
+msgstr "透视"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Warp"
+msgstr "变形"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Rotate 180°"
+msgstr "旋转 180 度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Rotate 90° Clockwise"
+msgstr "顺时针旋转 90 度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Rotate 90° Counterclockwise"
+msgstr "逆时针旋转 90 度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Flip Horizontal"
+msgstr "水平翻转"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Flip Vertical"
+msgstr "垂直翻转"
+
+#: ../src/visual_tool_transform.cpp
+msgid "X position (pixels)"
+msgstr "水平位置（像素）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Y position (pixels)"
+msgstr "垂直位置（像素）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Width (%)"
+msgstr "宽度（%）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Height (%)"
+msgstr "高度（%）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Rotation (degrees)"
+msgstr "旋转角度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Horizontal skew (degrees)"
+msgstr "水平斜切角度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Vertical skew (degrees)"
+msgstr "垂直斜切角度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Select a visible subtitle line"
+msgstr "请选择当前帧可见的字幕行"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Reference point"
+msgstr "变换参考点"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Maintain aspect ratio"
+msgstr "保持宽高比"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Coarse"
+msgstr "粗略"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Fine"
+msgstr "精细"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Warp sampling quality"
+msgstr "变形采样精度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Sampling:"
+msgstr "采样："
+
+#: ../src/visual_tool_transform.cpp
+msgid "Rotate selection"
+msgstr "旋转选区"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Resize selection"
+msgstr "缩放选区"
+
+#: ../src/visual_tool_transform.cpp
+msgid "More transform options"
+msgstr "更多变换参数"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Cancel transform (Esc)"
+msgstr "取消变换（Esc）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Apply transform (Enter)"
+msgstr "应用变换（Enter）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "History"
+msgstr "历史记录"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Initial state"
+msgstr "初始状态"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Move"
+msgstr "移动"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Subtitle history"
+msgstr "字幕历史记录"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Discard the pending transform and switch to this subtitle revision?"
+msgstr "放弃尚未应用的变换，切换到这一步字幕历史记录吗？"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Warp requires static text or a single ASS drawing."
+msgstr "变形仅支持静态文字或单个 ASS 绘图。"
+
+#: ../src/visual_tool_transform.cpp
+msgid "This selection cannot be transformed to that shape."
+msgstr "无法将所选字幕变换为该形状。"
+
+#: ../src/text_to_shape.cpp
+msgid "Converting text to shapes is only implemented on Windows so far."
+msgstr "目前仅在 Windows 上支持将文字转换为绘图。"
+
+#: ../src/text_to_shape.cpp
+msgid "The line already mixes text with a drawing."
+msgstr "此行同时包含文字和绘图。"
+
+#: ../src/text_to_shape.cpp
+msgid "The line is karaoke timed, and the syllables would be lost."
+msgstr "此行包含卡拉 OK 时间标签，转换后会丢失音节。"
+
+#: ../src/text_to_shape.cpp
+msgid "The outline of the text could not be read from the font."
+msgstr "无法从字体中读取文字轮廓。"
+
+#: ../src/text_to_shape.cpp
+msgid "The text is wider than the margins allow, so the renderer would break it into rows this cannot work out yet."
+msgstr "文字超出可用宽度，请先手动换行再变形。"

@@ -7,6 +7,7 @@
         { "submenu" : "main/timing",   "tlcontext": "Menu bar", "text" : "&Timing" },
         { "submenu" : "main/video",    "tlcontext": "Menu bar", "text" : "&Video" },
         { "submenu" : "main/audio",    "tlcontext": "Menu bar", "text" : "&Audio" },
+        { "submenu" : "main/typesetting", "tlcontext": "Menu bar", "text" : "Typesettin&g" },
         { "special" : "automation",    "tlcontext": "Menu bar", "text" : "A&utomation" },
         { "submenu" : "main/window",   "tlcontext": "Menu bar", "text" : "Window" },
         { "submenu" : "main/help",     "tlcontext": "Menu bar", "text" : "&Help", "special" : "help" }

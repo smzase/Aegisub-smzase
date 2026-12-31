@@ -20,6 +20,8 @@
 #include <libaegisub/signal.h>
 
 #include <boost/container/list.hpp>
+#include <utility>
+#include <vector>
 #include <wx/timer.h>
 
 class SelectionController;
@@ -128,6 +130,9 @@ public:
 	void Undo();
 	/// @brief Redo the last undone changes
 	void Redo();
+	/// Oldest first, including redo states. The integer is the current index.
+	std::pair<std::vector<wxString>, int> History() const;
+	void JumpToHistory(int index);
 	/// Check if undo stack is empty
 	bool IsUndoStackEmpty() const { return undo_stack.size() <= 1; };
 	/// Check if redo stack is empty

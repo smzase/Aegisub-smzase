@@ -7490,3 +7490,176 @@ msgstr "圓角半徑（像素）："
 #: ../src/visual_tool_shape.cpp
 msgid "Blur:"
 msgstr "模糊："
+
+#: ../src/libresrc/default_menu_platform.json ../src/libresrc/osx/default_menu.json
+msgctxt "Menu bar"
+msgid "Typesettin&g"
+msgstr "螢幕字(&G)"
+
+#: ../src/command/vis_tool.cpp
+msgid "Free Transform"
+msgstr "自由變換"
+
+#: ../src/command/vis_tool.cpp
+msgid "Transform selected text and drawings in the video"
+msgstr "在影片中變換所選文字與繪圖"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Skew"
+msgstr "斜切"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Distort"
+msgstr "扭曲"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Perspective"
+msgstr "透視"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Warp"
+msgstr "變形"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Rotate 180°"
+msgstr "旋轉 180 度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Rotate 90° Clockwise"
+msgstr "順時針旋轉 90 度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Rotate 90° Counterclockwise"
+msgstr "逆時針旋轉 90 度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Flip Horizontal"
+msgstr "水平翻轉"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Flip Vertical"
+msgstr "垂直翻轉"
+
+#: ../src/visual_tool_transform.cpp
+msgid "X position (pixels)"
+msgstr "水平位置（像素）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Y position (pixels)"
+msgstr "垂直位置（像素）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Width (%)"
+msgstr "寬度（%）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Height (%)"
+msgstr "高度（%）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Rotation (degrees)"
+msgstr "旋轉角度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Horizontal skew (degrees)"
+msgstr "水平斜切角度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Vertical skew (degrees)"
+msgstr "垂直斜切角度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Select a visible subtitle line"
+msgstr "請選擇目前影格可見的字幕行"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Reference point"
+msgstr "變換參考點"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Maintain aspect ratio"
+msgstr "維持寬高比"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Coarse"
+msgstr "粗略"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Fine"
+msgstr "精細"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Warp sampling quality"
+msgstr "變形取樣精度"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Sampling:"
+msgstr "取樣："
+
+#: ../src/visual_tool_transform.cpp
+msgid "Rotate selection"
+msgstr "旋轉選取範圍"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Resize selection"
+msgstr "縮放選取範圍"
+
+#: ../src/visual_tool_transform.cpp
+msgid "More transform options"
+msgstr "更多變換參數"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Cancel transform (Esc)"
+msgstr "取消變換（Esc）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Apply transform (Enter)"
+msgstr "套用變換（Enter）"
+
+#: ../src/visual_tool_transform.cpp
+msgid "History"
+msgstr "歷程記錄"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Initial state"
+msgstr "初始狀態"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Move"
+msgstr "移動"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Subtitle history"
+msgstr "字幕歷程記錄"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Discard the pending transform and switch to this subtitle revision?"
+msgstr "放棄尚未套用的變換，切換到這一步字幕歷程記錄嗎？"
+
+#: ../src/visual_tool_transform.cpp
+msgid "Warp requires static text or a single ASS drawing."
+msgstr "變形僅支援靜態文字或單一 ASS 繪圖。"
+
+#: ../src/visual_tool_transform.cpp
+msgid "This selection cannot be transformed to that shape."
+msgstr "無法將所選字幕變換為此形狀。"
+
+#: ../src/text_to_shape.cpp
+msgid "Converting text to shapes is only implemented on Windows so far."
+msgstr "目前僅在 Windows 上支援將文字轉換為繪圖。"
+
+#: ../src/text_to_shape.cpp
+msgid "The line already mixes text with a drawing."
+msgstr "此行同時包含文字與繪圖。"
+
+#: ../src/text_to_shape.cpp
+msgid "The line is karaoke timed, and the syllables would be lost."
+msgstr "此行包含卡拉 OK 時間標籤，轉換後會遺失音節。"
+
+#: ../src/text_to_shape.cpp
+msgid "The outline of the text could not be read from the font."
+msgstr "無法從字型中讀取文字輪廓。"
+
+#: ../src/text_to_shape.cpp
+msgid "The text is wider than the margins allow, so the renderer would break it into rows this cannot work out yet."
+msgstr "文字超出可用寬度，請先手動換行再變形。"

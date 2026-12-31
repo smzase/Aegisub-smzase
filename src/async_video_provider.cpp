@@ -30,7 +30,7 @@
 void AsyncVideoProvider::LoadFullTrack() {
 	if (preview_time == SUBS_FILE_ALREADY_LOADED) return;
 	preview_time = NEW_SUBS_FILE;
-	subs_provider->LoadSubtitles(subs.get());
+	subs_provider->LoadSubtitles(subs.get(), -1, preview);
 	preview_time = SUBS_FILE_ALREADY_LOADED;
 	preload_after_preview = false;
 }
@@ -60,7 +60,7 @@ std::shared_ptr<VideoFrame> AsyncVideoProvider::ProcFrame(int frame_number, doub
 	try {
 		// Repeated edits usually only need the frame at the edit position.
 		if (preview_time == NEW_SUBS_FILE) {
-			subs_provider->LoadSubtitles(subs.get(), time);
+			subs_provider->LoadSubtitles(subs.get(), time, preview);
 			preview_time = time;
 		}
 		else if (preview_time != time)
@@ -171,6 +171,7 @@ void AsyncVideoProvider::LoadSubtitles(const AssFile *new_subs, bool preload) th
 	auto copy = new AssFile(*new_subs);
 	worker->Async([=, this]{
 		subs.reset(copy);
+		preview.clear();
 		AssFixStylesFilter::ProcessSubs(subs.get());
 		rows.clear();
 		for (auto& line : subs->Events)
@@ -205,11 +206,23 @@ void AsyncVideoProvider::UpdateSubtitles(const AssDialogue *changed) throw() {
 		if (copy.Style != line.Style && !subs->GetStyle(copy.Style.get()))
 			copy.Style = "Default";
 
-		render_pending |= affects_frame(line, copy, time);
+		render_pending |= !preview.empty() || affects_frame(line, copy, time);
+		preview.clear();
 		static_cast<AssDialogueBase&>(line) = std::move(copy);
 		preload_after_preview = false;
 		preview_time = NEW_SUBS_FILE;
 		ProcAsync(req_version);
+	});
+}
+
+void AsyncVideoProvider::SetSubtitlePreview(SubtitlePreview replacements) {
+	auto request = ++version;
+	worker->Async([this, request, records = std::move(replacements)]() mutable {
+		preview = std::move(records);
+		preview_time = NEW_SUBS_FILE;
+		preload_after_preview = false;
+		render_pending = true;
+		ProcAsync(request);
 	});
 }
 

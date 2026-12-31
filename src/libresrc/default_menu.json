@@ -121,6 +121,9 @@
         { "command" : "video/aspect/cinematic" },
         { "command" : "video/aspect/custom" }
     ],
+    "main/typesetting" : [
+        { "command" : "video/tool/transform" }
+    ],
     "main/audio" : [
         { "command" : "audio/open" },
         { "command" : "audio/open/video" },
