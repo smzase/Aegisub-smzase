@@ -195,10 +195,16 @@ namespace {
 		// A standalone menu action, not a toolbar radio group. wxWidgets
 		// preselects a lone radio item and ignores clicks on it.
 		CMD_TYPE(COMMAND_VALIDATE)
-		CMD_ICON(visual_scale)
 		STR_MENU("Free Transform")
 		STR_DISP("Free Transform")
 		STR_HELP("Transform selected text and drawings in the video")
+		wxBitmapBundle Icon(int height, wxLayoutDirection = wxLayout_LeftToRight) const override {
+			return vector_icon(R"(<path d="M4 12L18 8L24 24L8 28Z" fill="#aad5ff" stroke="#803000" stroke-width="2"/>
+				<path d="M4 12L24 24M18 8L8 28" fill="none" stroke="#356295" stroke-width="1.5"/>
+				<path d="M2 10h4v4H2zM16 6h4v4h-4zM22 22h4v4h-4zM6 26h4v4H6z" fill="white" stroke="red" stroke-width="2"/>
+				<path d="M13 4Q23 -1 28 10" fill="none" stroke="#166699" stroke-width="3"/>
+				<path d="M22 10L31 6L30 15Z" fill="#166699"/>)", height, GETBUNDLE(visual_scale, height));
+		}
 		void operator()(agi::Context *c) override {
 			if (!Validate(c) || !c->videoDisplay) return;
 			c->videoController->Stop();

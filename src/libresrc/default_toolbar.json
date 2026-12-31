@@ -60,7 +60,9 @@
         "subtitle/spellcheck",
         "",
         "app/options",
-        "grid/tag/cycle_hiding"
+        "grid/tag/cycle_hiding",
+        "",
+        "video/tool/transform"
     ],
     "video" : [
         "video/play",
