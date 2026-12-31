@@ -77,6 +77,8 @@
         "video/tool/scale",
         "video/tool/clip",
         "video/tool/vector_clip",
+        "video/tool/mask_edit",
+        "video/tool/shape",
         "",
         "help/video"
     ]

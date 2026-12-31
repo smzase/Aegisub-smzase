@@ -24,6 +24,7 @@
 namespace agi { struct Context; }
 
 extern const char *folds_key;
+extern const char *fold_name_key;
 
 /// We allow hiding ass lines using cascading folds, each of which collapses a contiguous collection of dialogue lines into a single one.
 /// A fold is described by inclusive start and end points of the contiguous set of dialogue line it extends over.
@@ -83,6 +84,9 @@ public:
 	bool hasFold() const { return valid; }
 	bool isFolded() const { return collapsed; }
 	bool isEnd() const { return side; }
+	bool isCollapsedStart() const { return valid && !side && collapsed; }
+	bool isVisible() const { return visible; }
+	AssDialogue *getCounterpart() const { return valid ? counterpart : nullptr; }
 
 	// The following functions are only valid directly after a commit.
 	// Their behaviour is undefined as soon as any uncommitted change is made to the Events.
@@ -101,7 +105,8 @@ class FoldController {
 
 	bool CanAddFold(AssDialogue& start, AssDialogue& end);
 
-	void RawAddFold(AssDialogue& start, AssDialogue& end, bool collapsed);
+	void RawAddFold(AssDialogue& start, AssDialogue& end, bool collapsed, std::string const& name);
+	void CollapseSelection();
 
 	void DoForFoldsAt(std::vector<AssDialogue *> const& lines, std::function<void(AssDialogue&)> action);
 
@@ -144,7 +149,12 @@ public:
 	///
 	/// Calling this method should only cause a commit if the fold was
 	/// successfully added.
-	void AddFold(AssDialogue& start, AssDialogue& end, bool collapsed);
+	bool AddFold(AssDialogue& start, AssDialogue& end, bool collapsed, std::string const& name = {});
+	std::string GetName(AssDialogue const& start) const;
+
+	/// Transfer only complete folds, using relative rows rather than file-local IDs.
+	std::string CopyFolds(std::vector<AssDialogue *> const& lines) const;
+	void PasteFolds(std::vector<AssDialogue *> const& lines, std::string const& data);
 
 	void ClearAllFolds();
 

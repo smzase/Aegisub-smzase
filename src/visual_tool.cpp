@@ -70,9 +70,15 @@ void VisualToolBase::SetResolutions() {
 	layout_res = Vector2D(layout_w, layout_h);
 }
 
-void VisualToolBase::OnCommit(int type) {
+void VisualToolBase::CancelInteraction() {
+	if ((holding || dragging) && parent->HasCapture()) parent->ReleaseMouse();
 	holding = false;
 	dragging = false;
+	commit_id = -1;
+}
+
+void VisualToolBase::OnCommit(int type) {
+	CancelInteraction();
 
 	if (type == AssFile::COMMIT_NEW || type & AssFile::COMMIT_SCRIPTINFO)
 		SetResolutions();
@@ -92,23 +98,24 @@ void VisualToolBase::OnSeek(int new_frame) {
 
 	AssDialogue *new_line = GetActiveDialogueLine();
 	if (new_line != active_line) {
-		dragging = false;
+		CancelInteraction();
 		active_line = new_line;
 		OnLineChanged();
 	}
 }
 
 void VisualToolBase::OnMouseCaptureLost(wxMouseCaptureLostEvent &) {
+	// Capture has already been taken away. Never release it from here.
 	holding = false;
 	dragging = false;
+	commit_id = -1;
 }
 
 void VisualToolBase::OnActiveLineChanged(AssDialogue *new_line) {
 	if (!IsDisplayed(new_line))
 		new_line = nullptr;
 
-	holding = false;
-	dragging = false;
+	CancelInteraction();
 	if (new_line != active_line) {
 		active_line = new_line;
 		OnLineChanged();
@@ -154,10 +161,7 @@ void VisualToolBase::SetDisplayArea(int x, int y, int w, int h) {
 	video_pos = Vector2D(x, y);
 	video_size = Vector2D(w, h);
 
-	holding = false;
-	dragging = false;
-	if (parent->HasCapture())
-		parent->ReleaseMouse();
+	CancelInteraction();
 	OnDisplayAreaChanged(old_pos, old_size);
 }
 

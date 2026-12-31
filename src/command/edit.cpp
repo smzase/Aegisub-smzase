@@ -38,6 +38,7 @@
 #include "../compat.h"
 #include "../dialog_search_replace.h"
 #include "../dialogs.h"
+#include "../fold_controller.h"
 #include "../format.h"
 #include "../include/aegisub/context.h"
 #include "../initial_line_state.h"
@@ -67,6 +68,7 @@
 #include <boost/tokenizer.hpp>
 
 #include <wx/clipbrd.h>
+#include <wx/dataobj.h>
 #include <wx/fontdlg.h>
 #include <wx/textentry.h>
 
@@ -112,31 +114,54 @@ std::unique_ptr<AssDialogue> get_dialogue(String data) {
 	}
 }
 
+// Keep the plain-text representation interoperable. Fold IDs are local to an
+// AssFile, so transfer the ranges separately and allocate new IDs on paste.
+constexpr char fold_format[] = "application/x-aegisub-folds-v1";
+
+struct LineClipboard {
+	std::string text, folds;
+};
+
+LineClipboard read_lines() {
+	wxClipboardLocker lock;
+	wxTextDataObject text;
+	if (!lock || (!wxTheClipboard->IsSupported(wxDF_TEXT) && !wxTheClipboard->IsSupported(wxDF_UNICODETEXT))
+		|| !wxTheClipboard->GetData(text)) return {};
+	LineClipboard result{from_wx(text.GetText()), {}};
+	wxCustomDataObject folds{wxDataFormat(fold_format)};
+	if (wxTheClipboard->IsSupported(folds.GetFormat()) && wxTheClipboard->GetData(folds) && folds.GetSize())
+		result.folds.assign(static_cast<char const *>(folds.GetData()), folds.GetSize());
+	return result;
+}
+
+void finish_paste(agi::Context *c, std::vector<AssDialogue *> const& lines, std::string const& folds) {
+	if (lines.empty()) return;
+	if (!folds.empty()) c->foldController->PasteFolds(lines, folds);
+	c->ass->Commit(_("paste"), AssFile::COMMIT_DIAG_ADDREM);
+	Selection visible;
+	for (auto line : lines)
+		if (line->Fold.isVisible()) visible.insert(line);
+	c->selectionController->SetSelectionAndActive(std::move(visible), lines.front());
+}
+
 template<typename Paster>
 void paste_lines(agi::Context *c, bool paste_over, Paster&& paste_line) {
-	std::string data = GetClipboard();
-	if (data.empty()) return;
+	auto data = read_lines();
+	if (data.text.empty()) return;
 
-	AssDialogue *first = nullptr;
-	Selection newsel;
+	std::vector<AssDialogue *> lines;
 
 	boost::char_separator<char> sep("\r\n");
-	for (auto curdata : boost::tokenizer<boost::char_separator<char>>(data, sep)) {
+	for (auto curdata : boost::tokenizer<boost::char_separator<char>>(data.text, sep)) {
 		AssDialogue *inserted = paste_line(get_dialogue(curdata));
 		if (!inserted)
 			break;
 
-		newsel.insert(inserted);
-		if (!first)
-			first = inserted;
+		lines.push_back(inserted);
 	}
 
-	if (first) {
-		c->ass->Commit(_("paste"), paste_over ? AssFile::COMMIT_DIAG_FULL : AssFile::COMMIT_DIAG_ADDREM);
-
-		if (!paste_over)
-			c->selectionController->SetSelectionAndActive(std::move(newsel), first);
-	}
+	if (!paste_over) finish_paste(c, lines, data.folds);
+	else if (!lines.empty()) c->ass->Commit(_("paste"), AssFile::COMMIT_DIAG_FULL);
 }
 
 bool paste_over(wxWindow *parent, std::vector<bool>& pasteOverOptions, AssDialogue &new_line, AssDialogue &old_line) {
@@ -550,14 +575,37 @@ struct edit_find_replace final : public Command {
 	}
 };
 
-static void copy_lines(agi::Context *c) {
-	SetClipboard(join(c->selectionController->GetSortedSelection()
-		| transformed(static_cast<std::string(*)(AssDialogue*)>([](AssDialogue *d) { return d->GetEntryData(); })),
-		"\n"));
+static bool copy_lines(agi::Context *c) {
+	auto rows = c->selectionController->GetRowsIncludingCollapsed();
+	std::string text;
+	for (auto line : rows) {
+		if (!text.empty()) text += '\n';
+		if (!line->ExtradataIds.get().empty()) {
+			AssDialogue copy(*line);
+			c->ass->DeleteExtradataValue(copy, folds_key);
+			c->ass->DeleteExtradataValue(copy, fold_name_key);
+			text += copy.GetEntryData();
+		}
+		else text += line->GetEntryData();
+	}
+	auto folds = c->foldController->CopyFolds(rows);
+	wxClipboardLocker lock;
+	if (!lock) return false;
+	auto data = new wxDataObjectComposite;
+	data->Add(new wxTextDataObject(to_wx(text)), true);
+	if (!folds.empty()) {
+		auto ranges = new wxCustomDataObject(wxDataFormat(fold_format));
+		ranges->SetData(folds.size(), folds.data());
+		data->Add(ranges);
+	}
+	if (!wxTheClipboard->SetData(data)) return false;
+	wxTheClipboard->Flush();
+	return true;
 }
 
 static void delete_lines(agi::Context *c, wxString const& commit_message) {
-	auto const& sel = c->selectionController->GetSelectedSet();
+	auto rows = c->selectionController->GetRowsIncludingCollapsed();
+	Selection sel(rows.begin(), rows.end());
 
 	// Find a line near the active line not being deleted to make the new active line
 	AssDialogue *pre_sel = nullptr;
@@ -571,7 +619,7 @@ static void delete_lines(agi::Context *c, wxString const& commit_message) {
 			post_sel = &diag;
 			break;
 		}
-		else
+		else if (diag.Fold.isVisible())
 			pre_sel = &diag;
 	}
 
@@ -634,8 +682,7 @@ struct edit_line_cut: public validate_sel_nonempty {
 		if (wxTextEntryBase *ctrl = dynamic_cast<wxTextEntryBase*>(c->parent->FindFocus()))
 			ctrl->Cut();
 		else {
-			copy_lines(c);
-			delete_lines(c, _("cut lines"));
+			if (copy_lines(c)) delete_lines(c, _("cut lines"));
 		}
 	}
 };
@@ -817,13 +864,13 @@ struct edit_line_join_keep_first final : public validate_sel_multiple {
 };
 
 static bool try_paste_lines(agi::Context *c) {
-	std::string data = GetClipboard();
-	boost::trim_left(data);
-	if (!data.starts_with("Dialogue:")) return false;
+	auto data = read_lines();
+	boost::trim_left(data.text);
+	if (!data.text.starts_with("Dialogue:") && !data.text.starts_with("Comment:")) return false;
 
 	EntryList<AssDialogue> parsed;
 	boost::char_separator<char> sep("\r\n");
-	for (auto curdata : boost::tokenizer<boost::char_separator<char>>(data, sep)) {
+	for (auto curdata : boost::tokenizer<boost::char_separator<char>>(data.text, sep)) {
 		boost::trim(curdata);
 		try {
 			parsed.push_back(*new AssDialogue(curdata));
@@ -834,15 +881,13 @@ static bool try_paste_lines(agi::Context *c) {
 		}
 	}
 
-	AssDialogue *new_active = &*parsed.begin();
-	Selection new_selection;
+	std::vector<AssDialogue *> lines;
 	for (auto& line : parsed)
-		new_selection.insert(&line);
+		lines.push_back(&line);
 
 	auto pos = c->ass->iterator_to(*c->selectionController->GetActiveLine());
 	c->ass->Events.splice(pos, parsed, parsed.begin(), parsed.end());
-	c->ass->Commit(_("paste"), AssFile::COMMIT_DIAG_ADDREM);
-	c->selectionController->SetSelectionAndActive(std::move(new_selection), new_active);
+	finish_paste(c, lines, data.folds);
 
 	return true;
 }
@@ -896,7 +941,7 @@ struct edit_line_paste_over final : public Command {
 	}
 
 	void operator()(agi::Context *c) override {
-		auto const& sel = c->selectionController->GetSelectedSet();
+		auto sel = c->selectionController->GetRowsIncludingCollapsed();
 		std::vector<bool> pasteOverOptions;
 
 		// Only one line selected, so paste over downwards from the active line
@@ -914,10 +959,9 @@ struct edit_line_paste_over final : public Command {
 		}
 		else {
 			// Multiple lines selected, so paste over the selection
-			auto sorted_selection = c->selectionController->GetSortedSelection();
-			auto pos = begin(sorted_selection);
+			auto pos = begin(sel);
 			paste_lines(c, true, [&](std::unique_ptr<AssDialogue> new_line) -> AssDialogue * {
-				if (pos == end(sorted_selection)) return nullptr;
+				if (pos == end(sel)) return nullptr;
 
 				auto& old = **pos;
 				if (paste_over(c->parent, pasteOverOptions, *new_line, old))

@@ -167,6 +167,7 @@ float SplineCurve::GetQuickDistance(Vector2D ref) const {
 }
 
 float SplineCurve::GetClosestSegmentPart(Vector2D pt1, Vector2D pt2, Vector2D pt3) const {
+	if (pt1 == pt2) return 0.f;
 	return mid(0.f, (pt3 - pt1).Dot(pt2 - pt1) / (pt2 - pt1).SquareLen(), 1.f);
 }
 
@@ -192,7 +193,7 @@ int SplineCurve::GetPoints(std::vector<float> &points) const {
 				(p2 - p1).Len() +
 				(p3 - p2).Len() +
 				(p4 - p3).Len());
-			int steps = len/8;
+			int steps = std::clamp(len / 8, 4, 4096);
 
 			for (int i = 0; i <= steps; ++i) {
 				// Get t and t-1 (u)

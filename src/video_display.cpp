@@ -623,6 +623,7 @@ void VideoDisplay::OnContextMenu(wxContextMenuEvent&) {
 }
 
 void VideoDisplay::OnKeyDown(wxKeyEvent &event) {
+	if (tool && tool->OnKeyEvent(event)) return;
 	hotkey::check("Video", con, event);
 }
 
@@ -717,6 +718,7 @@ void VideoDisplay::SetWindowZoomFromBoxText(wxCommandEvent &) {
 }
 
 void VideoDisplay::SetTool(std::unique_ptr<VisualToolBase> new_tool) {
+	if (HasCapture()) ReleaseMouse();
 	// Set the tool first to prevent repeated initialization from VideoDisplay::Render
 	tool = std::move(new_tool);
 

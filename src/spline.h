@@ -40,8 +40,8 @@ class Spline final : private std::vector<SplineCurve> {
 	/// Visual tool to do the conversion between script and video pixels
 	const VisualToolBase *coord_translator = nullptr;
 	/// Spline scale
-	int scale = 0;
-	int raw_scale = 0;
+	int scale = 1;
+	int raw_scale = 1;
 
 	/// Video coordinates -> Script coordinates
 	Vector2D ToScript(Vector2D vec) const;
@@ -55,8 +55,8 @@ public:
 	/// Encode to an ASS vector drawing
 	std::string EncodeToAss() const;
 
-	/// Decode an ASS vector drawing
-	void DecodeFromAss(std::string const& str);
+	/// False if unsupported commands or incomplete coordinates were encountered.
+	bool DecodeFromAss(std::string const& str);
 
 	/// Set the scale
 	/// @param new_scale Power-of-two to scale coordinates by
@@ -78,8 +78,9 @@ public:
 	/// Gets a list of points in the curve
 	std::vector<float> GetPointList(iterator curve);
 
-	/// Get t value and curve of the point closest to reference
-	void GetClosestParametricPoint(Vector2D reference, iterator& curve, float &t, Vector2D &point);
+	/// For implicit closing edges, curve is the insertion position and the
+	/// returned segment connects the last point to this contour's own start.
+	SplineCurve GetClosestParametricPoint(Vector2D reference, iterator& curve, float &t, Vector2D &point);
 	/// Get the closest point on the curve to reference
 	Vector2D GetClosestPoint(Vector2D reference);
 	Vector2D GetClosestControlPoint(Vector2D reference);

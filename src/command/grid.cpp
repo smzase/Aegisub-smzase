@@ -35,6 +35,7 @@
 #include "../ass_file.h"
 #include "../audio_controller.h"
 #include "../audio_timing.h"
+#include "../compat.h"
 #include "../fold_controller.h"
 #include "../frame_main.h"
 #include "../include/aegisub/context.h"
@@ -42,6 +43,7 @@
 #include "../options.h"
 #include "../selection_controller.h"
 
+#include <wx/textdlg.h>
 
 namespace {
 	using cmd::Command;
@@ -459,10 +461,11 @@ struct grid_fold_create final : public Command {
 
 	void operator()(agi::Context *c) override {
 		auto const& sel = c->selectionController->GetSortedSelection();
-		if (sel.size() >= 2) {
-			c->foldController->AddFold(**sel.begin(), **sel.rbegin(), true);
-			c->selectionController->SetSelectionAndActive({ *sel.begin() }, *sel.begin());
-		}
+		if (sel.size() < 2) return;
+		wxTextEntryDialog dialog(c->parent, _("Fold name (optional):"), StrDisplay(c));
+		if (dialog.ShowModal() != wxID_OK) return;
+		if (c->foldController->AddFold(*sel.front(), *sel.back(), true, from_wx(dialog.GetValue())))
+			c->selectionController->SetSelectionAndActive({sel.front()}, sel.front());
 	}
 };
 

@@ -372,7 +372,8 @@ void DialogShiftTimes::Process(wxCommandEvent &) {
 	bool start = type != 2;
 	bool end = type != 1;
 
-	auto const& sel = context->selectionController->GetSelectedSet();
+	auto rows = context->selectionController->GetRowsIncludingCollapsed();
+	Selection sel(rows.begin(), rows.end());
 
 	long shift;
 	if (by_time) {

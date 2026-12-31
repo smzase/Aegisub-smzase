@@ -50,6 +50,28 @@
 #include <wx/textctrl.h>
 #include <wx/toolbar.h>
 
+namespace {
+// Keep the usual single strip when it fits. On a short video, put the
+// subtools next to the main strip rather than pushing the grid off screen.
+class VisualToolbarSizer final : public wxBoxSizer {
+	VideoDisplay *display;
+public:
+	VisualToolbarSizer(VideoDisplay *display, wxToolBar *tools, wxToolBar *subtools)
+	: wxBoxSizer(wxVERTICAL), display(display) {
+		Add(tools, wxSizerFlags(1));
+		Add(subtools);
+	}
+
+	wxSize CalcMin() override {
+		SetOrientation(wxVERTICAL);
+		auto size = wxBoxSizer::CalcMin();
+		if (!IsShown(1) || size.y <= display->GetMinSize().y) return size;
+		SetOrientation(wxHORIZONTAL);
+		return wxBoxSizer::CalcMin();
+	}
+};
+}
+
 VideoBox::VideoBox(wxWindow *parent, bool isDetached, agi::Context *context)
 : wxPanel(parent, -1)
 , context(context)
@@ -77,9 +99,7 @@ VideoBox::VideoBox(wxWindow *parent, bool isDetached, agi::Context *context)
 	auto videoDisplay = new VideoDisplay(visualSubToolBar, isDetached, zoomBox, this, context);
 	videoDisplay->MoveBeforeInTabOrder(videoSlider);
 
-	auto toolbarSizer = new wxBoxSizer(wxVERTICAL);
-	toolbarSizer->Add(visualToolBar, wxSizerFlags(1));
-	toolbarSizer->Add(visualSubToolBar, wxSizerFlags());
+	auto toolbarSizer = new VisualToolbarSizer(videoDisplay, visualToolBar, visualSubToolBar);
 
 	auto topSizer = new wxBoxSizer(wxHORIZONTAL);
 	topSizer->Add(toolbarSizer, 0, wxEXPAND);

@@ -57,6 +57,20 @@ std::vector<AssDialogue *> SelectionController::GetSortedSelection() const {
 	return ret;
 }
 
+std::vector<AssDialogue *> SelectionController::GetRowsIncludingCollapsed() const {
+	std::vector<AssDialogue *> rows;
+	rows.reserve(selection.size());
+	for (auto line : GetSortedSelection()) {
+		if (!rows.empty() && line->Row <= rows.back()->Row) continue;
+		rows.push_back(line);
+		if (!line->Fold.isCollapsedStart()) continue;
+		auto it = context->ass->iterator_to(*line);
+		auto end = line->Fold.getCounterpart();
+		while (&*it != end) rows.push_back(&*++it);
+	}
+	return rows;
+}
+
 void SelectionController::PrevLine() {
 	if (!active_line) return;
 	auto it = context->ass->iterator_to(*active_line);

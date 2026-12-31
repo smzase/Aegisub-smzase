@@ -287,10 +287,11 @@ void AssFile::SetExtradataValue(AssDialogue& line, std::string const& key, std::
 	bool dirty = false;
 	bool found = false;
 
-	std::vector<ExtradataEntry> entry_list = GetExtradata(id_list);
-	for (int i = entry_list.size() - 1; i >= 0; i--) {
-		if (entry_list[i].key == key) {
-			if (!del && entry_list[i].value == value) {
+	for (size_t i = 0; i < id_list.size(); ++i) {
+		auto entry = std::lower_bound(Extradata.begin(), Extradata.end(), id_list[i],
+			[](ExtradataEntry const& e, uint32_t id) { return e.id < id; });
+		if (entry != Extradata.end() && entry->id == id_list[i] && entry->key == key) {
+			if (!del && entry->value == value) {
 				found = true;
 			} else {
 				to_erase[i] = true;
@@ -308,8 +309,10 @@ void AssFile::SetExtradataValue(AssDialogue& line, std::string const& key, std::
 			id_list.erase(id_list.begin() + i, id_list.begin() + i + 1);
 	}
 
-	if (!del && !found)
+	if (!del && !found) {
 		id_list.push_back(AddExtradata(key, value));
+		std::sort(id_list.begin(), id_list.end());
+	}
 
 	line.ExtradataIds = id_list;
 }
@@ -329,7 +332,7 @@ void enumerate_extradata(ExtradataType&& extradata, std::vector<uint32_t> const&
 	auto begin = extradata.begin(), end = extradata.end();
 	for (auto id : id_list) {
 		auto it = lower_bound(begin, end, id, extradata_id_cmp{});
-		if (it != end) {
+		if (it != end && it->id == id) {
 			f(*it);
 			begin = it;
 		}

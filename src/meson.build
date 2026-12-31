@@ -143,6 +143,7 @@ aegisub_src = files(
     'validators.cpp',
     'vector2d.cpp',
     'vector3d.cpp',
+    'vector_brush.cpp',
     'version.cpp',
     'video_box.cpp',
     'video_controller.cpp',
@@ -159,10 +160,13 @@ aegisub_src = files(
     'visual_tool_clip.cpp',
     'visual_tool_cross.cpp',
     'visual_tool_drag.cpp',
+    'visual_tool_drawing.cpp',
     'visual_tool_perspective.cpp',
+    'visual_tool_popup.cpp',
     'visual_tool_rotatexy.cpp',
     'visual_tool_rotatez.cpp',
     'visual_tool_scale.cpp',
+    'visual_tool_shape.cpp',
     'visual_tool_vector_clip.cpp',
 )
 
@@ -182,6 +186,7 @@ elif host_machine.system() == 'windows'
         'crash_writer_minidump.cpp',
         'font_file_lister_gdi.cpp',
     )
+    deps += cc.find_library('dwmapi', required: true)
 
     if cc.has_header('wingdi.h')
         deps += cc.find_library('gdi32', required: true)

@@ -19,15 +19,19 @@
 #include "ass_file.h"
 #include "include/aegisub/context.h"
 #include "format.h"
+#include "selection_controller.h"
 #include "subs_controller.h"
 
 #include <algorithm>
+#include <iomanip>
+#include <sstream>
 #include <unordered_map>
 
 #include <libaegisub/split.h>
 #include <libaegisub/util.h>
 
 const char *folds_key = "_aegi_folddata";
+const char *fold_name_key = "_aegi_foldname";
 
 FoldController::FoldController(agi::Context *c)
 : context(c)
@@ -36,7 +40,7 @@ FoldController::FoldController(agi::Context *c)
 
 
 bool FoldController::CanAddFold(AssDialogue& start, AssDialogue& end) {
-	if (start.Fold.valid || end.Fold.valid) {
+	if (start.Row >= end.Row || start.Fold.valid || end.Fold.valid) {
 		return false;
 	}
 	int folddepth = 0;
@@ -51,17 +55,58 @@ bool FoldController::CanAddFold(AssDialogue& start, AssDialogue& end) {
 	return folddepth == 0;
 }
 
-void FoldController::RawAddFold(AssDialogue& start, AssDialogue& end, bool collapsed) {
+void FoldController::RawAddFold(AssDialogue& start, AssDialogue& end, bool collapsed, std::string const& name) {
 	int id = ++max_fold_id;
 	context->ass->SetExtradataValue(start, folds_key, agi::format("0;%d;%d", int(collapsed), id));
 	context->ass->SetExtradataValue(end, folds_key, agi::format("1;%d;%d", int(collapsed), id));
+	// Keep the existing three-field descriptor readable by older versions.
+	if (name.empty())
+		context->ass->DeleteExtradataValue(start, fold_name_key);
+	else
+		context->ass->SetExtradataValue(start, fold_name_key, name);
+}
+
+std::string FoldController::GetName(AssDialogue const& start) const {
+	for (auto const& extra : context->ass->GetExtradata(start.ExtradataIds))
+		if (extra.key == fold_name_key) return extra.value;
+	return {};
+}
+
+std::string FoldController::CopyFolds(std::vector<AssDialogue *> const& lines) const {
+	std::ostringstream data;
+	for (size_t i = 0; i < lines.size(); ++i) {
+		auto line = lines[i];
+		if (!line->Fold.valid || line->Fold.side) continue;
+		auto end = i + (line->Fold.counterpart->Row - line->Row);
+		if (end < lines.size() && lines[end] == line->Fold.counterpart)
+			data << i << ' ' << end << ' ' << line->Fold.collapsed << ' ' << std::quoted(GetName(*line)) << '\n';
+	}
+	return data.str();
+}
+
+void FoldController::PasteFolds(std::vector<AssDialogue *> const& lines, std::string const& data) {
+	std::istringstream input(data);
+	std::vector<size_t> ends;
+	size_t first, last, next = 0;
+	bool collapsed;
+	std::string name;
+	while (input >> first >> last >> collapsed >> std::quoted(name)) {
+		if (first < next || first >= last || last >= lines.size()) break;
+		while (!ends.empty() && ends.back() < first) ends.pop_back();
+		if (!ends.empty() && last >= ends.back()) break;
+		RawAddFold(*lines[first], *lines[last], collapsed, name);
+		ends.push_back(last);
+		next = first + 1;
+	}
 }
 
 void FoldController::UpdateLineExtradata(AssDialogue &line) {
 	if (line.Fold.extraExists)
 		context->ass->SetExtradataValue(line, folds_key, agi::format("%d;%d;%d", int(line.Fold.side), int(line.Fold.collapsed), int(line.Fold.id)));
-	else
+	else {
 		context->ass->DeleteExtradataValue(line, folds_key);
+		context->ass->DeleteExtradataValue(line, fold_name_key);
+	}
 }
 
 void FoldController::InvalidateLineFold(AssDialogue &line) {
@@ -72,11 +117,25 @@ void FoldController::InvalidateLineFold(AssDialogue &line) {
 	}
 }
 
-void FoldController::AddFold(AssDialogue& start, AssDialogue& end, bool collapsed) {
-	if (CanAddFold(start, end)) {
-		RawAddFold(start, end, true);
-		context->ass->Commit(_("add fold"), AssFile::COMMIT_FOLD);
-	}
+bool FoldController::AddFold(AssDialogue& start, AssDialogue& end, bool collapsed, std::string const& name) {
+	if (!CanAddFold(start, end)) return false;
+	RawAddFold(start, end, collapsed, name);
+	context->ass->Commit(_("add fold"), AssFile::COMMIT_FOLD);
+	return true;
+}
+
+void FoldController::CollapseSelection() {
+	// Don't leave hidden rows selected when the fold is later expanded.
+	auto visible = [](AssDialogue *line) {
+		while (line && !line->Fold.visible) line = line->Fold.parent;
+		return line;
+	};
+	auto& selection = *context->selectionController;
+	Selection rows;
+	for (auto line : selection.GetSelectedSet()) rows.insert(visible(line));
+	auto active = visible(selection.GetActiveLine());
+	if (rows != selection.GetSelectedSet() || active != selection.GetActiveLine())
+		selection.SetSelectionAndActive(std::move(rows), active);
 }
 
 void FoldController::DoForAllFolds(std::function<void(AssDialogue&)> action) {
@@ -104,7 +163,7 @@ void FoldController::DoForFoldsAt(std::vector<AssDialogue *> const& lines, std::
 		if (line->Fold.parent != nullptr && !(line->Fold.valid && !line->Fold.side)) {
 			line = line->Fold.parent;
 		}
-		if (visited.count(line->Row))
+		if (!line->Fold.valid || visited.count(line->Row))
 			continue;
 
 		action(*line);
@@ -124,6 +183,7 @@ void FoldController::ReadFromExtradata() {
 
 	for (auto line = context->ass->Events.begin(); line != context->ass->Events.end(); line++) {
 		line->Fold.extraExists = false;
+		line->Fold.counterpart = nullptr;
 
 		for (auto const& extra : context->ass->GetExtradata(line->ExtradataIds)) {
 			if (extra.key == folds_key) {
@@ -258,7 +318,7 @@ void FoldController::LinkFolds() {
 		line->Fold.parent = foldStack.empty() ? nullptr : foldStack.back();
 		line->Fold.nextVisible = nullptr;
 		line->Fold.visible = highestFolded > (int) foldStack.size();
-		line->Fold.visibleRow = visibleRow;
+		line->Fold.visibleRow = line->Fold.visible ? visibleRow : visibleRow - 1;
 
 		if (line->Fold.visible) {
 			if (lastVisible != nullptr) {
@@ -313,14 +373,11 @@ void FoldController::CloseAllFolds() {
 		line.Fold.collapsed = true;
 	});
 	context->ass->Commit(_("close all folds"), AssFile::COMMIT_FOLD);
+	CollapseSelection();
 }
 
 bool FoldController::HasFolds() {
-	bool hasfold = false;
-	DoForAllFolds([&](AssDialogue &line) {
-		hasfold = hasfold || line.Fold.valid;
-	});
-	return hasfold;
+	return maxdepth != 0;
 }
 
 void FoldController::ClearFoldsAt(std::vector<AssDialogue *> const& lines) {
@@ -329,6 +386,7 @@ void FoldController::ClearFoldsAt(std::vector<AssDialogue *> const& lines) {
 		if (line.Fold.counterpart) {
 			line.Fold.counterpart->Fold.extraExists = false;
 			line.Fold.counterpart->Fold.valid = false;
+			UpdateLineExtradata(*line.Fold.counterpart);
 		}
 	});
 	context->ass->Commit(_("clear folds"), AssFile::COMMIT_FOLD);
@@ -350,6 +408,7 @@ void FoldController::CloseFoldsAt(std::vector<AssDialogue *> const& lines) {
 			line.Fold.counterpart->Fold.collapsed = line.Fold.collapsed;
 	});
 	context->ass->Commit(_("close folds"), AssFile::COMMIT_FOLD);
+	CollapseSelection();
 }
 
 void FoldController::ToggleFoldsAt(std::vector<AssDialogue *> const& lines) {
@@ -359,12 +418,11 @@ void FoldController::ToggleFoldsAt(std::vector<AssDialogue *> const& lines) {
 			line.Fold.counterpart->Fold.collapsed = line.Fold.collapsed;
 	});
 	context->ass->Commit(_("toggle folds"), AssFile::COMMIT_FOLD);
+	CollapseSelection();
 }
 
 bool FoldController::AreFoldsAt(std::vector<AssDialogue *> const& lines) {
-	bool hasfold = false;
-	DoForFoldsAt(lines, [&](AssDialogue &line) {
-		hasfold = hasfold || line.Fold.valid;
+	return std::any_of(lines.begin(), lines.end(), [](AssDialogue *line) {
+		return line->Fold.valid || line->Fold.parent;
 	});
-	return hasfold;
 }

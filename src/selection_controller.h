@@ -85,6 +85,8 @@ public:
 
 	/// Get the selection sorted by row number
 	std::vector<AssDialogue *> GetSortedSelection() const;
+	/// Row operations treat a collapsed header as its entire inclusive range.
+	std::vector<AssDialogue *> GetRowsIncludingCollapsed() const;
 
 	/// @brief Set both the selected set and active line
 	/// @param new_line Subtitle line to become the new active line

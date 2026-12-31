@@ -7340,3 +7340,153 @@ msgstr "×"
 
 #~ msgid "Kanji timing"
 #~ msgstr "漢字計時器"
+
+#: ../src/command/grid.cpp
+msgid "Fold name (optional):"
+msgstr "摺疊名稱（選填）："
+
+#: ../src/command/grid.cpp
+msgid "Create new Fold"
+msgstr "新增摺疊"
+
+#: ../src/command/vis_tool.cpp
+msgid "Edit ASS Drawing"
+msgstr "編輯 ASS 繪圖"
+
+#: ../src/command/vis_tool.cpp
+msgid "Edit the active line's ASS drawing"
+msgstr "編輯目前行的 ASS 繪圖"
+
+#: ../src/command/vis_tool.cpp
+msgid "Add Shape"
+msgstr "加入圖形"
+
+#: ../src/command/vis_tool.cpp
+msgid "Draw a shape and add it as an ASS drawing"
+msgstr "繪製並加入為 ASS 圖形"
+
+#: ../src/command/vis_tool.cpp
+msgid "Brush"
+msgstr "畫筆"
+
+#: ../src/command/vis_tool.cpp
+msgid "Append a control point"
+msgstr "加入控制點"
+
+#: ../src/command/vis_tool.cpp
+msgid "Append a control point to start a new contour"
+msgstr "加入控制點，開始繪製新輪廓"
+
+#: ../src/visual_tool_vector_clip.cpp
+msgid "Paint"
+msgstr "繪製"
+
+#: ../src/visual_tool_vector_clip.cpp
+msgid "Erase"
+msgstr "擦除"
+
+#: ../src/visual_tool_vector_clip.cpp
+msgid "Hold Alt to reverse"
+msgstr "按住 Alt 暫時切換繪製和擦除"
+
+#: ../src/visual_tool_vector_clip.cpp
+#, c-format
+msgid "Brush radius: %d px"
+msgstr "畫筆半徑：%d px"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Rectangle"
+msgstr "矩形"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Ellipse"
+msgstr "橢圓"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Triangle"
+msgstr "三角形"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Diamond"
+msgstr "菱形"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Hexagon"
+msgstr "六邊形"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Heart"
+msgstr "心形"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Wide heart"
+msgstr "寬心形"
+
+#: ../src/visual_tool_shape.cpp
+msgid "5-point star"
+msgstr "五角星"
+
+#: ../src/visual_tool_shape.cpp
+msgid "6-point star"
+msgstr "六角星"
+
+#: ../src/visual_tool_shape.cpp
+msgid "8-point star"
+msgstr "八角星"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Arrow"
+msgstr "箭頭"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Add shape"
+msgstr "加入圖形"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Choose shape"
+msgstr "選擇圖形"
+
+#: ../src/visual_tool_shape.cpp
+#, c-format
+msgid "Choose shape: %s"
+msgstr "選擇圖形：%s"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Fill shape"
+msgstr "填滿圖形"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Fill"
+msgstr "填滿"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Shape color"
+msgstr "圖形顏色"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Undo shape"
+msgstr "復原上一個圖形"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Redo shape"
+msgstr "重做圖形"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Add shape (Enter)"
+msgstr "加入圖形（Enter）"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Clear shapes (Esc)"
+msgstr "清空圖形（Esc）"
+
+#: ../src/visual_tool_shape.cpp
+msgid "Stroke width (px):"
+msgstr "線寬（像素）："
+
+#: ../src/visual_tool_shape.cpp
+msgid "Corner radius (px):"
+msgstr "圓角半徑（像素）："
+
+#: ../src/visual_tool_shape.cpp
+msgid "Blur:"
+msgstr "模糊："

@@ -130,7 +130,7 @@ struct time_frame_current final : public validate_video_loaded {
 	STR_HELP("Shift selection so that the active line starts at current frame")
 
 	void operator()(agi::Context *c) override {
-		auto const& sel = c->selectionController->GetSelectedSet();
+		auto sel = c->selectionController->GetRowsIncludingCollapsed();
 		const auto active_line = c->selectionController->GetActiveLine();
 
 		if (sel.empty() || !active_line) return;

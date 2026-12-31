@@ -49,6 +49,7 @@ class VisualToolBase : public wxEvtHandler {
 	void OnSeek(int new_frame);
 
 	void OnMouseCaptureLost(wxMouseCaptureLostEvent &);
+	void CancelInteraction();
 
 	/// @brief Get the dialogue line currently in the edit box
 	/// @return nullptr if the line is not active on the current frame
@@ -161,6 +162,7 @@ public:
 
 	// Stuff called by VideoDisplay
 	virtual void OnMouseEvent(wxMouseEvent &event)=0;
+	virtual bool OnKeyEvent(wxKeyEvent &) { return false; }
 	virtual void Draw()=0;
 	// Called by VideoDisplay to set the canvas size in GL coordinates (i.e. logical wx coordinates)
 	virtual void SetCanvasSize(int w, int h);

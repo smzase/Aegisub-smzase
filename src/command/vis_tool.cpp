@@ -27,6 +27,7 @@
 #include "../visual_tool_rotatexy.h"
 #include "../visual_tool_rotatez.h"
 #include "../visual_tool_scale.h"
+#include "../visual_tool_shape.h"
 #include "../visual_tool_vector_clip.h"
 
 
@@ -58,12 +59,17 @@ namespace {
 			return !!c->project->VideoProvider();
 		}
 
+		bool IsVectorTool(const agi::Context *c) const {
+			return c->videoDisplay && (c->videoDisplay->ToolIsType(typeid(VisualToolVectorClip)) ||
+				c->videoDisplay->ToolIsType(typeid(VisualToolDrawing)));
+		}
+
 		bool IsActive(const agi::Context *c) override {
-			return c->videoDisplay && c->videoDisplay->ToolIsType(typeid(VisualToolVectorClip)) && c->videoDisplay->GetSubTool() == M;
+			return IsVectorTool(c) && c->videoDisplay->GetSubTool() == M;
 		}
 
 		void operator()(agi::Context *c) override {
-			c->videoDisplay->SetTool(std::make_unique<VisualToolVectorClip>(c->videoDisplay, c));
+			if (!IsVectorTool(c)) c->videoDisplay->SetTool(std::make_unique<VisualToolVectorClip>(c->videoDisplay, c));
 			c->videoDisplay->SetSubTool(M);
 		}
 	};
@@ -157,6 +163,40 @@ namespace {
 		STR_MENU("Vector Clip")
 		STR_DISP("Vector Clip")
 		STR_HELP("Clip subtitles to a vectorial area")
+	};
+
+	// Match the existing visual tools' blue fills, brown paths and red nodes.
+	wxBitmapBundle vector_icon([[maybe_unused]] const char *paths, [[maybe_unused]] int height, [[maybe_unused]] wxBitmapBundle fallback) {
+#ifdef wxHAS_SVG
+		auto svg = std::string(R"(<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">)") + paths + "</svg>";
+		return wxBitmapBundle::FromSVG(svg.c_str(), wxSize(height, height));
+#else
+		return fallback;
+#endif
+	}
+
+	struct visual_mode_drawing final : public visual_tool_command<VisualToolDrawing> {
+		CMD_NAME("video/tool/mask_edit")
+		STR_MENU("Edit ASS Drawing")
+		STR_DISP("Edit ASS Drawing")
+		STR_HELP("Edit the active line's ASS drawing")
+		wxBitmapBundle Icon(int height, wxLayoutDirection = wxLayout_LeftToRight) const override {
+			return vector_icon(R"(<path d="M4 25Q4 3 24 5L18 25Z" fill="#aad5ff" stroke="#803000" stroke-width="2"/>
+				<path d="M2 23h5v5H2zM21 3h5v5h-5z" fill="white" stroke="red" stroke-width="2"/>
+				<path d="M14 27l2-6L27 10l4 4-11 11z" fill="#ffce62" stroke="#803000" stroke-width="1.5"/>)", height, GETBUNDLE(visual_vector_clip_drag, height));
+		}
+	};
+
+	struct visual_mode_shape final : public visual_tool_command<VisualToolShape> {
+		CMD_NAME("video/tool/shape")
+		STR_MENU("Add Shape")
+		STR_DISP("Add Shape")
+		STR_HELP("Draw a shape and add it as an ASS drawing")
+		wxBitmapBundle Icon(int height, wxLayoutDirection = wxLayout_LeftToRight) const override {
+			return vector_icon(R"(<path d="M3 4h17v17H3z" fill="#aad5ff" stroke="#803000" stroke-width="2"/>
+				<circle cx="19" cy="19" r="10" fill="#aad5ff" stroke="#803000" stroke-width="2"/>
+				<path d="M19 13v12m-6-6h12" stroke="red" stroke-width="3"/>)", height, GETBUNDLE(visual_perspective_plane, height));
+		}
 	};
 
 	// Perspective settings
@@ -267,6 +307,28 @@ namespace {
 	};
 
 	// Vector clip tools
+	struct visual_mode_vclip_brush final : public visual_tool_vclip_command<VCLIP_BRUSH> {
+		CMD_NAME("video/tool/vclip/brush")
+		STR_MENU("Brush")
+		STR_DISP("Brush")
+		STR_HELP("Brush")
+		wxBitmapBundle Icon(int height, wxLayoutDirection = wxLayout_LeftToRight) const override {
+			return vector_icon(R"(<path d="M2 28Q5 27 6 21Q8 15 14 18L17 22Q16 30 2 28Z" fill="#aad5ff" stroke="#803000" stroke-width="2"/>
+				<path d="M11 16L26 2Q31 1 30 6L17 22Z" fill="#ffc675" stroke="#803000" stroke-width="2"/>
+				<path d="M6 3v10M1 8h10" stroke="red" stroke-width="2.5"/>)", height, GETBUNDLE(styling_toolbutton, height));
+		}
+	};
+	struct visual_mode_vclip_append final : public visual_tool_vclip_command<VCLIP_APPEND> {
+		CMD_NAME("video/tool/vclip/append")
+		STR_MENU("Append a control point")
+		STR_DISP("Append a control point")
+		STR_HELP("Append a control point to start a new contour")
+		wxBitmapBundle Icon(int height, wxLayoutDirection = wxLayout_LeftToRight) const override {
+			return vector_icon(R"(<path d="M3 25L11 9L19 25Z" fill="#aad5ff" stroke="#803000" stroke-width="2"/>
+				<path d="M22 5h6v6h-6z" fill="white" stroke="red" stroke-width="2"/>
+				<path d="M25 16v12m-6-6h12" stroke="red" stroke-width="2.5"/>)", height, GETBUNDLE(visual_vector_clip_line, height));
+		}
+	};
 
 	struct visual_mode_vclip_drag final : public visual_tool_vclip_command<VCLIP_DRAG> {
 		CMD_NAME("video/tool/vclip/drag")
@@ -337,10 +399,14 @@ namespace cmd {
 		reg(std::make_unique<visual_mode_scale>());
 		reg(std::make_unique<visual_mode_clip>());
 		reg(std::make_unique<visual_mode_vector_clip>());
+		reg(std::make_unique<visual_mode_drawing>());
+		reg(std::make_unique<visual_mode_shape>());
 
 		reg(std::make_unique<visual_mode_vclip_drag>());
 		reg(std::make_unique<visual_mode_vclip_line>());
 		reg(std::make_unique<visual_mode_vclip_bicubic>());
+		reg(std::make_unique<visual_mode_vclip_brush>());
+		reg(std::make_unique<visual_mode_vclip_append>());
 		reg(std::make_unique<visual_mode_vclip_convert>());
 		reg(std::make_unique<visual_mode_vclip_insert>());
 		reg(std::make_unique<visual_mode_vclip_remove>());

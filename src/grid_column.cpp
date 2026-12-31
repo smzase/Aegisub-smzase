@@ -413,7 +413,7 @@ public:
 	bool CanHide() const override { return false; }
 	bool RefreshOnTextChange() const override { return true; }
 
-	wxString Value(const AssDialogue *d, const agi::Context *) const override {
+	wxString Value(const AssDialogue *d, const agi::Context *c) const override {
 		wxString str;
 		int mode = override_mode->GetInt();
 
@@ -434,6 +434,11 @@ public:
 			}
 			if (start != std::string::npos)
 				str += to_wx(text.substr(start));
+		}
+
+		if (d->Fold.hasFold() && !d->Fold.isEnd()) {
+			auto name = c->foldController->GetName(*d);
+			if (!name.empty()) str = "[" + to_wx(name) + "] " + str;
 		}
 
 		// Cap length and set text

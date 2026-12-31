@@ -18,6 +18,7 @@
 
 #include "visual_feature.h"
 #include "visual_tool.h"
+#include "visual_tool_popup.h"
 #include "spline.h"
 #include "command/command.h"
 
@@ -33,6 +34,8 @@ enum VisualToolVectorClipMode {
 	VCLIP_REMOVE,
 	VCLIP_FREEHAND,
 	VCLIP_FREEHAND_SMOOTH,
+	VCLIP_BRUSH,
+	VCLIP_APPEND,
 	VCLIP_LAST // Leave this at the end and don't use it
 };
 
@@ -46,14 +49,30 @@ struct VisualToolVectorClipDraggableFeature final : public VisualDraggableFeatur
 	int point = 0;
 };
 
-class VisualToolVectorClip final : public VisualTool<VisualToolVectorClipDraggableFeature> {
+class VisualToolVectorClip : public VisualTool<VisualToolVectorClipDraggableFeature> {
 	Spline spline; /// The current spline
 	wxToolBar *toolBar = nullptr; /// The subtoolbar
-	int mode = VCLIP_DRAG; /// 0-7
+	int mode = VCLIP_DRAG;
 	bool inverse = false; /// is iclip?
+	bool editable = false;
 	int featureSize = 0;
 
 	std::set<Feature *> box_added;
+	std::vector<Vector2D> stroke;
+	int brush_radius = 20;
+	bool erase = false;
+	bool erase_stroke = false;
+	VisualToolPopup brush_popup;
+	bool drawing_mode;
+	int drawing_level = 0;
+	Vector2D pos, org, scale, shear, alignment;
+	float rx = 0, ry = 0, rz = 0, depth = 312.5f;
+
+	void LoadDrawing();
+	void SaveDrawing();
+	Vector2D DrawingToScreen(Vector2D point) const;
+	Vector2D ScreenToDrawing(Vector2D point) const;
+	void BrushSettings();
 
 	void Save();
 	void Commit(wxString message="") override;
@@ -71,12 +90,21 @@ class VisualToolVectorClip final : public VisualTool<VisualToolVectorClipDraggab
 	bool InitializeDrag(Feature *feature) override;
 
 	void DoRefresh() override;
+	void OnFrameChanged() override;
 	void Draw() override;
 
 public:
-	VisualToolVectorClip(VideoDisplay *parent, agi::Context *context);
+	VisualToolVectorClip(VideoDisplay *parent, agi::Context *context, bool drawing = false);
+	void OnMouseEvent(wxMouseEvent& event) override;
+	bool OnKeyEvent(wxKeyEvent& event) override;
 	void SetToolbar(wxToolBar *tb) override;
 
 	void SetSubTool(int subtool) override;
 	int GetSubTool() override;
+};
+
+class VisualToolDrawing final : public VisualToolVectorClip {
+public:
+	VisualToolDrawing(VideoDisplay *parent, agi::Context *context)
+	: VisualToolVectorClip(parent, context, true) { }
 };

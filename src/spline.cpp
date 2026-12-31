@@ -36,9 +36,9 @@
 
 #include "visual_tool.h"
 
-#include <libaegisub/split.h>
 #include <libaegisub/util.h>
 
+#include <algorithm>
 #include <limits>
 
 Spline::Spline(const VisualToolBase *tl)
@@ -60,7 +60,7 @@ Vector2D Spline::FromScript(Vector2D vec) const {
 }
 
 void Spline::SetScale(int new_scale) {
-	raw_scale = new_scale;
+	raw_scale = std::clamp(new_scale, 1, 30);
 	scale = 1 << (raw_scale - 1);
 }
 
@@ -72,10 +72,8 @@ std::string Spline::EncodeToAss() const {
 	for (auto const& pt : *this) {
 		switch (pt.type) {
 			case SplineCurve::POINT:
-				if (last != 'm') {
-					result += "m ";
-					last = 'm';
-				}
+				result += "m ";
+				last = 'm';
 				result += ToScript(pt.p1).Str(' ');
 				break;
 
@@ -104,7 +102,7 @@ std::string Spline::EncodeToAss() const {
 	return result;
 }
 
-void Spline::DecodeFromAss(std::string const& str) {
+bool Spline::DecodeFromAss(std::string const& str) {
 	// Clear current
 	clear();
 	std::vector<float> stack;
@@ -113,10 +111,28 @@ void Spline::DecodeFromAss(std::string const& str) {
 	char command = 'm';
 	Vector2D pt{0, 0};
 
-	// Tokenize the string
-	for (auto token : agi::Split(str, ' ')) {
+	// ASS command letters can touch a coordinate. Split them separately
+	// so compact paths (m0 0l10 5) are not truncated on writeback.
+	bool complete = true, needs_point = false;
+	std::string_view remaining(str);
+	while (!remaining.empty()) {
+		auto start = remaining.find_first_not_of(" \t\r\n");
+		if (start == remaining.npos) break;
+		remaining.remove_prefix(start);
+		auto length = remaining.find_first_not_of("0123456789+-.");
+		if (!length) {
+			command = remaining.front();
+			remaining.remove_prefix(1);
+			if (needs_point || !stack.empty() || (command != 'm' && command != 'l' && command != 'b')) complete = false;
+			stack.clear();
+			needs_point = true;
+			continue;
+		}
+		auto token = remaining.substr(0, length);
+		remaining.remove_prefix(token.size());
 		double n;
-		if (agi::util::try_parse(token, &n)) {
+		if (agi::util::try_parse(token, &n) && std::abs(n) <= std::numeric_limits<float>::max()) {
+			needs_point = false;
 			stack.push_back(n);
 
 			// Move
@@ -152,12 +168,9 @@ void Spline::DecodeFromAss(std::string const& str) {
 				stack.clear();
 			}
 		}
-		// Got something else
-		else if (token.size() == 1) {
-			command = token[0];
-			stack.clear();
-		}
+		else complete = false;
 	}
+	return complete && !needs_point && stack.empty();
 }
 
 void Spline::MovePoint(iterator curve,int point,Vector2D pos) {
@@ -234,31 +247,34 @@ std::vector<float> Spline::GetPointList(iterator curve) {
 	return points;
 }
 
-void Spline::GetClosestParametricPoint(Vector2D reference, iterator &curve, float &t, Vector2D &pt) {
+SplineCurve Spline::GetClosestParametricPoint(Vector2D reference, iterator &curve, float &t, Vector2D &pt) {
 	curve = end();
 	t = 0.f;
-	if (empty()) return;
-
-	// Close the shape
-	emplace_back(back().EndPoint(), front().p1);
-
+	SplineCurve result;
 	float closest = std::numeric_limits<float>::infinity();
-	size_t idx = 0;
-	for (size_t i = 0; i < size(); ++i) {
-		auto& cur = (*this)[i];
+	auto check = [&](SplineCurve const& cur, iterator pos) {
 		float param = cur.GetClosestParam(reference);
 		Vector2D p1 = cur.GetPoint(param);
 		float dist = (p1-reference).SquareLen();
 		if (dist < closest) {
 			closest = dist;
 			t = param;
-			idx = i;
+			curve = pos;
+			result = cur;
 			pt = p1;
 		}
+	};
+	Vector2D start;
+	for (auto it = begin(); it != end(); ++it) {
+		if (it->type == SplineCurve::POINT) start = it->p1;
+		else {
+			check(*it, it);
+			auto next = std::next(it);
+			if (next == end() || next->type == SplineCurve::POINT)
+				check(SplineCurve(it->EndPoint(), start), next);
+		}
 	}
-
-	pop_back();
-	curve = begin() + idx;
+	return result;
 }
 
 Vector2D Spline::GetClosestPoint(Vector2D reference) {
