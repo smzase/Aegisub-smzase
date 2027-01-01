@@ -69,10 +69,14 @@
 
 #include <boost/interprocess/streams/bufferstream.hpp>
 #include <optional>
+#include <string_view>
 #include <wx/clipbrd.h>
 #include <wx/msgdlg.h>
 #include <wx/stackwalk.h>
 #include <wx/utils.h>
+#ifdef __WXMSW__
+#include <shellapi.h>
+#endif
 
 namespace config {
 	agi::Options *opt = nullptr;
@@ -81,7 +85,28 @@ namespace config {
 	Automation4::AutoloadScriptManager *global_scripts;
 }
 
-wxIMPLEMENT_APP(AegisubApp);
+// The MCP child only relays stdin/stdout to the running editor. Dispatch it
+// before wx initializes a display, loads the user's profile or writes any logs.
+wxIMPLEMENT_WX_THEME_SUPPORT
+wxIMPLEMENT_APP_NO_MAIN(AegisubApp);
+
+#ifdef __WXMSW__
+extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, wxCmdLineArgType command, int show) {
+	wxDISABLE_DEBUG_SUPPORT();
+	int count = 0;
+	auto args = CommandLineToArgvW(GetCommandLineW(), &count);
+	bool stdio_mode = args && count == 2 && std::wstring_view(args[1]) == L"--mcp-stdio";
+	LocalFree(args);
+	if (stdio_mode) return mcp::run_stdio();
+	return wxEntry(instance, previous, command, show);
+}
+#else
+int main(int argc, char **argv) {
+	wxDISABLE_DEBUG_SUPPORT();
+	if (argc == 2 && std::string_view(argv[1]) == "--mcp-stdio") return mcp::run_stdio();
+	return wxEntry(argc, argv);
+}
+#endif
 
 [[maybe_unused]] static const char *LastStartupState = nullptr;
 

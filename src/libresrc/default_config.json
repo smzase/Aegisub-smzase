@@ -300,6 +300,7 @@
 
 	"MCP" : {
 		"Enabled" : false,
+		"Transport" : "stdio",
 		"Port" : 42062,
 		"Token" : "",
 		"Allow Editing" : false,

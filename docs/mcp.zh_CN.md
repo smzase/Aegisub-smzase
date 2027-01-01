@@ -3,11 +3,26 @@
 ## 连接 Codex
 
 1. 打开 **首选项 → MCP**。MCP 是「高级」下方的独立页面。
-2. 勾选 **在本机启用 MCP**，首次启用会自动生成令牌。按需勾选编辑权限和文件权限，点击 **应用**。页面会显示正在监听的端口。
+2. 勾选 **在本机启用 MCP**，默认使用 **stdio**。如需通过端口连接，可选择 **Streamable HTTP**。首次启用会自动生成令牌。按需勾选编辑权限和文件权限，点击 **应用**，检查页面上的连接状态。
 3. 点击 **复制 Codex 配置**，然后点击 **确定** 关闭首选项。将复制的内容粘贴到 `%USERPROFILE%\.codex\config.toml`。已有 `[mcp_servers.aegisub]` 时，替换该段。
 4. 保持 Aegisub 运行，重新连接客户端或重启 Codex。试着输入「列出打开的 Aegisub 项目，检查当前选中的字幕有没有时间重叠或阅读速度过快的问题，标出行号」。
 
-其他客户端使用 Streamable HTTP，默认地址为 `http://127.0.0.1:42062/mcp`，请求头为 `Authorization: Bearer <令牌>`。服务器仅监听本机 IPv4 回环地址。复制出的配置包含令牌。端口或令牌变更后，请更新客户端配置并重新连接。权限变更后，重新连接可刷新工具列表。
+## 连接方式
+
+两种方式共用当前打开的项目、工具和权限。一次启用一种方式。切换方式、更改端口或重新生成令牌后，请重新复制配置并连接。复制出的配置包含令牌。权限变更后，重新连接可刷新工具列表。
+
+**stdio（默认）** 通过标准输入输出收发 UTF-8 JSON-RPC 消息，每行一条。先打开 Aegisub 并启用 stdio，再让客户端启动同一个可执行文件，参数为 `--mcp-stdio`，环境变量 `AEGISUB_MCP_TOKEN` 填写访问令牌。子进程通过 Windows 命名管道或 Unix 域套接字访问编辑器，整个过程无需 TCP 端口。断开客户端只会结束子进程，当前项目可以继续编辑。
+
+在 Codex 中可直接使用 **复制 Codex 配置** 生成带实际路径和令牌的配置。手动填写时可参考以下示例。
+
+```toml
+[mcp_servers.aegisub]
+command = 'D:\Aegisub\aegisub.exe'
+args = ["--mcp-stdio"]
+env = { AEGISUB_MCP_TOKEN = "替换为首选项中的访问令牌" }
+```
+
+**Streamable HTTP** 的默认地址为 `http://127.0.0.1:42062/mcp`，请求头为 `Authorization: Bearer <令牌>`。服务器仅监听本机 IPv4 回环地址。
 
 ## 权限和用法
 
@@ -25,7 +40,7 @@
 
 - 多窗口时，`list_projects` 返回各窗口的 `project_id`。省略该参数时使用最近激活的窗口。写入时可传入上次读取的 `revision` 作为 `expected_revision`，`update_lines` 还支持逐行传入 `expected_id`。版本或行号对应的身份变动时，请重新读取后再修改。
 - 字幕行从 1 开始，包含折叠行。视频帧从 0 开始。时间以毫秒表示，ASS 精度为 10 毫秒。正文用 `\N` 换行，在 JSON 字符串中写成 `\\N`。
-- `list_lines` 和 `check_subtitles` 每页默认检查或读取 50 行，最多 500 行。把返回的 `next_row` 作为下一次的 `start_row`，直到 `next_row` 为 `null`。批量增删改一次最多 1000 行，单次 HTTP 请求体上限为 4 MiB。
+- `list_lines` 和 `check_subtitles` 每页默认检查或读取 50 行，最多 500 行。把返回的 `next_row` 作为下一次的 `start_row`，直到 `next_row` 为 `null`。批量增删改一次最多 1000 行，单次请求上限为 4 MiB。
 - `get_video_frame` 可读取合成画面、原始画面或透明字幕层。`get_audio_clip` 返回 WAV 音频块，`export_audio_clip` 可保存为新文件。单次音频读取最多 30 秒或 800 万个采样值，取较小者。
 - 文件操作使用本机绝对路径。替换或关闭字幕前请先保存修改。`save_subtitles` 覆盖文件需要显式传入 `overwrite: true`。导出需要新的目标路径。通过 MCP 打开字幕会跳过关联媒体，打开视频后可单独打开同一文件的音轨。引用自动化脚本的字幕需要在界面中打开。
 - 关闭首选项等模态对话框后再操作项目。遇到多音轨选择窗口，请在 Aegisub 中选择音轨。若端口已被占用，在 MCP 页面更换端口并应用。

@@ -107,6 +107,7 @@ aegisub_src = files(
     'mcp_project.cpp',
     'mcp_protocol.cpp',
     'mcp_server.cpp',
+    'mcp_stdio.cpp',
     'mcp_styles.cpp',
     'mcp_tools.cpp',
     'menu.cpp',

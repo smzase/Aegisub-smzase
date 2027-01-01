@@ -50,6 +50,7 @@
 #include <unordered_set>
 
 #include <wx/checkbox.h>
+#include <wx/choice.h>
 #include <wx/button.h>
 #include <wx/combobox.h>
 #include <wx/dc.h>
@@ -62,6 +63,7 @@
 #include <wx/spinctrl.h>
 #include <wx/statbox.h>
 #include <wx/stattext.h>
+#include <wx/stdpaths.h>
 #include <wx/treebook.h>
 #include <wx/treectrl.h>
 
@@ -409,6 +411,13 @@ void MCP(OptionPage *p) {
 	auto server = p->PageSizer(_("Local MCP server"));
 	auto enabled = static_cast<wxCheckBox *>(p->OptionAdd(server, _("Enable MCP on this computer"), "MCP/Enabled"));
 	p->CellSkip(server);
+	p->parent->AddChangeableOption("MCP/Transport");
+	auto transport = new wxChoice(server.box, -1);
+	transport->Append("stdio");
+	transport->Append("Streamable HTTP");
+	transport->SetSelection(OPT_GET("MCP/Transport")->GetString() == "http" ? 1 : 0);
+	server.sizer->Add(new wxStaticText(server.box, -1, _("MCP transport")), wxSizerFlags().CenterVertical());
+	server.sizer->Add(transport, wxSizerFlags().Expand());
 	auto port = static_cast<wxSpinCtrl *>(p->OptionAdd(server, _("Port number"), "MCP/Port", {.min = 1024, .max = 65535}));
 	auto state = new wxStaticText(server.box, -1, mcp::status());
 	state->Wrap(dpi::FromDIP(p, 360));
@@ -435,15 +444,16 @@ void MCP(OptionPage *p) {
 	p->OptionAdd(permissions, _("Allow opening, closing, saving and exporting files"), "MCP/Allow Files");
 	p->CellSkip(permissions);
 
-	auto connection = new wxStaticBoxSizer(wxVERTICAL, p, _("Client setup (Streamable HTTP)"));
+	auto connection = new wxStaticBoxSizer(wxVERTICAL, p, _("MCP client setup"));
 	p->sizer->Add(connection, wxSizerFlags().Expand());
 	auto box = connection->GetStaticBox();
 	auto endpoint = new wxTextCtrl(box, -1, "", wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
 	connection->Add(endpoint, wxSizerFlags().Expand().Border());
-	auto update_url = [port, endpoint] {
-		endpoint->ChangeValue(wxString::Format("http://127.0.0.1:%d/mcp", port->GetValue()));
+	auto executable = wxStandardPaths::Get().GetExecutablePath();
+	auto use_stdio = [transport] { return transport->GetSelection() == 0; };
+	auto update_url = [=] {
+		endpoint->ChangeValue(use_stdio() ? executable : wxString::Format("http://127.0.0.1:%d/mcp", port->GetValue()));
 	};
-	update_url();
 	port->Bind(wxEVT_SPINCTRL, [update_url](wxSpinEvent& event) { update_url(); event.Skip(); });
 	port->Bind(wxEVT_TEXT, [p, port, update_url](wxCommandEvent& event) {
 		long value;
@@ -484,13 +494,31 @@ void MCP(OptionPage *p) {
 	});
 	renew->Bind(wxEVT_BUTTON, [generate](wxCommandEvent&) { generate(); });
 	copy_token->Bind(wxEVT_BUTTON, [token](wxCommandEvent&) { SetClipboard(from_wx(token->GetValue())); });
-	copy_config->Bind(wxEVT_BUTTON, [endpoint, token](wxCommandEvent&) {
+	copy_config->Bind(wxEVT_BUTTON, [endpoint, token, use_stdio](wxCommandEvent&) {
+		if (use_stdio()) {
+			SetClipboard(mcp::stdio_config(from_wx(endpoint->GetValue()), from_wx(token->GetValue())));
+			return;
+		}
 		SetClipboard("[mcp_servers.aegisub]\nurl = \"" + from_wx(endpoint->GetValue()) +
 		             "\"\nhttp_headers = { Authorization = \"Bearer " + from_wx(token->GetValue()) + "\" }\n");
 	});
-	auto hint = new wxStaticText(box, -1, _("Send the request header Authorization: Bearer <token>\nApply changes, then reconnect your client."));
-	hint->Wrap(dpi::FromDIP(p, 430));
+	auto hint = new wxStaticText(box, -1, "");
 	connection->Add(hint, wxSizerFlags().Border());
+	auto update_transport = [=] {
+		port->Enable(!use_stdio());
+		update_url();
+		hint->SetLabel(use_stdio()
+			? _("Keep Aegisub open. Launch the program above with --mcp-stdio.\nSet AEGISUB_MCP_TOKEN to the access token.")
+			: _("Send the request header Authorization: Bearer <token>\nApply changes, then reconnect your client."));
+		hint->Wrap(dpi::FromDIP(p, 430));
+	};
+	update_transport();
+	transport->Bind(wxEVT_CHOICE, [=](wxCommandEvent&) {
+		p->parent->SetOption(std::make_unique<agi::OptionValueString>("MCP/Transport", use_stdio() ? "stdio" : "http"));
+		update_transport();
+		p->Layout();
+		p->FitInside();
+	});
 }
 
 /// Advanced preferences page
@@ -853,7 +881,8 @@ void Preferences::OnApply(wxCommandEvent &event) {
 			auto it = pending_changes.find(name);
 			return it != pending_changes.end() ? it->second.get() : OPT_GET(name);
 		};
-		auto error = mcp::configure(option("MCP/Enabled")->GetBool(), option("MCP/Port")->GetInt(), option("MCP/Token")->GetString());
+		auto error = mcp::configure(option("MCP/Enabled")->GetBool(), option("MCP/Transport")->GetString(),
+		                            option("MCP/Port")->GetInt(), option("MCP/Token")->GetString());
 		if (!error.empty()) {
 			wxMessageBox(error, "MCP", wxOK | wxICON_ERROR, this);
 			return;

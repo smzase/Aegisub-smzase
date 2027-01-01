@@ -6399,8 +6399,28 @@ msgid "Allow opening, closing, saving and exporting files"
 msgstr "允许打开、关闭、保存和导出文件"
 
 #: ../src/preferences.cpp
-msgid "Client setup (Streamable HTTP)"
-msgstr "客户端连接（Streamable HTTP）"
+msgid "MCP transport"
+msgstr "连接方式"
+
+#: ../src/preferences.cpp
+msgid "MCP client setup"
+msgstr "MCP 客户端配置"
+
+#: ../src/preferences.cpp
+msgid "Keep Aegisub open. Launch the program above with --mcp-stdio.\nSet AEGISUB_MCP_TOKEN to the access token."
+msgstr "保持 Aegisub 运行。客户端使用上方路径和参数 --mcp-stdio。\n将环境变量 AEGISUB_MCP_TOKEN 设为访问令牌。"
+
+#: ../src/mcp_server.cpp
+msgid "Choose a supported MCP transport."
+msgstr "请选择支持的 MCP 连接方式。"
+
+#: ../src/mcp_server.cpp
+msgid "Ready for stdio clients"
+msgstr "已就绪，等待 stdio 客户端连接"
+
+#: ../src/mcp_server.cpp
+msgid "Could not start stdio. Check whether another Aegisub instance uses the same token."
+msgstr "无法启动 stdio，请检查是否有其他 Aegisub 实例使用相同的令牌。"
 
 #: ../src/preferences.cpp
 msgid "Bearer token generated when enabled"
