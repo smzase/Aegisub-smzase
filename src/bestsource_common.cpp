@@ -23,7 +23,6 @@ extern "C" {
 }
 
 #include "compat.h"
-#include "format.h"
 #include "options.h"
 #include "utils.h"
 
@@ -31,57 +30,26 @@ extern "C" {
 #include <libaegisub/path.h>
 
 #include <boost/crc.hpp>
+#include <boost/locale/encoding_utf.hpp>
 #include <exception>
-#include <wx/choicdlg.h>
+#include <wx/intl.h>
 
 #undef CreateDirectory
 
 namespace provider_bs {
 
-std::pair<TrackSelection, bool> SelectTrack(agi::fs::path const& filename, bool audio) {
-	std::map<std::string, std::string> opts;
-	BestTrackList tracklist(filename, &opts);
-
-	int n = tracklist.GetNumTracks();
-	AVMediaType type = audio ? AVMEDIA_TYPE_AUDIO : AVMEDIA_TYPE_VIDEO;
-
-	std::vector<int> TrackNumbers;
-	wxArrayString Choices;
-	bool has_audio = false;
-
-	for (int i = 0; i < n; i++) {
+std::vector<media::Track> ListTracks(agi::fs::path const& filename) {
+	BestTrackList tracklist(filename, nullptr);
+	std::vector<media::Track> tracks;
+	for (int i = 0; i < tracklist.GetNumTracks(); ++i) {
 		auto const& info = tracklist.GetTrackInfo(i);
-		has_audio = has_audio || (info.MediaType == AVMEDIA_TYPE_AUDIO);
-
-		if (info.MediaType == type) {
-			TrackNumbers.push_back(i);
-			auto metadata = tracklist.GetTrackMetadata(i);
-			auto description = info.CodecString;
-			if (!metadata["language"].empty()) description += " - [" + metadata["language"] + "]";
-			if (!metadata["title"].empty()) description += " - " + metadata["title"];
-			Choices.Add(agi::wxformat(_("Track %02d: %s"), i, description));
-		}
+		if (info.MediaType != AVMEDIA_TYPE_AUDIO && info.MediaType != AVMEDIA_TYPE_VIDEO) continue;
+		auto metadata = tracklist.GetTrackMetadata(i);
+		tracks.push_back({i, info.MediaTypeString, info.CodecString,
+		                  boost::locale::conv::utf_to_utf<char>(metadata["language"]),
+		                  boost::locale::conv::utf_to_utf<char>(metadata["title"])});
 	}
-
-	TrackSelection result;
-
-	if (TrackNumbers.empty()) {
-		result = TrackSelection::NoTracks;
-	} else if (TrackNumbers.size() == 1) {
-		result = static_cast<TrackSelection>(TrackNumbers[0]);
-	} else {
-		int Choice = wxGetSingleChoiceIndex(
-			audio ? _("Multiple audio tracks detected, please choose the one you wish to load:") : _("Multiple video tracks detected, please choose the one you wish to load:"),
-			audio ? _("Choose audio track") : _("Choose video track"),
-			Choices);
-
-		if (Choice >= 0)
-			result = static_cast<TrackSelection>(TrackNumbers[Choice]) ;
-		else
-			result = TrackSelection::None;
-	}
-
-	return std::make_pair(result, has_audio);
+	return tracks;
 }
 
 agi::fs::path GetCacheFile(agi::fs::path const& filename) {

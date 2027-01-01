@@ -8,6 +8,7 @@
 
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -16,6 +17,25 @@ std::string MakeWildcard(std::vector<std::string> const& extensions);
 
 bool IsVapourSynthScript(agi::fs::path const& path);
 std::string PreferredMediaProvider(agi::fs::path const& path, std::string const& preferred);
+
+namespace media {
+struct Track {
+	int index; // Absolute stream index in the container, including other stream types.
+	std::string kind;
+	std::string codec;
+	std::string language;
+	std::string title;
+};
+
+/// Return -1 if the file has no streams of this kind. An explicit request must match exactly.
+int SelectTrack(std::span<Track const> tracks, std::string_view kind, int requested, bool interactive);
+}
+
+// Never fall back to a script engine while processing unattended media.
+inline bool HeadlessMediaProvider(std::string_view name) {
+	return name == "Dummy" || name == "PCM" || name == "YUV4MPEG" ||
+	       name == "FFmpegSource" || name == "BestSource";
+}
 
 int ChooseMediaProvider(agi::fs::path const& path, std::string const& errors,
                         std::vector<std::string> const& providers, bool audio);

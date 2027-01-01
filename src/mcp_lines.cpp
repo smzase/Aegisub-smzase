@@ -5,6 +5,7 @@
 #include "ass_karaoke.h"
 #include "ass_style.h"
 #include "include/aegisub/context.h"
+#include "project.h"
 #include "selection_controller.h"
 #include "text_to_shape.h"
 #include "visual_tool.h"
@@ -15,6 +16,8 @@
 #include <wx/intl.h>
 
 #include <algorithm>
+#include <cstdint>
+#include <cstdlib>
 #include <iterator>
 #include <memory>
 #include <stdexcept>
@@ -358,17 +361,182 @@ Object edit_tags(agi::Context& c, Object const& args) {
 	});
 }
 
+struct Timing {
+	AssDialogue *line;
+	int start;
+	int end;
+};
+
+std::vector<Timing> read_timing(agi::Context& c, Object const& args) {
+	std::vector<Timing> times;
+	for (auto line : resolve_rows(*c.ass, args.at("rows").as_array()))
+		times.push_back({line, line->Start, line->End});
+	return times;
+}
+
+// Preview and commit validate the same staged batch, including ASS rounding.
+Object finish_timing(agi::Context& c, std::vector<Timing> const& times, bool preview, wxString const& label,
+                     bool allow_zero = false) {
+	Array changes;
+	int changed = 0;
+	for (auto [line, start, end] : times) {
+		int rounded_start = agi::Time(start), rounded_end = agi::Time(end);
+		if (start < 0 || end > max_time || end < start || (!allow_zero && rounded_start == rounded_end))
+			throw std::invalid_argument("Invalid timing at row " + std::to_string(line->Row + 1));
+		if (rounded_start == line->Start && rounded_end == line->End) continue;
+		++changed;
+		if (preview)
+			changes.emplace_back(Object{{"row", line->Row + 1}, {"old_start_ms", int(line->Start)},
+				{"old_end_ms", int(line->End)}, {"start_ms", rounded_start}, {"end_ms", rounded_end}});
+	}
+	if (preview) return {{"preview", true}, {"changed", changed}, {"changes", std::move(changes)}};
+	if (changed) {
+		for (auto [line, start, end] : times) {
+			if (agi::Time(start) != line->Start) line->Start = start;
+			if (agi::Time(end) != line->End) line->End = end;
+		}
+		c.ass->Commit(label, AssFile::COMMIT_DIAG_TIME);
+	}
+	return {{"changed", changed}};
+}
+
+// Framerate extrapolation uses signed 64-bit products of frames and 10^12.
+constexpr int max_frame = 9000000;
+
+int subtitle_frame(agi::vfr::Framerate const& tc, int ms, agi::vfr::Time type) {
+	if (ms * tc.FPS() / 1000 > max_frame)
+		throw std::invalid_argument("Time exceeds timecode extrapolation limit");
+	return tc.FrameAtTime(ms, type);
+}
+
+// At low frame rates even a frame below max_frame can extrapolate past
+// INT_MAX milliseconds. Check it against the ASS range before converting.
+int last_subtitle_frame(agi::vfr::Framerate const& tc, agi::vfr::Time type) {
+	if (max_time * tc.FPS() / 1000 > max_frame) return max_frame;
+	return std::min(max_frame, tc.FrameAtTime(max_time, type));
+}
+
 Object shift_times(agi::Context& c, Object const& args) {
-	int delta = get_int(args, "delta_ms");
+	bool frames = args.contains("delta_frames");
+	if (frames == args.contains("delta_ms")) throw std::invalid_argument("Supply exactly one of delta_ms or delta_frames");
+	auto const& tc = c.project->Timecodes();
+	if (frames && !tc.IsLoaded()) throw std::invalid_argument("Load video or timecodes before shifting by frames");
+	int delta = get_int(args, frames ? "delta_frames" : "delta_ms");
+	auto shift = [&](int ms, agi::vfr::Time type) {
+		if (!frames || !delta) return ms + delta;
+		int frame = subtitle_frame(tc, ms, type) + delta;
+		if (frame < 0 || frame > last_subtitle_frame(tc, type)) throw std::invalid_argument("Shifted frame out of range");
+		if (!frame && type == agi::vfr::START) return 0;
+		return tc.TimeAtFrame(frame, type);
+	};
 	auto which = get_string(args, "which", "both");
-	return edit_lines(c, args.at("rows").as_array(), _("shifting"), [&](AssDialogueBase& line, Value const&) {
-		int start = line.Start + (which == "end" ? 0 : delta);
-		int end = line.End + (which == "start" ? 0 : delta);
-		if (start < 0 || end > max_time || end < start)
-			throw std::invalid_argument("Invalid shifted timing at row " + std::to_string(line.Row + 1));
-		if (which != "end") line.Start = start;
-		if (which != "start") line.End = end;
+	auto times = read_timing(c, args);
+	for (auto& t : times) {
+		if (which != "end") t.start = shift(t.start, agi::vfr::START);
+		if (which != "start") t.end = shift(t.end, agi::vfr::END);
+	}
+	return finish_timing(c, times, get_bool(args, "preview"), _("shifting"), !frames);
+}
+
+Object retime_lines(agi::Context& c, Object const& args) {
+	int source = get_int(args, "source_start_ms"), target = get_int(args, "target_start_ms");
+	int64_t source_span = get_int(args, "source_end_ms") - source;
+	int64_t target_span = get_int(args, "target_end_ms") - target;
+	if (source_span <= 0 || target_span <= 0) throw std::invalid_argument("Source and target anchors must increase");
+	auto map_time = [&](int ms) {
+		int64_t scaled = target * source_span + (ms - source) * target_span;
+		if (scaled < 0 || scaled > max_time * source_span)
+			throw std::invalid_argument("Retimed timestamp outside the ASS time range");
+		// Round directly to centiseconds, avoiding two successive rounding steps.
+		return int((scaled + 5 * source_span) / (10 * source_span)) * 10;
+	};
+	auto times = read_timing(c, args);
+	for (auto& t : times) {
+		t.start = map_time(t.start);
+		t.end = map_time(t.end);
+	}
+	return finish_timing(c, times, get_bool(args, "preview"), _("timing"));
+}
+
+void snap_to_keyframes(Project const& project, std::vector<Timing>& times, int snap_start, int snap_end) {
+	auto const& tc = project.Timecodes();
+	auto const& keys = project.Keyframes();
+	if (!tc.IsLoaded() || keys.empty()) throw std::invalid_argument("Load timecodes and keyframes before snapping");
+	if (keys.front() < 0 || !std::is_sorted(keys.begin(), keys.end()))
+		throw std::invalid_argument("Keyframes must be ordered and in range");
+	int last = last_subtitle_frame(tc, agi::vfr::START);
+	// The boundary before a keyframe is both its START and the previous frame's END.
+	// Compare distances in milliseconds so the nearest cut also works on VFR video.
+	auto snap = [&](int ms, int limit) {
+		int frame = subtitle_frame(tc, ms, agi::vfr::START);
+		auto next = std::lower_bound(keys.begin(), keys.end(), frame);
+		if (next != keys.end() && *next == frame) return ms;
+		int best = ms;
+		auto consider = [&](int key) {
+			if (key > last) return;
+			int cut = key == 0 ? 0 : tc.TimeAtFrame(key, agi::vfr::START);
+			if (cut < 0 || cut > max_time) return;
+			int distance = std::abs(cut - ms);
+			if (distance <= limit) {
+				best = cut;
+				limit = distance - 1;
+			}
+		};
+		if (next != keys.begin()) consider(*std::prev(next));
+		if (next != keys.end()) consider(*next);
+		return best;
+	};
+	for (auto& t : times) {
+		if (snap_start) t.start = snap(t.start, snap_start);
+		if (snap_end) t.end = snap(t.end, snap_end);
+	}
+}
+
+Object process_timing(agi::Context& c, Object const& args) {
+	int lead_in = get_int(args, "lead_in_ms"), lead_out = get_int(args, "lead_out_ms");
+	int gap = get_int(args, "max_gap_ms"), overlap = get_int(args, "max_overlap_ms");
+	int bias = get_int(args, "bias_percent", 50);
+	int snap_start = get_int(args, "snap_start_ms"), snap_end = get_int(args, "snap_end_ms");
+	if (!lead_in && !lead_out && !gap && !overlap && !snap_start && !snap_end)
+		throw std::invalid_argument("Supply at least one positive lead or threshold");
+	auto times = read_timing(c, args);
+	std::erase_if(times, [](auto const& t) { return t.line->Comment; });
+	for (auto const& t : times) {
+		if (t.start >= t.end)
+			throw std::invalid_argument("Expected positive duration at row " + std::to_string(t.line->Row + 1));
+	}
+	std::sort(times.begin(), times.end(), [](auto const& a, auto const& b) {
+		return std::tie(a.start, a.line->Row) < std::tie(b.start, b.line->Row);
 	});
+
+	// Match the Timing Post-Processor order. Leads stop at the nearest
+	// non-overlapping dialogue in the batch, giving lead-in priority.
+	if (lead_in) {
+		for (auto& t : times) {
+			int start = std::max(0, t.start - lead_in);
+			for (auto const& other : times)
+				if (other.end <= t.start) start = std::max(start, other.end);
+			t.start = start;
+		}
+	}
+	if (lead_out) {
+		for (auto& t : times) {
+			int end = t.end + lead_out;
+			for (auto const& other : times)
+				if (other.start >= t.end) end = std::min(end, other.start);
+			t.end = end;
+		}
+	}
+	for (size_t i = 1; i < times.size(); ++i) {
+		auto& previous = times[i - 1];
+		auto& current = times[i];
+		int distance = current.start - previous.end;
+		if (distance < -overlap || distance > gap) continue;
+		previous.end += int(int64_t(distance) * bias / 100);
+		current.start = previous.end;
+	}
+	if (snap_start || snap_end) snap_to_keyframes(*c.project, times, snap_start, snap_end);
+	return finish_timing(c, times, get_bool(args, "preview"), _("timing processor"));
 }
 
 Object replace_text(agi::Context& c, Object const& args) {
@@ -513,9 +681,23 @@ void add_line_tools(Tools& tools) {
 		Access::Edit, schema({{"lines", arrayOf(schema(fields, {"row"}))}}, {"lines"}), update_lines});
 	tools.push_back({"delete_lines", "Remove exactly the specified rows. Deleting all rows leaves one blank line.",
 		Access::Edit, schema({{"rows", rows}}, {"rows"}), delete_lines});
-	tools.push_back({"shift_times", "Shift start, end or both times (default) by a signed offset. Invalid ranges reject the entire edit.",
-		Access::Edit, schema({{"rows", rows}, {"delta_ms", integer("Offset in ms (ASS precision 10 ms)", -max_time, max_time)},
-			{"which", Object{{"type", "string"}, {"enum", Array{"start", "end", "both"}}}}}, {"rows", "delta_ms"}), shift_times});
+	auto preview = boolean("Return proposed timing changes without editing (default false)");
+	tools.push_back({"shift_times", "Shift starts, ends or both (default) by exactly one of delta_ms or delta_frames. Invalid ranges reject the entire edit.",
+		Access::Edit, schema({{"rows", rows}, {"preview", preview}, {"delta_ms", integer("Signed offset in ms (ASS precision 10 ms)", -max_time, max_time)},
+			{"delta_frames", integer("Signed frame shift using project timecodes, including VFR", -max_frame, max_frame)},
+			{"which", Object{{"type", "string"}, {"enum", Array{"start", "end", "both"}}}}}, {"rows"}), shift_times});
+	tools.push_back({"retime_lines", "Correct offset and drift by mapping two increasing source times to target times. Linearly extrapolates outside the anchors. Only changes line start and end times.",
+		Access::Edit, schema({{"rows", rows}, {"preview", preview},
+			{"source_start_ms", integer("First subtitle anchor", 0, max_time)}, {"source_end_ms", integer("Second subtitle anchor", 0, max_time)},
+			{"target_start_ms", integer("First target anchor", 0, max_time)}, {"target_end_ms", integer("Second target anchor", 0, max_time)}},
+			{"rows", "source_start_ms", "source_end_ms", "target_start_ms", "target_end_ms"}), retime_lines});
+	tools.push_back({"process_timing", "Post-process specified dialogue rows in time order. Add leads, close short gaps/overlaps, then snap to keyframes. Comments and other rows are ignored. Omitted thresholds disable each operation.",
+		Access::Edit, schema({{"rows", rows}, {"preview", preview},
+			{"lead_in_ms", integer("Extend starts earlier", 0, max_time)}, {"lead_out_ms", integer("Extend ends later", 0, max_time)},
+			{"max_gap_ms", integer("Largest gap to close", 0, max_time)}, {"max_overlap_ms", integer("Largest overlap to remove", 0, max_time)},
+			{"bias_percent", integer("0 moves only the next start, 100 only the previous end (default 50)", 0, 100)},
+			{"snap_start_ms", integer("Maximum start distance from a keyframe cut", 0, max_time)},
+			{"snap_end_ms", integer("Maximum end distance from a keyframe cut", 0, max_time)}}, {"rows"}), process_timing});
 	tools.push_back({"replace_text", "Replace all case-sensitive literal matches in the raw ASS text of specific rows, including tags.",
 		Access::Edit, schema({{"rows", rows}, {"find", str("Non-empty search text")}, {"replace", str("Literal replacement")}},
 			{"rows", "find", "replace"}), replace_text});

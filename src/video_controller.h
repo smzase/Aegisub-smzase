@@ -75,7 +75,7 @@ class VideoController final : public wxEvtHandler {
 
 	/// Playback timer used to periodically check if we should go to the next
 	/// frame while playing video
-	wxTimer playback;
+	std::optional<wxTimer> playback;
 
 	/// Time when playback was last started
 	std::chrono::steady_clock::time_point playback_start_time;
@@ -86,6 +86,9 @@ class VideoController final : public wxEvtHandler {
 
 	/// The last frame to play if video is currently playing
 	int end_frame = 0;
+
+	/// Exclusive stop time for request-driven playback, zero when stopped.
+	int headless_end_ms = 0;
 
 	/// The frame number which was last requested from the video provider,
 	/// which may not be the same thing as the currently displayed frame
@@ -111,12 +114,13 @@ class VideoController final : public wxEvtHandler {
 	void OnActiveLineChanged(AssDialogue *line);
 
 	void RequestFrame();
+	void StartHeadlessPlayback(int first_ms, int last_ms);
 
 public:
 	VideoController(agi::Context *context);
 
 	/// Is the video currently playing?
-	bool IsPlaying() const { return playback.IsRunning(); }
+	bool IsPlaying() const { return playback ? playback->IsRunning() : headless_end_ms > 0; }
 
 	/// Get the current frame number
 	int GetFrameN() const { return frame_n; }

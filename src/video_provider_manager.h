@@ -28,5 +28,6 @@ namespace agi { class BackgroundRunner; }
 struct VideoProviderFactory {
 	static std::vector<std::string> GetClasses();
 	static std::vector<std::string> GetFileExtensions();
-	static std::unique_ptr<VideoProvider> GetProvider(agi::fs::path const& video_file, agi::ycbcr::Header colormatrix, agi::BackgroundRunner *br);
+	/// Pass -1 for automatic selection. On success track holds the selected stream if known.
+	static std::unique_ptr<VideoProvider> GetProvider(agi::fs::path const& video_file, agi::ycbcr::Header colormatrix, agi::BackgroundRunner *br, int& track);
 };

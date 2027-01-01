@@ -25,6 +25,7 @@ namespace Automation4 { class AutoloadScriptManager; }
 
 /// For holding all configuration-related objects and values.
 namespace config {
+	agi::fs::path InitPaths(); ///< Apply path overrides and return the active profile's config file
 	extern agi::Options *opt;    ///< Options
 	extern agi::MRUManager *mru; ///< Most Recently Used
 	extern agi::Path *path;

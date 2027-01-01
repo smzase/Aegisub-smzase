@@ -1,6 +1,7 @@
 #include "mcp_tools.h"
 
 #include "ass_attachment.h"
+#include "ass_dialogue.h"
 #include "ass_file.h"
 #include "ass_info.h"
 #include "ass_style.h"
@@ -8,11 +9,20 @@
 #include "resolution_resampler.h"
 #include "style_renamer.h"
 
+#include <libaegisub/ass/uuencode.h>
 #include <libaegisub/split.h>
 #include <libaegisub/util.h>
 
+#include <boost/algorithm/string/case_conv.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 #include <wx/intl.h>
 
+#include <algorithm>
+#include <compare>
+#include <filesystem>
+#include <map>
+#include <set>
+#include <span>
 #include <stdexcept>
 
 namespace mcp {
@@ -45,6 +55,96 @@ Object list_styles(agi::Context& c, Object const& args) {
 			styles.emplace_back(describe_style(style));
 	}
 	return {{"styles", std::move(styles)}};
+}
+
+struct Font {
+	std::string name;
+	int weight = 400;
+	bool italic = false;
+	auto operator<=>(Font const&) const = default;
+
+	void apply_override(AssOverrideTag const& tag, Font const& reset) {
+		auto const& param = tag.Params.front();
+		if (tag.Name == "\\fn") {
+			name = param.Get(reset.name);
+			if (name.empty() || name == "0") name = reset.name;
+		}
+		else if (tag.Name == "\\b") {
+			int value = param.Get(reset.weight);
+			if (value == 0) weight = 400;
+			else if (value == 1) weight = 700;
+			else weight = value >= 100 ? value : reset.weight;
+		}
+		else if (tag.Name == "\\i") {
+			int value = param.Get<int>(reset.italic);
+			italic = value == 0 || value == 1 ? value != 0 : reset.italic;
+		}
+	}
+};
+
+struct FontUsage {
+	Array styles, rows, override_rows;
+	size_t count = 0;
+	int last_row = 0;
+};
+
+// Follow the font collector's dialogue state without initializing a platform
+// font database. Only count a font once text actually uses it on the row.
+Object list_fonts(agi::Context& c, Object const& args) {
+	size_t offset = get_int(args, "offset"), limit = get_int(args, "limit", 100);
+	std::map<Font, FontUsage> usage;
+	std::set<std::string> missing;
+	auto style_font = [](AssStyle const& style) {
+		return Font{style.font, style.bold ? 700 : 400, style.italic};
+	};
+	for (auto const& style : c.ass->Styles)
+		usage[style_font(style)].styles.emplace_back(style.name);
+	auto lookup = [&](std::string const& name, Font const& fallback) {
+		if (auto style = c.ass->GetStyle(name)) return style_font(*style);
+		missing.insert(name);
+		return fallback;
+	};
+	for (auto const& line : c.ass->Events) {
+		if (line.Comment) continue;
+		auto base = lookup(line.Style.get(), {});
+		auto reset = base, font = base;
+		for (auto const& block : line.ParseTags()) {
+			if (block->GetType() == AssBlockType::OVERRIDE) {
+				for (auto const& tag : static_cast<AssDialogueBlockOverride&>(*block).Tags) {
+					if (tag.Params.empty()) continue;
+					if (tag.Name == "\\r") {
+						auto name = tag.Params.front().Get(std::string{});
+						reset = name.empty() ? base : lookup(name, base);
+						font = reset;
+					}
+					else font.apply_override(tag, reset);
+				}
+				continue;
+			}
+			if (block->GetType() != AssBlockType::PLAIN || font.name.empty()) continue;
+			std::string_view text = static_cast<AssDialogueBlockPlain&>(*block).text;
+			while (text.starts_with("\\N") || text.starts_with("\\n")) text.remove_prefix(2);
+			if (text.empty()) continue;
+			auto& item = usage[font];
+			int row = line.Row + 1;
+			if (item.last_row == row) continue;
+			item.last_row = row;
+			++item.count;
+			if (item.count <= offset || item.count > offset + limit) continue;
+			item.rows.push_back(row);
+			if (font != base) item.override_rows.push_back(row);
+		}
+	}
+	Array fonts, missing_styles;
+	for (auto const& name : missing) missing_styles.emplace_back(name);
+	Value next;
+	for (auto& [font, item] : usage) {
+		if (item.count > offset + limit) next = offset + limit;
+		fonts.emplace_back(Object{{"font", font.name}, {"weight", font.weight}, {"italic", font.italic},
+			{"styles", std::move(item.styles)}, {"row_count", item.count}, {"rows", std::move(item.rows)},
+			{"override_rows", std::move(item.override_rows)}});
+	}
+	return {{"fonts", std::move(fonts)}, {"missing_styles", std::move(missing_styles)}, {"next_offset", next}};
 }
 
 void check_name(std::string const& name) {
@@ -99,7 +199,9 @@ Object create_style(agi::Context& c, Object const& args) {
 	auto name = get_string(args, "name");
 	check_name(name);
 	if (c.ass->GetStyle(name)) throw std::invalid_argument("Style already exists: " + name);
-	auto style = std::make_unique<AssStyle>();
+	auto style = args.contains("copy_from")
+		? std::make_unique<AssStyle>(*find_style(*c.ass, get_string(args, "copy_from")))
+		: std::make_unique<AssStyle>();
 	style->name = name;
 	apply_fields(*style, args);
 	auto result = describe_style(*style);
@@ -149,15 +251,102 @@ Object delete_style(agi::Context& c, Object const& args) {
 	return {{"deleted", name}};
 }
 
+Object describe_attachment(AssAttachment const& attachment, size_t index) {
+	return {{"index", index}, {"name", attachment.GetFileName()}, {"encoded_bytes", attachment.GetSize()},
+	        {"type", attachment.Group() == AssEntryGroup::FONT ? "font" : "graphic"}};
+}
+
 Object list_attachments(agi::Context& c, Object const&) {
 	Array attachments;
-	for (auto const& attachment : c.ass->Attachments) {
-		attachments.emplace_back(Object{
-			{"name", attachment.GetFileName()}, {"encoded_bytes", attachment.GetSize()},
-			{"type", attachment.Group() == AssEntryGroup::FONT ? "font" : "graphic"}
-		});
-	}
+	for (auto const& attachment : c.ass->Attachments)
+		attachments.emplace_back(describe_attachment(attachment, attachments.size()));
 	return {{"attachments", std::move(attachments)}};
+}
+
+constexpr size_t max_attachment_size = 32 * 1024 * 1024;
+
+AssEntryGroup attachment_group(std::string const& ext) {
+	if (ext == ".ttf" || ext == ".ttc" || ext == ".otf" || ext == ".pfb") return AssEntryGroup::FONT;
+	if (ext == ".png" || ext == ".bmp" || ext == ".gif" || ext == ".jpg" || ext == ".jpeg" || ext == ".ico" || ext == ".wmf")
+		return AssEntryGroup::GRAPHIC;
+	throw std::invalid_argument("Unsupported font or graphic file extension");
+}
+
+bool matches_signature(std::string const& ext, std::string_view data) {
+	using namespace std::string_view_literals;
+	if (data.size() < 12) return false;
+	if (ext == ".ttf") return data.starts_with("\0\1\0\0"sv) || data.starts_with("true");
+	if (ext == ".otf") return data.starts_with("OTTO") || data.starts_with("\0\1\0\0"sv);
+	if (ext == ".ttc") return data.starts_with("ttcf");
+	if (ext == ".pfb") return data.starts_with("\x80\x01") && data.substr(6).starts_with("%!");
+	if (ext == ".png") return data.starts_with("\x89PNG\r\n\x1a\n");
+	if (ext == ".bmp") return data.starts_with("BM");
+	if (ext == ".gif") return data.starts_with("GIF87a") || data.starts_with("GIF89a");
+	if (ext == ".jpg" || ext == ".jpeg") return data.starts_with("\xff\xd8\xff");
+	if (ext == ".ico") return data.starts_with("\0\0\1\0"sv);
+	if (ext == ".wmf")
+		return data.starts_with("\xd7\xcd\xc6\x9a") || data.starts_with("\x01\x00\x09\x00"sv) || data.starts_with("\x02\x00\x09\x00"sv);
+	return false;
+}
+
+// Check the bytes stored in the document itself, including when reading a
+// pre-existing script. Never derive a destination from an embedded filename.
+std::span<const char> attachment_payload(AssAttachment const& attachment, std::string const& ext) {
+	auto const& data = attachment.GetEntryData();
+	auto start = data.find('\n');
+	if (start == std::string::npos || attachment.GetSize() > max_attachment_size * 3 / 2)
+		throw std::invalid_argument("Invalid attachment or size exceeds 32 MiB");
+	auto payload = std::span(data).subspan(start + 1);
+	auto header = agi::ass::UUDecode(payload.first(std::min<size_t>(24, payload.size())));
+	if (header.empty() || !matches_signature(ext, {header.data(), header.size()}))
+		throw std::invalid_argument("Attachment signature does not match its file extension");
+	return payload;
+}
+
+Object add_attachment(agi::Context& c, Object const& args) {
+	auto path = local_path(get_string(args, "path"));
+	auto ext = boost::to_lower_copy(path.extension().string());
+	auto group = attachment_group(ext);
+	auto name = path.filename().string();
+	if (name.find_first_of("/\\:") != std::string::npos || std::ranges::any_of(name, [](unsigned char ch) { return ch < 32; }))
+		throw std::invalid_argument("Invalid attachment filename");
+	for (auto const& attachment : c.ass->Attachments)
+		if (boost::iequals(name, attachment.GetFileName())) throw std::invalid_argument("Attachment name already in use");
+	if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(path)) || agi::fs::Size(path) > max_attachment_size)
+		throw std::invalid_argument("Expected a regular file up to 32 MiB");
+	AssAttachment attachment(path, group);
+	attachment_payload(attachment, ext);
+	auto result = describe_attachment(attachment, c.ass->Attachments.size());
+	c.ass->Attachments.push_back(std::move(attachment));
+	c.ass->Commit(group == AssEntryGroup::FONT ? _("attach font file") : _("attach graphics file"), AssFile::COMMIT_ATTACHMENT);
+	return {{"attachment", std::move(result)}};
+}
+
+size_t attachment_index(AssFile const& file, Object const& args) {
+	size_t index = get_int(args, "index");
+	if (index >= file.Attachments.size()) throw std::invalid_argument("Invalid attachment index");
+	return index;
+}
+
+Object extract_attachment(agi::Context& c, Object const& args) {
+	auto const& attachment = c.ass->Attachments[attachment_index(*c.ass, args)];
+	auto path = output_path(get_string(args, "path"));
+	auto ext = boost::to_lower_copy(path.extension().string());
+	if (attachment_group(ext) != attachment.Group() || !boost::iends_with(attachment.GetFileName(true), ext))
+		throw std::invalid_argument("Use the attachment's original file extension");
+	auto bytes = agi::ass::UUDecode(attachment_payload(attachment, ext));
+	if (bytes.size() > max_attachment_size) throw std::invalid_argument("Attachment exceeds 32 MiB");
+	write_new_file(path, {bytes.data(), bytes.size()});
+	return {{"path", path.string()}, {"bytes", bytes.size()}};
+}
+
+Object delete_attachment(agi::Context& c, Object const& args) {
+	auto& attachments = c.ass->Attachments;
+	auto index = attachment_index(*c.ass, args);
+	auto deleted = describe_attachment(attachments[index], index);
+	attachments.erase(attachments.begin() + index);
+	c.ass->Commit(_("remove attachment"), AssFile::COMMIT_ATTACHMENT);
+	return {{"deleted", std::move(deleted)}};
 }
 
 Object get_script_info(agi::Context& c, Object const&) {
@@ -246,9 +435,13 @@ Object script_fields() {
 void add_style_tools(Tools& tools) {
 	tools.push_back({"list_styles", "Read all ASS style fields, optionally for a single style.", Access::Read,
 		schema({{"name", str("Style name")}}), list_styles});
+	tools.push_back({"list_fonts", "List fonts by family, weight and italic, styles defining each, dialogue rows using them and rows using inline overrides. Skips comments and drawings. Reports missing styles. Does not scan installed fonts.", Access::Read,
+		schema({{"offset", integer("Rows to skip per font (use next_offset to continue)")}, {"limit", integer("Rows per font (default 100)", 1, 1000)}}), list_fonts});
 	auto fields = style_fields();
-	tools.push_back({"create_style", "Create a style using Aegisub defaults for omitted fields. Scale is in percent, angle in degrees.", Access::Edit,
+	fields["copy_from"] = str("Existing style to copy before applying supplied fields");
+	tools.push_back({"create_style", "Create a style using Aegisub defaults or copy_from for omitted fields. Scale is in percent, angle in degrees.", Access::Edit,
 		schema(fields, {"name"}), create_style});
+	fields.erase("copy_from");
 	fields["new_name"] = str("Rename the style and update line and inline reset references");
 	tools.push_back({"update_style", "Change only supplied fields on an existing style. Scale is in percent, angle in degrees.", Access::Edit,
 		schema(std::move(fields), {"name"}), update_style});
@@ -261,7 +454,14 @@ void add_style_tools(Tools& tools) {
 	tools.push_back({"resample_resolution", "Rescale styles, margins, drawings and override coordinates to a new script resolution. Aspect ratio mode defaults to stretch.", Access::Edit,
 		schema({{"width", integer("New PlayResX", 1, 16384)}, {"height", integer("New PlayResY", 1, 16384)},
 			{"mode", Object{{"type", "string"}, {"enum", Array{"stretch", "add_border", "remove_border"}}}}}, {"width", "height"}), resample});
-	tools.push_back({"list_attachments", "List embedded font and graphic names and encoded sizes.", Access::Read,
+	tools.push_back({"list_attachments", "List embedded font and graphic names, zero-based indices and encoded sizes.", Access::Read,
 		schema(), list_attachments});
+	auto index = integer("Zero-based index from list_attachments");
+	tools.push_back({"add_attachment", "Embed a local TTF, TTC, OTF, PFB, PNG, BMP, GIF, JPG, JPEG, ICO or WMF file up to 32 MiB. Requires editing and file access.", Access::EditFiles,
+		schema({{"path", str("Absolute local path to the file to attach")}}, {"path"}), add_attachment});
+	tools.push_back({"extract_attachment", "Extract a supported embedded font or graphic up to 32 MiB to a new file with the original extension.", Access::Files,
+		schema({{"index", index}, {"path", str("Absolute local path for the new file")}}, {"index", "path"}), extract_attachment});
+	tools.push_back({"delete_attachment", "Remove an embedded attachment from the subtitle document. Indices may change after removal.", Access::Edit,
+		schema({{"index", index}}, {"index"}), delete_attachment});
 }
 }

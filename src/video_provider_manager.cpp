@@ -22,6 +22,7 @@
 #include "options.h"
 #include "provider_file_formats.h"
 
+#include <libaegisub/background_runner.h>
 #include <libaegisub/fs.h>
 #include <libaegisub/log.h>
 #include <libaegisub/string.h>
@@ -33,9 +34,9 @@
 
 std::unique_ptr<VideoProvider> CreateDummyVideoProvider(agi::fs::path const&, agi::ycbcr::Header, agi::BackgroundRunner *);
 std::unique_ptr<VideoProvider> CreateYUV4MPEGVideoProvider(agi::fs::path const&, agi::ycbcr::Header, agi::BackgroundRunner *);
-std::unique_ptr<VideoProvider> CreateFFmpegSourceVideoProvider(agi::fs::path const&, agi::ycbcr::Header, agi::BackgroundRunner *);
+std::unique_ptr<VideoProvider> CreateFFmpegSourceVideoProvider(agi::fs::path const&, agi::ycbcr::Header, agi::BackgroundRunner *, int&);
 std::unique_ptr<VideoProvider> CreateAvisynthVideoProvider(agi::fs::path const&, agi::ycbcr::Header, agi::BackgroundRunner *);
-std::unique_ptr<VideoProvider> CreateBSVideoProvider(agi::fs::path const&, agi::ycbcr::Header, agi::BackgroundRunner *);
+std::unique_ptr<VideoProvider> CreateBSVideoProvider(agi::fs::path const&, agi::ycbcr::Header, agi::BackgroundRunner *, int&);
 std::unique_ptr<VideoProvider> CreateVapourSynthVideoProvider(agi::fs::path const&, agi::ycbcr::Header, agi::BackgroundRunner *);
 
 std::unique_ptr<VideoProvider> CreateCacheVideoProvider(std::unique_ptr<VideoProvider>);
@@ -46,6 +47,7 @@ namespace {
 		std::unique_ptr<VideoProvider> (*create)(agi::fs::path const&, agi::ycbcr::Header, agi::BackgroundRunner *);
 		bool hidden;
 		std::vector<const char *> extensions;
+		std::unique_ptr<VideoProvider> (*create_track)(agi::fs::path const&, agi::ycbcr::Header, agi::BackgroundRunner *, int&) = nullptr;
 	};
 
 #if defined(WITH_FFMS2) || defined(WITH_BESTSOURCE)
@@ -63,13 +65,13 @@ namespace {
 		{"Dummy", CreateDummyVideoProvider, true, {}},
 		{"YUV4MPEG", CreateYUV4MPEGVideoProvider, true, {".y4m", ".yuv"}},
 #ifdef WITH_FFMS2
-		{"FFmpegSource", CreateFFmpegSourceVideoProvider, false, ffmpeg_extensions},
+		{"FFmpegSource", nullptr, false, ffmpeg_extensions, CreateFFmpegSourceVideoProvider},
 #endif
 #ifdef WITH_AVISYNTH
 		{"Avisynth", CreateAvisynthVideoProvider, false, {".avi", ".avs", ".d2v"}},
 #endif
 #ifdef WITH_BESTSOURCE
-		{"BestSource", CreateBSVideoProvider, false, ffmpeg_extensions},
+		{"BestSource", nullptr, false, ffmpeg_extensions, CreateBSVideoProvider},
 #endif
 #ifdef WITH_VAPOURSYNTH
 		{"VapourSynth", CreateVapourSynthVideoProvider, false, {".vpy"}},
@@ -90,7 +92,7 @@ std::vector<std::string> VideoProviderFactory::GetFileExtensions() {
 	return extensions;
 }
 
-std::unique_ptr<VideoProvider> VideoProviderFactory::GetProvider(agi::fs::path const& filename, agi::ycbcr::Header colormatrix, agi::BackgroundRunner *br) {
+std::unique_ptr<VideoProvider> VideoProviderFactory::GetProvider(agi::fs::path const& filename, agi::ycbcr::Header colormatrix, agi::BackgroundRunner *br, int& track) {
 	auto preferred = PreferredMediaProvider(filename, OPT_GET("Video/Provider")->GetString());
 	auto sorted = GetSorted(providers, preferred);
 
@@ -101,10 +103,15 @@ std::unique_ptr<VideoProvider> VideoProviderFactory::GetProvider(agi::fs::path c
 
 	for (size_t i = 0; i < sorted.size(); ++i) {
 		auto factory = sorted[i];
+		if (!br->IsInteractive() && !HeadlessMediaProvider(factory->name)) continue;
+		if (track >= 0 && !factory->create_track) continue;
 		std::string err;
 		try {
-			auto provider = factory->create(filename, colormatrix, br);
+			int selected = track;
+			auto provider = factory->create_track ? factory->create_track(filename, colormatrix, br, selected)
+			                                      : factory->create(filename, colormatrix, br);
 			if (!provider) continue;
+			track = selected;
 			LOG_I("manager/video/provider") << factory->name << ": opened " << filename;
 			return provider->WantsCaching() ? CreateCacheVideoProvider(std::move(provider)) : std::move(provider);
 		}
@@ -130,7 +137,7 @@ std::unique_ptr<VideoProvider> VideoProviderFactory::GetProvider(agi::fs::path c
 
 		agi::AppendStr(errors, factory->name, ": ", err, "\n");
 		LOG_D("manager/video/provider") << factory->name << ": " << err;
-		if (preferred == factory->name && i + 1 < sorted.size()) {
+		if (track < 0 && br->IsInteractive() && preferred == factory->name && i + 1 < sorted.size()) {
 			SelectFallbackProvider(filename, errors, std::span(sorted).subspan(i + 1), false);
 			sorted.resize(i + 2);
 		}
@@ -140,6 +147,7 @@ std::unique_ptr<VideoProvider> VideoProviderFactory::GetProvider(agi::fs::path c
 	LOG_E("manager/video/provider") << "Could not open " << filename;
 	std::string msg = from_wx(_("Could not open ")) + filename.string() + ":\n" + errors;
 
+	if (track >= 0 && errors.empty()) throw VideoOpenError("Track selection requires BestSource or FFmpegSource");
 	if (!found) throw agi::fs::FileNotFound(filename.string());
 	if (!supported) throw VideoNotSupported(msg);
 	throw VideoOpenError(msg);

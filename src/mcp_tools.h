@@ -17,7 +17,7 @@ using Object = json::object;
 using Array = json::array;
 using Value = json::value;
 
-enum class Access { Read, Edit, Files };
+enum class Access { Read, Edit, Files, EditFiles };
 
 struct Tool {
 	char const *name;
@@ -39,7 +39,9 @@ Object arrayOf(Object items, int maximum = 1000);
 std::string get_string(Object const& args, char const *key, std::string fallback = {});
 int get_int(Object const& args, char const *key, int fallback = 0);
 bool get_bool(Object const& args, char const *key, bool fallback = false);
+agi::fs::path local_path(std::string const& input);
 agi::fs::path output_path(std::string const& input, bool overwrite = false);
+void write_new_file(agi::fs::path const& path, std::string_view bytes);
 
 void add_line_tools(Tools& tools);
 void add_style_tools(Tools& tools);
@@ -47,6 +49,8 @@ void add_media_tools(Tools& tools);
 void add_project_tools(Tools& tools);
 
 Tools const& tools();
+agi::Context *headless_project();
+inline bool headless() { return headless_project() != nullptr; }
 bool allowed(Access access);
 Object invoke(Tool const& tool, Value arguments);
 Value handle_request(Value request);

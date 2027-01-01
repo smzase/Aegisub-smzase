@@ -34,6 +34,7 @@
 #include "audio_controller.h"
 #include "compat.h"
 #include "format.h"
+#include "include/aegisub/audio_player.h"
 #include "include/aegisub/context.h"
 #include "options.h"
 #include "project.h"
@@ -44,6 +45,10 @@
 #include "video_frame.h"
 
 #include <libaegisub/ass/time.h>
+#include <libaegisub/log.h>
+
+#include <algorithm>
+#include <stdexcept>
 
 #include <wx/log.h>
 
@@ -56,9 +61,14 @@ VideoController::VideoController(agi::Context *c)
 	context->selectionController->AddActiveLineListener(&VideoController::OnActiveLineChanged, this),
 }))
 {
+	if (context->headless) {
+		connections.emplace_back(context->project->AddAudioProviderListener(&VideoController::Stop, this));
+		connections.emplace_back(context->project->AddTimecodesListener(&VideoController::Stop, this));
+		return;
+	}
 	Bind(EVT_VIDEO_ERROR, &VideoController::OnVideoError, this);
 	Bind(EVT_SUBTITLES_ERROR, &VideoController::OnSubtitlesError, this);
-	playback.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { UpdatePlayback(); });
+	playback.emplace().Bind(wxEVT_TIMER, [this](wxTimerEvent&) { UpdatePlayback(); });
 }
 
 void VideoController::OnNewVideoProvider(AsyncVideoProvider *new_provider) {
@@ -93,6 +103,8 @@ void VideoController::OnActiveLineChanged(AssDialogue *line) {
 }
 
 void VideoController::RequestFrame() {
+	// A headless client renders synchronously with GetFrame, not via wx events.
+	if (context->headless) return;
 	context->ass->Properties.video_position = frame_n;
 	provider->RequestFrame(frame_n, TimeAtFrame(frame_n));
 }
@@ -134,6 +146,20 @@ void VideoController::PrevFrame() {
 		context->audioController->PlayRange(TimeRange(TimeAtFrame(frame_n), TimeAtFrame(frame_n + 1)));
 }
 
+void VideoController::StartHeadlessPlayback(int first_ms, int last_ms) {
+	if (last_ms <= first_ms) throw std::invalid_argument("Empty video playback range");
+	try {
+		context->audioController->PlayRange({first_ms, last_ms});
+	}
+	catch (AudioPlayerOpenError const& e) {
+		// A video can still advance on a machine with no sound device.
+		LOG_W("video/playback") << e.GetMessage();
+	}
+	start_ms = first_ms;
+	headless_end_ms = last_ms;
+	playback_start_time = std::chrono::steady_clock::now();
+}
+
 void VideoController::Play() {
 	if (IsPlaying()) {
 		Stop();
@@ -141,6 +167,8 @@ void VideoController::Play() {
 	}
 
 	if (!provider) return;
+	if (context->headless)
+		return StartHeadlessPlayback(TimeAtFrame(frame_n), TimeAtFrame(provider->GetFrameCount()));
 
 	start_ms = TimeAtFrame(frame_n);
 	end_frame = provider->GetFrameCount() - 1;
@@ -148,7 +176,7 @@ void VideoController::Play() {
 	context->audioController->PlayToEnd(start_ms);
 
 	playback_start_time = std::chrono::steady_clock::now();
-	playback.Start(10);
+	playback->Start(10);
 }
 
 void VideoController::PlayLine() {
@@ -156,23 +184,29 @@ void VideoController::PlayLine() {
 
 	AssDialogue *curline = context->selectionController->GetActiveLine();
 	if (!curline) return;
+	int startFrame = FrameAtTime(curline->Start, agi::vfr::START);
+	if (context->headless) {
+		if (!provider) return;
+		JumpToFrame(startFrame);
+		return StartHeadlessPlayback(curline->Start, curline->End);
+	}
 
 	context->audioController->PlayRange(TimeRange(curline->Start, curline->End));
 
 	// Round-trip conversion to convert start to exact
-	int startFrame = FrameAtTime(context->selectionController->GetActiveLine()->Start, agi::vfr::START);
 	start_ms = TimeAtFrame(startFrame);
-	end_frame = FrameAtTime(context->selectionController->GetActiveLine()->End, agi::vfr::END) + 1;
+	end_frame = FrameAtTime(curline->End, agi::vfr::END) + 1;
 
 	JumpToFrame(startFrame);
 
 	playback_start_time = std::chrono::steady_clock::now();
-	playback.Start(10);
+	playback->Start(10);
 }
 
 void VideoController::Stop() {
 	if (IsPlaying()) {
-		playback.Stop();
+		if (playback) playback->Stop();
+		headless_end_ms = 0;
 		context->audioController->Stop();
 	}
 }
@@ -181,7 +215,21 @@ void VideoController::UpdatePlayback() {
 	if (!IsPlaying() || !provider) return;
 
 	using namespace std::chrono;
-	int next_frame = FrameAtTime(start_ms + duration_cast<milliseconds>(steady_clock::now() - playback_start_time).count());
+	auto position = start_ms + duration_cast<milliseconds>(steady_clock::now() - playback_start_time).count();
+	if (context->headless) {
+		// Sample the clock before each request. Only get_video_frame needs to
+		// decode the picture, and no worker thread has to touch project state.
+		bool finished = position >= headless_end_ms;
+		int target = FrameAtTime(finished ? headless_end_ms - 1 : static_cast<int>(position));
+		int next_frame = std::clamp(target, frame_n, provider->GetFrameCount() - 1);
+		if (next_frame != frame_n) {
+			frame_n = next_frame;
+			Seek(frame_n);
+		}
+		if (finished) Stop();
+		return;
+	}
+	int next_frame = FrameAtTime(position);
 	if (next_frame == frame_n) return;
 
 	if (next_frame >= end_frame)
@@ -206,6 +254,7 @@ double VideoController::GetARFromType(AspectRatio type) const {
 void VideoController::SetAspectRatio(double value) {
 	ar_type = AspectRatio::Custom;
 	ar_value = mid(.5, value, 5.);
+	if (context->headless) return;
 	context->ass->Properties.ar_mode = (int)ar_type;
 	context->ass->Properties.ar_value = ar_value;
 	ARChange(ar_type, ar_value);
@@ -214,6 +263,7 @@ void VideoController::SetAspectRatio(double value) {
 void VideoController::SetAspectRatio(AspectRatio type) {
 	ar_value = mid(.5, GetARFromType(type), 5.);
 	ar_type = type;
+	if (context->headless) return;
 	context->ass->Properties.ar_mode = (int)ar_type;
 	context->ass->Properties.ar_value = ar_value;
 	ARChange(ar_type, ar_value);

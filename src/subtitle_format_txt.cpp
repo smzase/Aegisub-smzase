@@ -65,7 +65,10 @@ bool TXTSubtitleFormat::CanWriteFile(agi::fs::path const& filename) const {
 
 void TXTSubtitleFormat::ReadFile(AssFile *target, agi::fs::path const& filename, agi::vfr::Framerate const&, const char *encoding) const {
 	if (!ShowPlainTextImportDialog()) return;
+	ReadWithSettings(target, filename, encoding);
+}
 
+void TXTSubtitleFormat::ReadWithSettings(AssFile *target, agi::fs::path const& filename, const char *encoding) {
 	TextFileReader file(filename, encoding, false);
 
 	target->LoadDefault(false, OPT_GET("Subtitle Format/TXT/Default Style Catalog")->GetString());
@@ -97,7 +100,7 @@ void TXTSubtitleFormat::ReadFile(AssFile *target, agi::fs::path const& filename,
 				if (pos != std::string::npos) {
 					actor = value.substr(0, pos);
 					boost::trim(actor);
-					value.erase(0, pos + 1);
+					value.erase(0, pos + separator.size());
 				}
 			}
 		}

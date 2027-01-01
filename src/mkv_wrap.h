@@ -16,17 +16,21 @@
 
 #pragma once
 
+#include "provider_file_formats.h"
+
 #include <libaegisub/exception.h>
 #include <libaegisub/fs.h>
 
 DEFINE_EXCEPTION(MatroskaException, agi::Exception);
 
 class AssFile;
+namespace agi { class BackgroundRunner; }
 
 class MatroskaWrapper {
 public:
 	/// Check if the file is a matroska file with at least one subtitle track
 	static bool HasSubtitles(agi::fs::path const& filename);
-	/// Load subtitles from a matroska file
-	static void GetSubtitles(agi::fs::path const& filename, AssFile *target);
+	static std::vector<media::Track> SubtitleTracks(agi::fs::path const& filename);
+	/// With a supplied runner, use the requested track or the first supported one without prompting.
+	static void GetSubtitles(agi::fs::path const& filename, AssFile *target, agi::BackgroundRunner *runner = nullptr, int track = -1);
 };

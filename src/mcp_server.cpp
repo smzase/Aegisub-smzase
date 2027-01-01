@@ -41,6 +41,7 @@ class Server;
 std::unique_ptr<Server> server;
 uint64_t generation = 0;
 wxString failure;
+bool headless_enabled = false;
 
 struct Connection {
 	beast::tcp_stream stream;
@@ -191,10 +192,11 @@ std::string generate_token() {
 void stop() {
 	++generation;
 	server.reset();
+	headless_enabled = false;
 	failure.clear();
 }
 
-wxString configure(bool enabled, std::string const& transport, int64_t port, std::string const& token) {
+wxString configure(bool enabled, std::string const& transport, bool headless, int64_t port, std::string const& token) {
 	if (!enabled) {
 		stop();
 		return {};
@@ -205,12 +207,19 @@ wxString configure(bool enabled, std::string const& transport, int64_t port, std
 	if (token.empty() || (!port && token.size() > 4096) ||
 	    token.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~+/=") != std::string::npos)
 		return _("Generate a new MCP token.");
+	if (transport == "stdio" && headless) {
+		// The client owns the process. The editor must not bind any endpoint.
+		stop();
+		headless_enabled = true;
+		return {};
+	}
 	// Bind the new endpoint before releasing the previous listener or saving settings.
 	try {
 		if (!port && server && server->uses_stdio(token)) return {};
 		if (port && server && server->port == port) server->reconfigure(token);
 		else server = std::make_unique<Server>(static_cast<unsigned short>(port), token);
 		++generation;
+		headless_enabled = false;
 		failure.clear();
 		return {};
 	}
@@ -229,7 +238,8 @@ void start() {
 			token->SetString(generate_token());
 			config::opt->Flush();
 		}
-		failure = configure(true, OPT_GET("MCP/Transport")->GetString(), OPT_GET("MCP/Port")->GetInt(), token->GetString());
+		failure = configure(true, OPT_GET("MCP/Transport")->GetString(), OPT_GET("MCP/Headless")->GetBool(),
+		                    OPT_GET("MCP/Port")->GetInt(), token->GetString());
 	}
 	catch (agi::Exception const& e) {
 		LOG_E("mcp") << e.GetMessage();
@@ -243,6 +253,7 @@ void start() {
 
 wxString status() {
 	if (!failure.empty()) return failure;
+	if (headless_enabled) return _("Headless mode enabled. The client starts the server.");
 	if (server && !server->port) return _("Ready for stdio clients");
 	if (server) return wxString::Format(_("Listening on port %d"), int(server->port));
 	return _("Server stopped");

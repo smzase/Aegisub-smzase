@@ -41,10 +41,10 @@
 
 AudioController::AudioController(agi::Context *context)
 : context(context)
-, playback_timer(this)
 , provider_connection(context->project->AddAudioProviderListener(&AudioController::OnAudioProvider, this))
 {
-	Bind(wxEVT_TIMER, &AudioController::OnPlaybackTimer, this, playback_timer.GetId());
+	if (context->headless) return;
+	Bind(wxEVT_TIMER, &AudioController::OnPlaybackTimer, this, playback_timer.emplace(this).GetId());
 
 #ifdef wxHAS_POWER_EVENTS
 	Bind(wxEVT_POWER_SUSPENDED, &AudioController::OnComputerSuspending, this);
@@ -111,10 +111,14 @@ void AudioController::OnAudioPlayerChanged()
 
 void AudioController::OnAudioProvider(agi::AudioProvider *new_provider)
 {
-	provider = new_provider;
 	Stop();
 	player.reset();
-	OnAudioPlayerChanged();
+	provider = new_provider;
+	// A background worker can decode and analyze audio without an output device.
+	if (context->headless)
+		SetTimingController(provider ? CreateDialogueTimingController(context) : nullptr);
+	else
+		OnAudioPlayerChanged();
 }
 
 void AudioController::SetTimingController(std::unique_ptr<AudioTimingController> new_controller)
@@ -136,11 +140,24 @@ void AudioController::OnTimingControllerUpdatedPrimaryRange()
 
 void AudioController::PlayRange(const TimeRange &range)
 {
+	if (context->headless) {
+		if (!provider) return;
+		Stop();
+		// The worker may be blocked reading stdin for the rest of playback.
+		// Give the output thread the exact endpoint, even for video playback.
+		auto start = std::max<int64_t>(0, SamplesFromMilliseconds(range.begin()));
+		auto end = std::min(provider->GetNumSampleFrames(), SamplesFromMilliseconds(range.end()));
+		if (start >= end) return;
+		if (!player) player = AudioPlayerFactory::GetAudioPlayer(provider, nullptr);
+		player->Play(start, end - start);
+		playback_mode = PM_Range;
+		return;
+	}
 	if (!player) return;
 
 	player->Play(SamplesFromMilliseconds(range.begin()), SamplesFromMilliseconds(range.length()));
 	playback_mode = PM_Range;
-	playback_timer.Start(20);
+	playback_timer->Start(20);
 
 	AnnouncePlaybackPosition(range.begin());
 }
@@ -161,12 +178,13 @@ void AudioController::PlayToEndOfPrimary(int start_ms)
 
 void AudioController::PlayToEnd(int start_ms)
 {
+	if (context->headless) return PlayRange({start_ms, std::max(start_ms, GetDuration())});
 	if (!player) return;
 
 	int64_t start_sample = SamplesFromMilliseconds(start_ms);
 	player->Play(start_sample, provider->GetNumSampleFrames()-start_sample);
 	playback_mode = PM_ToEnd;
-	playback_timer.Start(20);
+	playback_timer->Start(20);
 
 	AnnouncePlaybackPosition(start_ms);
 }
@@ -177,14 +195,17 @@ void AudioController::Stop()
 
 	player->Stop();
 	playback_mode = PM_NotPlaying;
-	playback_timer.Stop();
+	if (playback_timer) playback_timer->Stop();
 
 	AnnouncePlaybackStop();
 }
 
 bool AudioController::IsPlaying()
 {
-	return player && playback_mode != PM_NotPlaying;
+	if (!player || playback_mode == PM_NotPlaying) return false;
+	if (context->headless && (!player->IsPlaying() || player->GetCurrentPosition() >= player->GetEndPosition()))
+		playback_mode = PM_NotPlaying;
+	return playback_mode != PM_NotPlaying;
 }
 
 int AudioController::GetPlaybackPosition()

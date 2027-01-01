@@ -35,7 +35,9 @@
 #pragma once
 
 #ifdef WITH_FFMS2
-#include <map>
+#include "provider_file_formats.h"
+
+#include <memory>
 
 #include <ffms.h>
 
@@ -66,8 +68,9 @@ public:
 	FFMS_Index *DoIndexing(FFMS_Indexer *Indexer, agi::fs::path const& Cachename,
 		                   TrackSelection Track,
 		                   FFMS_IndexErrorHandling IndexEH);
-	std::map<int, std::string> GetTracksOfType(FFMS_Indexer *Indexer, FFMS_TrackType Type);
-	TrackSelection AskForTrackSelection(const std::map<int, std::string>& TrackList, FFMS_TrackType Type);
+	using IndexerPtr = std::unique_ptr<FFMS_Indexer, decltype(&FFMS_CancelIndexing)>;
+	static std::vector<media::Track> ListTracks(agi::fs::path const& filename);
+	int SelectTrack(FFMS_Indexer *indexer, std::string_view kind, int requested);
 	agi::fs::path GetCacheFilename(agi::fs::path const& filename);
 	void SetLogLevel();
 	FFMS_IndexErrorHandling GetErrorHandlingMode();

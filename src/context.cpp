@@ -33,12 +33,13 @@
 #include <libaegisub/path.h>
 
 namespace agi {
-Context::Context()
-: ass(std::make_unique<AssFile>())
+Context::Context(bool headless)
+: headless(headless)
+, ass(std::make_unique<AssFile>())
 , textSelectionController(std::make_unique<TextSelectionController>())
 , subsController(std::make_unique<SubsController>(this))
 , project(std::make_unique<Project>(this))
-, local_scripts(std::make_unique<Automation4::LocalScriptManager>(this))
+, local_scripts(headless ? nullptr : std::make_unique<Automation4::LocalScriptManager>(this))
 , selectionController(std::make_unique<SelectionController>(this))
 , foldController(std::make_unique<FoldController>(this))
 , videoController(std::make_unique<VideoController>(this))
@@ -46,7 +47,7 @@ Context::Context()
 , initialLineState(std::make_unique<InitialLineState>(this))
 , search(std::make_unique<SearchReplaceEngine>(this))
 , path(std::make_unique<Path>(*config::path))
-, dialog(std::make_unique<DialogManager>())
+, dialog(headless ? nullptr : std::make_unique<DialogManager>())
 {
 	subsController->SetSelectionController(selectionController.get());
 }

@@ -75,6 +75,13 @@ void msg_callback(int level, const char *fmt, va_list args, void *) {
 		LOG_D("subtitle/provider/libass") << buf;
 }
 
+void init_library() {
+	if (library) return;
+	library = ass_library_init();
+	if (!library) throw agi::InternalError("Could not initialize libass.");
+	ass_set_message_cb(library, msg_callback, nullptr);
+}
+
 // Stuff used on the cache thread, owned by a shared_ptr in case the provider
 // gets deleted before the cache finishing updating
 struct cache_thread_shared {
@@ -143,7 +150,7 @@ LibassSubtitlesProvider::LibassSubtitlesProvider(agi::BackgroundRunner *br)
 , shared(std::make_shared<cache_thread_shared>())
 {
 	auto state = shared;
-	cache_queue->Async([state] {
+	auto setup = [state] {
 		auto ass_renderer = ass_renderer_init(library);
 		if (ass_renderer) {
 			ass_set_font_scale(ass_renderer, 1.);
@@ -151,7 +158,15 @@ LibassSubtitlesProvider::LibassSubtitlesProvider(agi::BackgroundRunner *br)
 		}
 		state->renderer = ass_renderer;
 		state->ready = true;
-	});
+	};
+	if (br->IsInteractive()) cache_queue->Async(std::move(setup));
+	else {
+		// No GUI main queue to wait for in renderer(). Initialize on demand
+		// instead of starting the interactive font cache warm-up worker.
+		init_library();
+		setup();
+		if (!state->renderer) throw agi::InternalError("Could not initialize the libass renderer.");
+	}
 }
 
 LibassSubtitlesProvider::~LibassSubtitlesProvider() {
@@ -214,8 +229,7 @@ void CacheFonts() {
 	cache_queue = agi::dispatch::Create();
 
 	// Initialize libass
-	library = ass_library_init();
-	ass_set_message_cb(library, msg_callback, nullptr);
+	init_library();
 
 	// Initialize a renderer to force fontconfig to update its cache
 	cache_queue->Async([] {

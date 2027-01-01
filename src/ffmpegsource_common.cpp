@@ -36,7 +36,6 @@
 #include "ffmpegsource_common.h"
 
 #include "compat.h"
-#include "format.h"
 #include "options.h"
 #include "utils.h"
 
@@ -47,8 +46,8 @@
 
 #include <boost/algorithm/string/case_conv.hpp>
 #include <boost/crc.hpp>
+#include <boost/locale/encoding_utf.hpp>
 #include <wx/intl.h>
-#include <wx/choicdlg.h>
 
 FFmpegSourceProvider::FFmpegSourceProvider(agi::BackgroundRunner *br)
 : br(br)
@@ -94,72 +93,40 @@ FFMS_Index *FFmpegSourceProvider::DoIndexing(FFMS_Indexer *Indexer,
 		throw agi::EnvironmentError(std::string("Failed to index: ") + ErrInfo.Buffer);
 
 	// write index to disk for later use
-	FFMS_WriteIndex(CacheName.string().c_str(), Index, &ErrInfo);
+	if (!CacheName.empty()) FFMS_WriteIndex(CacheName.string().c_str(), Index, &ErrInfo);
 
 	return Index;
 }
 
-/// @brief Finds all tracks of the given type and return their track numbers and respective codec names
-/// @param Indexer	The indexer object representing the source file
-/// @param Type		The track type to look for
-/// @return			Returns a std::map with the track numbers as keys and the codec names as values.
-std::map<int, std::string> FFmpegSourceProvider::GetTracksOfType(FFMS_Indexer *Indexer, FFMS_TrackType Type) {
-	std::map<int,std::string> TrackList;
-	int NumTracks = FFMS_GetNumTracksI(Indexer);
-
-	for (int i=0; i<NumTracks; i++) {
-		if (FFMS_GetTrackTypeI(Indexer, i) == Type) {
-			std::string TrackDescription = "";
-
-			bool FirstEntry = true;
-			auto Append = [&](const std::string& part) {
-				if (!FirstEntry)
-					TrackDescription += " - ";
-				TrackDescription += part;
-				FirstEntry = false;
-			};
-
-			const char* CodecName = FFMS_GetCodecNameI(Indexer, i);
-			const char* Language = NULL;
-			const char* Title = NULL;
-
+static std::vector<media::Track> read_tracks(FFMS_Indexer *indexer) {
+	std::vector<media::Track> tracks;
+	for (int i = 0; i < FFMS_GetNumTracksI(indexer); ++i) {
+		auto type = FFMS_GetTrackTypeI(indexer, i);
+		if (type != FFMS_TYPE_VIDEO && type != FFMS_TYPE_AUDIO) continue;
+		auto codec = FFMS_GetCodecNameI(indexer, i);
+		media::Track track{i, type == FFMS_TYPE_AUDIO ? "audio" : "video", codec ? codec : "", {}, {}};
 #if FFMS_VERSION >= 0x5010200
-			Language = FFMS_GetTrackMetadataI(Indexer, i, "language");
-			Title = FFMS_GetTrackMetadataI(Indexer, i, "title");
+		if (auto language = FFMS_GetTrackMetadataI(indexer, i, "language"))
+			track.language = boost::locale::conv::utf_to_utf<char>(language);
+		if (auto title = FFMS_GetTrackMetadataI(indexer, i, "title"))
+			track.title = boost::locale::conv::utf_to_utf<char>(title);
 #endif
-
-			if (CodecName)
-				Append(CodecName);
-			if (Language)
-				Append("[" + std::string(Language) + "]");
-			if (Title)
-				Append(Title);
-
-			TrackList[i] = TrackDescription;
-		}
+		tracks.push_back(std::move(track));
 	}
-	return TrackList;
+	return tracks;
 }
 
-FFmpegSourceProvider::TrackSelection
-FFmpegSourceProvider::AskForTrackSelection(const std::map<int, std::string> &TrackList,
-                                           FFMS_TrackType Type) {
-	std::vector<int> TrackNumbers;
-	wxArrayString Choices;
+std::vector<media::Track> FFmpegSourceProvider::ListTracks(agi::fs::path const& filename) {
+	FFMS_Init(0, 0);
+	char buffer[1024]{};
+	FFMS_ErrorInfo error{FFMS_ERROR_SUCCESS, FFMS_ERROR_SUCCESS, sizeof(buffer), buffer};
+	IndexerPtr indexer(FFMS_CreateIndexer(filename.string().c_str(), &error), FFMS_CancelIndexing);
+	if (!indexer) throw agi::EnvironmentError(std::string("Failed to read media tracks: ") + buffer);
+	return read_tracks(indexer.get());
+}
 
-	for (auto const& track : TrackList) {
-		Choices.Add(agi::wxformat(_("Track %02d: %s"), track.first, track.second));
-		TrackNumbers.push_back(track.first);
-	}
-
-	int Choice = wxGetSingleChoiceIndex(
-		Type == FFMS_TYPE_VIDEO ? _("Multiple video tracks detected, please choose the one you wish to load:") : _("Multiple audio tracks detected, please choose the one you wish to load:"),
-		Type == FFMS_TYPE_VIDEO ? _("Choose video track") : _("Choose audio track"),
-		Choices);
-
-	if (Choice < 0)
-		return TrackSelection::None;
-	return static_cast<TrackSelection>(TrackNumbers[Choice]);
+int FFmpegSourceProvider::SelectTrack(FFMS_Indexer *indexer, std::string_view kind, int requested) {
+	return media::SelectTrack(read_tracks(indexer), kind, requested, br->IsInteractive());
 }
 
 /// @brief Set ffms2 log level according to setting in config.dat
@@ -204,6 +171,10 @@ FFMS_IndexErrorHandling FFmpegSourceProvider::GetErrorHandlingMode() {
 /// @param filename	The name of the source file
 /// @return			Returns the generated filename.
 agi::fs::path FFmpegSourceProvider::GetCacheFilename(agi::fs::path const& filename) {
+	// Headless clients own isolated, short-lived projects and must not race
+	// another instance writing (or cleaning) the desktop index cache.
+	if (!br->IsInteractive()) return {};
+
 	// Get the size of the file to be hashed
 	uintmax_t len = agi::fs::Size(filename);
 

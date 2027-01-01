@@ -66,6 +66,9 @@ namespace agi {
 		/// Virtual destructor so that things can safely inherit from this
 		virtual ~BackgroundRunner() { }
 
+		/// Whether providers may prompt the user or post work to the GUI.
+		virtual bool IsInteractive() const { return true; }
+
 		/// @brief Run a function on a background thread
 		/// @param task Function to run
 		/// @throws agi::UserCancelException on cancel

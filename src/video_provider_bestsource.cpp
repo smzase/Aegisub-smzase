@@ -71,11 +71,12 @@ class BSVideoProvider final : public VideoProvider {
 	bool has_audio = false;
 
 	bool is_linear = false;
+	bool interactive;
 
 	agi::scoped_holder<SwsContext *> sws_context;
 
 public:
-	BSVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br);
+	BSVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br, int& track);
 
 	void GetFrame(int n, VideoFrame &out) override;
 
@@ -104,25 +105,24 @@ public:
 	bool HasAudio() const override { return has_audio; };
 };
 
-BSVideoProvider::BSVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br) try
+BSVideoProvider::BSVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br, int& track) try
 : apply_rff(OPT_GET("Provider/Video/BestSource/Apply RFF")->GetBool())
+, interactive(br->IsInteractive())
 , sws_context(nullptr, sws_freeContext)
 {
-	provider_bs::CleanBSCache();
+	if (interactive) provider_bs::CleanBSCache();
 
-	auto track_info = provider_bs::SelectTrack(filename, false);
-	has_audio = track_info.second;
-
-	if (track_info.first == provider_bs::TrackSelection::NoTracks)
+	auto tracks = provider_bs::ListTracks(filename);
+	has_audio = std::ranges::any_of(tracks, [](auto const& item) { return item.kind == "audio"; });
+	track = media::SelectTrack(tracks, "video", track, interactive);
+	if (track < 0)
 		throw VideoNotSupported("no video tracks found");
-	else if (track_info.first == provider_bs::TrackSelection::None)
-		throw agi::UserCancelException("video loading cancelled by user");
 
-	auto cache = provider_bs::GetCacheFile(filename);
+	auto cache = interactive ? provider_bs::GetCacheFile(filename) : agi::fs::path{};
 	auto threads = OPT_GET("Provider/Video/BestSource/Threads")->GetInt();
 	provider_bs::Index(br, from_wx(_("Decoding the full track to ensure perfect frame accuracy. This will take a while!")), [&](auto const& progress) {
-		bs = std::make_unique<BestVideoSource>(filename, "", 0, static_cast<int>(track_info.first), 0,
-		                                       threads, bcmAutoAbsolutePath, cache, &bsopts, progress);
+		bs = std::make_unique<BestVideoSource>(filename, "", 0, track, 0,
+		                                       threads, interactive ? bcmAutoAbsolutePath : bcmDisable, cache, &bsopts, progress);
 	});
 
 	if (bs->GetFormatSets().size() != 1)
@@ -200,7 +200,7 @@ void BSVideoProvider::GetFrame(int n, VideoFrame &out) try {
 		throw VideoDecodeError("Couldn't read frame!");
 	}
 
-	if (!is_linear && bs->GetLinearDecodingState()) {
+	if (interactive && !is_linear && bs->GetLinearDecodingState()) {
 		agi::dispatch::Main().Async([] {
 			wxMessageBox(_("BestSource had to fall back to linear decoding. Seeking through the video will be very slow now. You may want to try a different video provider, but note that those are not guaranteed to be frame-exact."), _("Warning"), wxOK | wxICON_WARNING | wxCENTER);
 		});
@@ -240,8 +240,8 @@ catch (BestSourceException const& err) {
 
 }
 
-std::unique_ptr<VideoProvider> CreateBSVideoProvider(agi::fs::path const& path, ycbcr::Header colormatrix, agi::BackgroundRunner *br) {
-	return std::make_unique<BSVideoProvider>(path, colormatrix, br);
+std::unique_ptr<VideoProvider> CreateBSVideoProvider(agi::fs::path const& path, ycbcr::Header colormatrix, agi::BackgroundRunner *br, int& track) {
+	return std::make_unique<BSVideoProvider>(path, colormatrix, br, track);
 }
 
 #endif /* WITH_BESTSOURCE */

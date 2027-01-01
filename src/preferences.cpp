@@ -418,6 +418,9 @@ void MCP(OptionPage *p) {
 	transport->SetSelection(OPT_GET("MCP/Transport")->GetString() == "http" ? 1 : 0);
 	server.sizer->Add(new wxStaticText(server.box, -1, _("MCP transport")), wxSizerFlags().CenterVertical());
 	server.sizer->Add(transport, wxSizerFlags().Expand());
+	auto headless = static_cast<wxCheckBox *>(p->OptionAdd(server, _("Headless mode (run without the editor)"), "MCP/Headless"));
+	p->CellSkip(server);
+	auto port_label = server.sizer->GetItemCount();
 	auto port = static_cast<wxSpinCtrl *>(p->OptionAdd(server, _("Port number"), "MCP/Port", {.min = 1024, .max = 65535}));
 	auto state = new wxStaticText(server.box, -1, mcp::status());
 	state->Wrap(dpi::FromDIP(p, 360));
@@ -435,8 +438,7 @@ void MCP(OptionPage *p) {
 	});
 
 	auto permissions = p->PageSizer(_("Client permissions"));
-	auto info = new wxStaticText(permissions.box, -1, _("Connected clients can read open projects, subtitles, video frames, audio clips and waveforms."));
-	info->Wrap(dpi::FromDIP(p, 430));
+	auto info = new wxStaticText(permissions.box, -1, "");
 	permissions.sizer->Add(info);
 	p->CellSkip(permissions);
 	p->OptionAdd(permissions, _("Allow editing, selection and playback control"), "MCP/Allow Editing");
@@ -451,6 +453,7 @@ void MCP(OptionPage *p) {
 	connection->Add(endpoint, wxSizerFlags().Expand().Border());
 	auto executable = wxStandardPaths::Get().GetExecutablePath();
 	auto use_stdio = [transport] { return transport->GetSelection() == 0; };
+	auto use_headless = [use_stdio, headless] { return use_stdio() && headless->IsChecked(); };
 	auto update_url = [=] {
 		endpoint->ChangeValue(use_stdio() ? executable : wxString::Format("http://127.0.0.1:%d/mcp", port->GetValue()));
 	};
@@ -494,9 +497,9 @@ void MCP(OptionPage *p) {
 	});
 	renew->Bind(wxEVT_BUTTON, [generate](wxCommandEvent&) { generate(); });
 	copy_token->Bind(wxEVT_BUTTON, [token](wxCommandEvent&) { SetClipboard(from_wx(token->GetValue())); });
-	copy_config->Bind(wxEVT_BUTTON, [endpoint, token, use_stdio](wxCommandEvent&) {
+	copy_config->Bind(wxEVT_BUTTON, [endpoint, token, use_stdio, use_headless](wxCommandEvent&) {
 		if (use_stdio()) {
-			SetClipboard(mcp::stdio_config(from_wx(endpoint->GetValue()), from_wx(token->GetValue())));
+			SetClipboard(mcp::stdio_config(from_wx(endpoint->GetValue()), from_wx(token->GetValue()), use_headless()));
 			return;
 		}
 		SetClipboard("[mcp_servers.aegisub]\nurl = \"" + from_wx(endpoint->GetValue()) +
@@ -505,19 +508,31 @@ void MCP(OptionPage *p) {
 	auto hint = new wxStaticText(box, -1, "");
 	connection->Add(hint, wxSizerFlags().Border());
 	auto update_transport = [=] {
-		port->Enable(!use_stdio());
+		headless->Show(use_stdio());
+		server.sizer->Show(port_label, !use_stdio());
+		port->Show(!use_stdio());
 		update_url();
-		hint->SetLabel(use_stdio()
+		info->SetLabel(use_headless()
+			? _("Each client has a separate project. Allow file operations to open or save files. Unsaved edits are lost on disconnect.")
+			: _("Connected clients can read open projects, subtitles, video frames, audio clips and waveforms."));
+		info->Wrap(dpi::FromDIP(p, 430));
+		hint->SetLabel(use_headless()
+			? _("No editor window required. Launch with --mcp-headless.\nSet AEGISUB_MCP_TOKEN to the access token.")
+			: use_stdio()
 			? _("Keep Aegisub open. Launch the program above with --mcp-stdio.\nSet AEGISUB_MCP_TOKEN to the access token.")
 			: _("Send the request header Authorization: Bearer <token>\nApply changes, then reconnect your client."));
 		hint->Wrap(dpi::FromDIP(p, 430));
+		p->Layout();
+		p->FitInside();
 	};
 	update_transport();
 	transport->Bind(wxEVT_CHOICE, [=](wxCommandEvent&) {
 		p->parent->SetOption(std::make_unique<agi::OptionValueString>("MCP/Transport", use_stdio() ? "stdio" : "http"));
 		update_transport();
-		p->Layout();
-		p->FitInside();
+	});
+	headless->Bind(wxEVT_CHECKBOX, [update_transport](wxCommandEvent& event) {
+		event.Skip();
+		update_transport();
 	});
 }
 
@@ -882,7 +897,7 @@ void Preferences::OnApply(wxCommandEvent &event) {
 			return it != pending_changes.end() ? it->second.get() : OPT_GET(name);
 		};
 		auto error = mcp::configure(option("MCP/Enabled")->GetBool(), option("MCP/Transport")->GetString(),
-		                            option("MCP/Port")->GetInt(), option("MCP/Token")->GetString());
+		                            option("MCP/Headless")->GetBool(), option("MCP/Port")->GetInt(), option("MCP/Token")->GetString());
 		if (!error.empty()) {
 			wxMessageBox(error, "MCP", wxOK | wxICON_ERROR, this);
 			return;

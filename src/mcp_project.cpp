@@ -3,25 +3,31 @@
 #include "ass_dialogue.h"
 #include "ass_file.h"
 #include "async_video_provider.h"
+#include "audio_controller.h"
 #include "audio_provider_factory.h"
 #include "command/command.h"
 #include "compat.h"
 #include "fold_controller.h"
 #include "include/aegisub/context.h"
+#include "mkv_wrap.h"
 #include "project.h"
 #include "selection_controller.h"
 #include "subs_controller.h"
 #include "subtitle_format.h"
+#include "subtitle_format_txt.h"
 #include "video_provider_dummy.h"
 #include "video_provider_manager.h"
 
 #include <libaegisub/charset.h>
+#include <libaegisub/charset_conv.h>
 #include <libaegisub/keyframe.h>
 
 #include <algorithm>
 #include <boost/algorithm/string/case_conv.hpp>
+#include <filesystem>
 #include <iterator>
 #include <stdexcept>
+#include <wx/file.h>
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -100,8 +106,8 @@ Object create_fold(agi::Context& c, Object const& args) {
 }
 
 // Only commands that act directly on the current document or selection.
-constexpr char const *commands[] = {
-	"subtitle/select/all", "subtitle/select/visible", "grid/line/next", "grid/line/prev",
+constexpr std::string_view commands[] = {
+	"subtitle/select/all", "subtitle/select/visible", "grid/line/next", "grid/line/prev", "grid/line/next/create",
 	"subtitle/insert/after", "subtitle/insert/before", "subtitle/insert/after/videotime", "subtitle/insert/before/videotime",
 	"grid/move/up", "grid/move/down", "grid/swap",
 	"grid/sort/start", "grid/sort/end", "grid/sort/style", "grid/sort/actor", "grid/sort/layer", "grid/sort/effect",
@@ -111,27 +117,44 @@ constexpr char const *commands[] = {
 	"grid/fold/open", "grid/fold/close", "grid/fold/toggle", "grid/fold/clear",
 	"grid/fold/open_all", "grid/fold/close_all", "grid/fold/clear_all",
 	"edit/line/duplicate", "edit/line/split/before", "edit/line/split/after", "edit/line/split/by_karaoke",
+	"edit/clear", "edit/clear/text", "edit/revert", "edit/line/recombine",
 	"edit/line/join/as_karaoke", "edit/line/join/concatenate", "edit/line/join/keep_first",
 	"time/continuous/start", "time/continuous/end", "time/frame/current",
 	"time/snap/start_video", "time/snap/end_video", "time/snap/scene",
 	"video/frame/next", "video/frame/prev", "video/frame/next/keyframe", "video/frame/prev/keyframe",
-	"video/frame/next/boundary", "video/frame/prev/boundary", "audio/commit/stay", "audio/commit/next"
+	"video/frame/next/boundary", "video/frame/prev/boundary", "video/frame/next/large", "video/frame/prev/large",
+	"video/jump/start", "video/jump/end"
+};
+
+// These act on pending audio timing markers, which exist only with audio loaded.
+constexpr std::string_view timing_commands[] = {
+	"audio/commit/stay", "audio/commit/next", "audio/commit/default", "audio/commit",
+	"audio/play/line", "audio/play/selection", "audio/play/selection/before", "audio/play/selection/after",
+	"audio/play/selection/begin", "audio/play/selection/end", "audio/play/to_end",
+	"time/lead/in", "time/lead/out", "time/lead/both", "time/length/increase", "time/length/decrease",
+	"time/length/increase/shift", "time/length/decrease/shift", "time/start/increase", "time/start/decrease",
+	"time/next", "time/prev"
 };
 
 Object list_commands(agi::Context& c, Object const&) {
 	Array result;
-	for (auto name : commands) {
+	auto add = [&](std::string_view name, bool available) {
 		auto command = cmd::get(name);
 		result.emplace_back(Object{{"name", name}, {"description", from_wx(command->StrHelp())},
-			{"enabled", command->Validate(&c)}});
-	}
+			{"enabled", available && command->Validate(&c)}});
+	};
+	for (auto name : commands) add(name, true);
+	for (auto name : timing_commands) add(name, c.audioController->GetTimingController() != nullptr);
 	return {{"commands", std::move(result)}};
 }
 
 Object run_command(agi::Context& c, Object const& args) {
 	auto name = get_string(args, "name");
-	if (std::find(std::begin(commands), std::end(commands), name) == std::end(commands))
+	bool timing = std::ranges::find(timing_commands, name) != std::end(timing_commands);
+	if (!timing && std::ranges::find(commands, name) == std::end(commands))
 		throw std::invalid_argument("Command not available through MCP. Use list_commands");
+	if (timing && !c.audioController->GetTimingController())
+		throw std::invalid_argument("Load audio before using audio timing commands");
 	auto command = cmd::get(name);
 	if (!command->Validate(&c)) throw std::invalid_argument("Command disabled for this project or selection");
 	(*command)(&c);
@@ -148,6 +171,8 @@ Object create_dummy_video(agi::Context& c, Object const& args) {
 	return {{"width", width}, {"height", height}, {"frames", frames}, {"fps", c.project->Timecodes().FPS()}};
 }
 
+}
+
 agi::fs::path local_path(std::string const& input) {
 	agi::fs::path path(input);
 	path.make_preferred();
@@ -161,8 +186,40 @@ agi::fs::path local_path(std::string const& input) {
 	return path;
 }
 
+namespace {
 void require_saved(agi::Context& c) {
 	if (c.subsController->IsModified()) throw std::invalid_argument("Save the current subtitles first");
+}
+
+bool matroska(std::string const& ext) {
+	return ext == ".mkv" || ext == ".mka" || ext == ".mks";
+}
+
+bool media_format(std::string const& ext, std::string_view kind) {
+	if (ext == ".avs" || ext == ".vpy" || ext == ".py" || ext == ".d2v") return false;
+	auto formats = kind == "video" ? VideoProviderFactory::GetFileExtensions() : GetAudioProviderFileExtensions();
+	return std::binary_search(formats.begin(), formats.end(), ext);
+}
+
+Object list_media_tracks(agi::Context&, Object const& args) {
+	auto path = local_path(get_string(args, "path"));
+	auto ext = boost::to_lower_copy(path.extension().string());
+	if (!agi::fs::FileExists(path)) throw std::invalid_argument("File not found");
+	std::vector<media::Track> tracks;
+	if (media_format(ext, "video") || media_format(ext, "audio"))
+		tracks = Project::ListMediaTracks(path);
+	else if (!matroska(ext))
+		throw std::invalid_argument("Expected a supported media file");
+	if (matroska(ext)) {
+		auto subtitles = MatroskaWrapper::SubtitleTracks(path);
+		tracks.insert(tracks.end(), subtitles.begin(), subtitles.end());
+		std::ranges::sort(tracks, {}, &media::Track::index);
+	}
+	Array items;
+	for (auto const& track : tracks)
+		items.emplace_back(Object{{"index", track.index}, {"kind", track.kind}, {"codec", track.codec},
+		                          {"language", track.language}, {"title", track.title}});
+	return {{"path", path.string()}, {"tracks", std::move(items)}};
 }
 
 Object open_file(agi::Context& c, Object const& args) {
@@ -170,20 +227,30 @@ Object open_file(agi::Context& c, Object const& args) {
 	auto kind = get_string(args, "kind");
 	auto ext = boost::to_lower_copy(path.extension().string());
 	if (!agi::fs::FileExists(path)) throw std::invalid_argument("File not found");
+	int track = get_int(args, "track", -1);
+	bool embedded = kind == "subtitles" && matroska(ext);
+	if (track >= 0 && !embedded && kind != "video" && kind != "audio")
+		throw std::invalid_argument("track is only valid for audio, video or embedded subtitles");
+	if (args.contains("encoding") && (kind != "subtitles" || embedded || ext == ".ttxt"))
+		throw std::invalid_argument("encoding is only valid for ASS, SSA, SRT or TXT");
 	if (kind == "subtitles") {
 		require_saved(c);
-		if (ext != ".ass" && ext != ".ssa" && ext != ".srt" && ext != ".ttxt")
-			throw std::invalid_argument("Expected ASS, SSA, SRT or TTXT subtitles");
-		auto encoding = agi::charset::Detect(path);
-		if (encoding.empty() || encoding == "binary") throw std::invalid_argument("Unknown subtitle encoding");
-		c.project->LoadSubtitlesOnly(path, encoding);
+		if (embedded)
+			c.project->LoadSubtitlesOnly(path, "binary", track);
+		else {
+			if (ext != ".ass" && ext != ".ssa" && ext != ".srt" && ext != ".ttxt" && ext != ".txt")
+				throw std::invalid_argument("Expected ASS, SSA, SRT, TTXT, TXT or Matroska subtitles");
+			auto encoding = args.contains("encoding") ? get_string(args, "encoding") : agi::charset::Detect(path);
+			if (encoding.empty() || encoding == "binary" || !agi::charset::IsConversionSupported(encoding.c_str(), "UTF-8"))
+				throw std::invalid_argument("Unknown subtitle encoding");
+			c.project->LoadSubtitlesOnly(path, encoding);
+		}
 	}
 	else if (kind == "video" || kind == "audio") {
-		auto formats = kind == "video" ? VideoProviderFactory::GetFileExtensions() : GetAudioProviderFileExtensions();
-		if (ext == ".avs" || ext == ".vpy" || ext == ".py" || ext == ".d2v" || !std::binary_search(formats.begin(), formats.end(), ext))
+		if (!media_format(ext, kind))
 			throw std::invalid_argument("Expected a supported media file, excluding scripts and project files");
-		if (kind == "video") c.project->LoadVideo(path, false);
-		else c.project->LoadAudio(path, false);
+		if (kind == "video") c.project->LoadVideo(path, false, track);
+		else c.project->LoadAudio(path, false, track);
 	}
 	else if (kind == "timecodes") c.project->LoadTimecodes(path, false);
 	else if (kind == "keyframes") c.project->LoadKeyframes(path, false);
@@ -215,6 +282,17 @@ agi::fs::path output_path(std::string const& input, bool overwrite) {
 	return path;
 }
 
+void write_new_file(agi::fs::path const& path, std::string_view bytes) {
+	wxFile file;
+	if (!file.Create(to_wx(path.string()), false)) throw std::invalid_argument("Could not create output file");
+	auto written = file.Write(bytes.data(), bytes.size());
+	if (!file.Close() || written != bytes.size()) {
+		std::error_code ignored;
+		std::filesystem::remove(path, ignored);
+		throw std::runtime_error("Could not write output file");
+	}
+}
+
 namespace {
 Object save_subtitles(agi::Context& c, Object const& args) {
 	auto& subs = *c.subsController;
@@ -230,9 +308,11 @@ Object export_file(agi::Context& c, Object const& args) {
 	auto path = output_path(get_string(args, "path"));
 	auto kind = get_string(args, "kind");
 	if (kind == "subtitles") {
-		if (!agi::fs::HasExtension(path, "ass") && !agi::fs::HasExtension(path, "ssa") && !agi::fs::HasExtension(path, "srt"))
-			throw std::invalid_argument("Expected .ass, .ssa or .srt output");
-		SubtitleFormat::GetWriter(path)->ExportFile(c.ass.get(), path, c.project->Timecodes(), "UTF-8");
+		if (agi::fs::HasExtension(path, "txt"))
+			TXTSubtitleFormat().WriteFile(c.ass.get(), path, c.project->Timecodes(), "UTF-8");
+		else if (agi::fs::HasExtension(path, "ass") || agi::fs::HasExtension(path, "ssa") || agi::fs::HasExtension(path, "srt"))
+			SubtitleFormat::GetWriter(path)->ExportFile(c.ass.get(), path, c.project->Timecodes(), "UTF-8");
+		else throw std::invalid_argument("Expected .ass, .ssa, .srt or .txt output");
 	}
 	else if (!agi::fs::HasExtension(path, "txt")) throw std::invalid_argument("Expected .txt output");
 	else if (kind == "timecodes") {
@@ -270,14 +350,17 @@ void add_project_tools(Tools& tools) {
 			{"fps", Object{{"type", "number"}, {"minimum", 1}, {"maximum", 240}, {"description", "Frames per second (default 24)"}}}}), create_dummy_video});
 	Object kind{{"type", "string"}, {"enum", Array{"subtitles", "video", "audio", "timecodes", "keyframes"}}};
 	auto path = str("Absolute local file path");
-	tools.push_back({"open_file", "Open ASS/SSA/SRT/TTXT, media, timecodes or keyframes. Load audio separately from video. Skips linked files and rejects scripts. Save changes before replacing subtitles.",
-		Access::Files, schema({{"kind", kind}, {"path", path}}, {"kind", "path"}), open_file});
+	tools.push_back({"list_media_tracks", "Inspect a local file's audio, video and supported Matroska text subtitle tracks. Pass kind and index (as track) to open_file.",
+		Access::Files, schema({{"path", path}}, {"path"}), list_media_tracks});
+	tools.push_back({"open_file", "Open ASS/SSA/SRT/TTXT/TXT, Matroska text subtitles, media, timecodes or keyframes. Open audio separately from video. Skips linked files and rejects scripts. Save before replacing subtitles.",
+		Access::Files, schema({{"kind", kind}, {"path", path}, {"track", integer("Zero-based index from list_media_tracks. Headless defaults to first matching track.")},
+			{"encoding", str("Optional input character set for ASS/SSA/SRT/TXT, e.g. GB18030 (default: auto-detect)")}}, {"kind", "path"}), open_file});
 	tools.push_back({"close_file", "Close one project file. Closing saved subtitles starts a blank document and clears history.",
 		Access::Files, schema({{"kind", kind}}, {"kind"}), close_file});
 	tools.push_back({"save_subtitles", "Save the current ASS or compatible SRT in place, or save as an ASS project. Existing files require overwrite=true.",
 		Access::Files, schema({{"path", path}, {"overwrite", boolean("Allow replacing the destination file (default false)")}}), save_subtitles});
 	kind["enum"] = Array{"subtitles", "timecodes", "keyframes"};
-	tools.push_back({"export_file", "Export subtitles (.ass, .ssa or .srt) or timecodes/keyframes (.txt) to a new file. Export may omit formatting and project metadata.",
+	tools.push_back({"export_file", "Export subtitles (.ass, .ssa, .srt or untimed .txt) or timecodes/keyframes (.txt) to a new file. Export may omit formatting and project metadata.",
 		Access::Files, schema({{"kind", kind}, {"path", path}}, {"kind", "path"}), export_file});
 }
 }

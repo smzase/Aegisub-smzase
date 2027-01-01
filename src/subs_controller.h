@@ -21,6 +21,7 @@
 #include <libaegisub/signal.h>
 
 #include <boost/container/list.hpp>
+#include <optional>
 #include <utility>
 #include <vector>
 #include <wx/timer.h>
@@ -32,6 +33,7 @@ namespace agi {
 	}
 	struct Context;
 }
+class AssFile;
 struct AssFileCommit;
 struct ProjectProperties;
 
@@ -59,7 +61,7 @@ class SubsController : private agi::signal::ConnectionScope {
 	bool suspend_save_on_change = false;
 
 	/// Timer for triggering autosaves
-	wxTimer autosave_timer;
+	std::optional<wxTimer> autosave_timer;
 
 	/// Queue which autosaves are performed on
 	std::unique_ptr<agi::dispatch::Queue> autosave_queue;
@@ -110,8 +112,9 @@ public:
 	/// @brief Load from a file
 	/// @param file File name
 	/// @param charset Character set of file
-	/// @param allow_scripts Permit the usual interactive prompt for local scripts
-	ProjectProperties Load(agi::fs::path const& file, const char *charset, bool allow_scripts = true);
+	ProjectProperties Load(agi::fs::path const& file, const char *charset);
+	/// Install an already parsed document only after validating it and preparing backups.
+	ProjectProperties LoadParsed(agi::fs::path const& file, AssFile& document, bool allow_scripts);
 
 	/// @brief Save to a file
 	/// @param file Path to save to

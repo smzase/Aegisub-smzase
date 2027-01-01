@@ -41,7 +41,6 @@
 #include <libaegisub/fs.h>
 
 #include <algorithm>
-#include <map>
 
 namespace {
 class FFmpegSourceAudioProvider final : public agi::AudioProvider, FFmpegSourceProvider {
@@ -51,21 +50,21 @@ class FFmpegSourceAudioProvider final : public agi::AudioProvider, FFmpegSourceP
 	mutable char FFMSErrMsg[1024];			///< FFMS error message
 	mutable FFMS_ErrorInfo ErrInfo;			///< FFMS error codes/messages
 
-	void LoadAudio(agi::fs::path const& filename);
+	void LoadAudio(agi::fs::path const& filename, int& track);
 	void FillBuffer(void *Buf, int64_t Start, int64_t Count) const override {
 		if (FFMS_GetAudio(AudioSource, Buf, Start, Count, &ErrInfo))
 			throw agi::AudioDecodeError(std::string("Failed to get audio samples: ") + ErrInfo.Buffer);
 	}
 
 public:
-	FFmpegSourceAudioProvider(agi::fs::path const& filename, agi::BackgroundRunner *br);
+	FFmpegSourceAudioProvider(agi::fs::path const& filename, agi::BackgroundRunner *br, int& track);
 
 	bool NeedsCache() const override { return true; }
 };
 
 /// @brief Constructor
 /// @param filename The filename to open
-FFmpegSourceAudioProvider::FFmpegSourceAudioProvider(agi::fs::path const& filename, agi::BackgroundRunner *br) try
+FFmpegSourceAudioProvider::FFmpegSourceAudioProvider(agi::fs::path const& filename, agi::BackgroundRunner *br, int& track) try
 : FFmpegSourceProvider(br)
 , AudioSource(nullptr, FFMS_DestroyAudioSource)
 {
@@ -75,14 +74,14 @@ FFmpegSourceAudioProvider::FFmpegSourceAudioProvider(agi::fs::path const& filena
 	ErrInfo.SubType		= FFMS_ERROR_SUCCESS;
 	SetLogLevel();
 
-	LoadAudio(filename);
+	LoadAudio(filename, track);
 }
 catch (agi::EnvironmentError const& err) {
 	throw agi::AudioProviderError(err.GetMessage());
 }
 
-void FFmpegSourceAudioProvider::LoadAudio(agi::fs::path const& filename) {
-	FFMS_Indexer *Indexer = FFMS_CreateIndexer(filename.string().c_str(), &ErrInfo);
+void FFmpegSourceAudioProvider::LoadAudio(agi::fs::path const& filename, int& TrackNumber) {
+	IndexerPtr Indexer(FFMS_CreateIndexer(filename.string().c_str(), &ErrInfo), FFMS_CancelIndexing);
 	if (!Indexer) {
 		if (ErrInfo.SubType == FFMS_ERROR_FILE_READ)
 			throw agi::fs::FileNotFound(std::string(ErrInfo.Buffer));
@@ -90,20 +89,8 @@ void FFmpegSourceAudioProvider::LoadAudio(agi::fs::path const& filename) {
 			throw agi::AudioDataNotFound(ErrInfo.Buffer);
 	}
 
-	std::map<int, std::string> TrackList = GetTracksOfType(Indexer, FFMS_TYPE_AUDIO);
-
-	// initialize the track number to an invalid value so we can detect later on
-	// whether the user actually had to choose a track or not
-	int TrackNumber = -1;
-	if (TrackList.size() > 1) {
-		auto Selection = AskForTrackSelection(TrackList, FFMS_TYPE_AUDIO);
-		if (Selection == TrackSelection::None)
-			throw agi::UserCancelException("audio loading canceled by user");
-		TrackNumber = static_cast<int>(Selection);
-	}
-	else if (TrackList.size() == 1)
-		TrackNumber = TrackList.begin()->first;
-	else
+	TrackNumber = SelectTrack(Indexer.get(), "audio", TrackNumber);
+	if (TrackNumber < 0)
 		throw agi::AudioDataNotFound("no audio tracks found");
 
 	// generate a name for the cache file
@@ -111,7 +98,7 @@ void FFmpegSourceAudioProvider::LoadAudio(agi::fs::path const& filename) {
 
 	// try to read index
 	agi::scoped_holder<FFMS_Index*, void (FFMS_CC*)(FFMS_Index*)>
-		Index(FFMS_ReadIndex(CacheName.string().c_str(), &ErrInfo), FFMS_DestroyIndex);
+		Index(CacheName.empty() ? nullptr : FFMS_ReadIndex(CacheName.string().c_str(), &ErrInfo), FFMS_DestroyIndex);
 
 	if (Index && FFMS_IndexBelongsToFile(Index, filename.string().c_str(), &ErrInfo))
 		Index = nullptr;
@@ -119,8 +106,7 @@ void FFmpegSourceAudioProvider::LoadAudio(agi::fs::path const& filename) {
 	if (Index) {
 		// we already have an index, but the desired track may not have been
 		// indexed, and if it wasn't we need to reindex
-		FFMS_Track *TempTrackData = FFMS_GetTrackFromIndex(Index, TrackNumber);
-		if (FFMS_GetNumFrames(TempTrackData) <= 0)
+		if (TrackNumber >= FFMS_GetNumTracks(Index) || FFMS_GetNumFrames(FFMS_GetTrackFromIndex(Index, TrackNumber)) <= 0)
 			Index = nullptr;
 	}
 
@@ -134,13 +120,11 @@ void FFmpegSourceAudioProvider::LoadAudio(agi::fs::path const& filename) {
 		TrackSelection TrackMask = static_cast<TrackSelection>(TrackNumber);
 		if (OPT_GET("Provider/FFmpegSource/Index All Tracks")->GetBool())
 			TrackMask = TrackSelection::All;
-		Index = DoIndexing(Indexer, CacheName, TrackMask, ErrorHandling);
+		Index = DoIndexing(Indexer.release(), CacheName, TrackMask, ErrorHandling);
 	}
-	else
-		FFMS_CancelIndexing(Indexer);
 
 	// update access time of index file so it won't get cleaned away
-	agi::fs::Touch(CacheName);
+	if (!CacheName.empty()) agi::fs::Touch(CacheName);
 
 	AudioSource = FFMS_CreateAudioSource(filename.string().c_str(), TrackNumber, Index, FFMS_DELAY_FIRST_VIDEO_TRACK, &ErrInfo);
 	if (!AudioSource)
@@ -184,8 +168,8 @@ void FFmpegSourceAudioProvider::LoadAudio(agi::fs::path const& filename) {
 
 }
 
-std::unique_ptr<agi::AudioProvider> CreateFFmpegSourceAudioProvider(agi::fs::path const& file, agi::BackgroundRunner *br) {
-	return std::make_unique<FFmpegSourceAudioProvider>(file, br);
+std::unique_ptr<agi::AudioProvider> CreateFFmpegSourceAudioProvider(agi::fs::path const& file, agi::BackgroundRunner *br, int& track) {
+	return std::make_unique<FFmpegSourceAudioProvider>(file, br, track);
 }
 
 #endif /* WITH_FFMS2 */

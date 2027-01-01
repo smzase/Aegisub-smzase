@@ -23,6 +23,7 @@
 #include "video_frame.h"
 #include "video_provider_manager.h"
 
+#include <libaegisub/background_runner.h>
 #include <libaegisub/dispatch.h>
 
 #include <boost/gil.hpp>
@@ -147,15 +148,16 @@ static std::unique_ptr<SubtitlesProvider> get_subs_provider(wxEvtHandler *evt_ha
 		return SubtitlesProviderFactory::GetProvider(br);
 	}
 	catch (agi::Exception const& err) {
+		if (!br->IsInteractive()) throw;
 		evt_handler->AddPendingEvent(SubtitlesProviderErrorEvent(err.GetMessage()));
 		return nullptr;
 	}
 }
 
-AsyncVideoProvider::AsyncVideoProvider(agi::fs::path const& video_filename, agi::ycbcr::Header colormatrix, wxEvtHandler *parent, agi::BackgroundRunner *br)
+AsyncVideoProvider::AsyncVideoProvider(agi::fs::path const& video_filename, agi::ycbcr::Header colormatrix, wxEvtHandler *parent, agi::BackgroundRunner *br, int& track)
 : worker(agi::dispatch::Create())
 , subs_provider(get_subs_provider(parent, br))
-, source_provider(VideoProviderFactory::GetProvider(video_filename, colormatrix, br))
+, source_provider(VideoProviderFactory::GetProvider(video_filename, colormatrix, br, track))
 , parent(parent)
 {
 }

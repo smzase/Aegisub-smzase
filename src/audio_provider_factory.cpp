@@ -22,6 +22,7 @@
 #include "utils.h"
 
 #include <libaegisub/audio/provider.h>
+#include <libaegisub/background_runner.h>
 #include <libaegisub/fs.h>
 #include <libaegisub/log.h>
 #include <libaegisub/path.h>
@@ -33,8 +34,8 @@
 using namespace agi;
 
 std::unique_ptr<AudioProvider> CreateAvisynthAudioProvider(fs::path const& filename, BackgroundRunner *);
-std::unique_ptr<AudioProvider> CreateFFmpegSourceAudioProvider(fs::path const& filename, BackgroundRunner *);
-std::unique_ptr<AudioProvider> CreateBSAudioProvider(fs::path const& filename, BackgroundRunner *);
+std::unique_ptr<AudioProvider> CreateFFmpegSourceAudioProvider(fs::path const& filename, BackgroundRunner *, int&);
+std::unique_ptr<AudioProvider> CreateBSAudioProvider(fs::path const& filename, BackgroundRunner *, int&);
 std::unique_ptr<AudioProvider> CreateVapourSynthAudioProvider(fs::path const& filename, BackgroundRunner *);
 
 namespace {
@@ -43,6 +44,7 @@ struct factory {
 	std::unique_ptr<AudioProvider> (*create)(fs::path const&, BackgroundRunner *);
 	bool hidden;
 	std::vector<const char *> extensions;
+	std::unique_ptr<AudioProvider> (*create_track)(fs::path const&, BackgroundRunner *, int&) = nullptr;
 };
 
 #if defined(WITH_FFMS2) || defined(WITH_BESTSOURCE)
@@ -61,13 +63,13 @@ const std::vector<factory> providers = {
 	{"Dummy", CreateDummyAudioProvider, true, {}},
 	{"PCM", CreatePCMAudioProvider, true, {".w64", ".wav"}},
 #ifdef WITH_FFMS2
-	{"FFmpegSource", CreateFFmpegSourceAudioProvider, false, ffmpeg_extensions},
+	{"FFmpegSource", nullptr, false, ffmpeg_extensions, CreateFFmpegSourceAudioProvider},
 #endif
 #ifdef WITH_AVISYNTH
 	{"Avisynth", CreateAvisynthAudioProvider, false, {".avi", ".avs"}},
 #endif
 #ifdef WITH_BESTSOURCE
-	{"BestSource", CreateBSAudioProvider, false, ffmpeg_extensions},
+	{"BestSource", nullptr, false, ffmpeg_extensions, CreateBSAudioProvider},
 #endif
 #ifdef WITH_VAPOURSYNTH
 	{"VapourSynth", CreateVapourSynthAudioProvider, false, {".vpy"}},
@@ -90,7 +92,7 @@ std::vector<std::string> GetAudioProviderFileExtensions() {
 
 std::unique_ptr<agi::AudioProvider> GetAudioProvider(fs::path const& filename,
                                                      Path const& path_helper,
-                                                     BackgroundRunner *br) {
+                                                     BackgroundRunner *br, int& track) {
 	auto preferred = PreferredMediaProvider(filename, OPT_GET("Audio/Provider")->GetString());
 	auto sorted = GetSorted(providers, preferred);
 
@@ -102,9 +104,13 @@ std::unique_ptr<agi::AudioProvider> GetAudioProvider(fs::path const& filename,
 
 	for (size_t i = 0; i < sorted.size(); ++i) {
 		auto factory = sorted[i];
+		if (!br->IsInteractive() && !HeadlessMediaProvider(factory->name)) continue;
+		if (track >= 0 && !factory->create_track) continue;
 		try {
-			provider = factory->create(filename, br);
+			int selected = track;
+			provider = factory->create_track ? factory->create_track(filename, br, selected) : factory->create(filename, br);
 			if (!provider) continue;
+			track = selected;
 			LOG_I("audio_provider") << "Using audio provider: " << factory->name;
 			break;
 		}
@@ -125,13 +131,14 @@ std::unique_ptr<agi::AudioProvider> GetAudioProvider(fs::path const& filename,
 			msg_all += thismsg;
 			msg_partial += thismsg;
 		}
-		if (preferred == factory->name && i + 1 < sorted.size()) {
+		if (track < 0 && br->IsInteractive() && preferred == factory->name && i + 1 < sorted.size()) {
 			SelectFallbackProvider(filename, msg_all, std::span(sorted).subspan(i + 1), true);
 			sorted.resize(i + 2);
 		}
 	}
 
 	if (!provider) {
+		if (track >= 0 && msg_all.empty()) throw AudioProviderError("Track selection requires BestSource or FFmpegSource");
 		if (found_audio)
 			throw AudioProviderError(msg_partial);
 		if (found_file)
@@ -146,7 +153,7 @@ std::unique_ptr<agi::AudioProvider> GetAudioProvider(fs::path const& filename,
 
 	// Change provider to RAM/HD cache if needed
 	auto cache = OPT_GET("Audio/Cache/Type")->GetInt();
-	if (!cache || !needs_cache)
+	if (!br->IsInteractive() || !cache || !needs_cache)
 		return CreateLockAudioProvider(std::move(provider));
 
 	// Convert to RAM

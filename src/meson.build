@@ -102,6 +102,7 @@ aegisub_src = files(
     'image_position_picker.cpp',
     'initial_line_state.cpp',
     'main.cpp',
+    'mcp_headless.cpp',
     'mcp_lines.cpp',
     'mcp_media.cpp',
     'mcp_project.cpp',

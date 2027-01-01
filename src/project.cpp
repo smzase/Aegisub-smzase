@@ -22,10 +22,12 @@
 #include "audio_controller.h"
 #include "audio_provider_factory.h"
 #include "base_grid.h"
+#include "bestsource_common.h"
 #include "charset_detect.h"
 #include "compat.h"
 #include "dialog_progress.h"
 #include "dialogs.h"
+#include "ffmpegsource_common.h"
 #include "format.h"
 #include "frame_main.h"
 #include "include/aegisub/context.h"
@@ -35,6 +37,7 @@
 #include "provider_file_formats.h"
 #include "selection_controller.h"
 #include "subs_controller.h"
+#include "subtitle_format_txt.h"
 #include "utils.h"
 #include "video_controller.h"
 #include "video_display.h"
@@ -66,7 +69,31 @@ Project::Project(agi::Context *c) : context(c) {
 
 Project::~Project() { }
 
+agi::BackgroundRunner *Project::GetProgressRunner() {
+	// A headless client already runs outside the GUI. Do indexing inline,
+	// without a modal dialog or a dependency on the wx event loop.
+	if (context->headless) {
+		class InlineRunner final : public agi::BackgroundRunner, private agi::ProgressSink {
+			bool IsInteractive() const override { return false; }
+			void Run(std::function<void(agi::ProgressSink *)> task) override { task(this); }
+			void SetIndeterminate() override { }
+			void SetTitle(std::string const&) override { }
+			void SetMessage(std::string const&) override { }
+			void SetProgress(int64_t, int64_t) override { }
+			void Log(std::string const& message) override { LOG_I("media") << message; }
+			bool IsCancelled() override { return false; }
+		};
+		static InlineRunner runner;
+		return &runner;
+	}
+	if (!progress)
+		progress = new DialogProgress(context->parent);
+	return progress;
+}
+
 void Project::UpdateRelativePaths() {
+	// Preserve the document's media links across temporary headless previews.
+	if (context->headless) return;
 	using namespace std::string_view_literals;
 	context->ass->Properties.audio_file     = context->path->MakeRelative(audio_file, "?script"sv).generic_string();
 	context->ass->Properties.video_file     = context->path->MakeRelative(video_file, "?script"sv).generic_string();
@@ -98,7 +125,7 @@ void Project::SetPath(agi::fs::path& var, const char *token, const char *mru, ag
 	var = value;
 	if (*token)
 		context->path->SetToken(token, value);
-	if (*mru)
+	if (*mru && !context->headless)
 		config::mru->Add(mru, value);
 	UpdateRelativePaths();
 }
@@ -161,11 +188,18 @@ void Project::RestoreSubtitleView(ProjectProperties const& properties) {
 		sel.insert(active_line);
 	}
 	context->selectionController->SetSelectionAndActive(std::move(sel), active_line);
-	context->subsGrid->ScrollTo(properties.scroll_position);
+	if (context->subsGrid) context->subsGrid->ScrollTo(properties.scroll_position);
 }
 
-void Project::LoadSubtitlesOnly(agi::fs::path const& path, std::string const& encoding) {
-	auto properties = context->subsController->Load(path, encoding.c_str(), false);
+void Project::LoadSubtitlesOnly(agi::fs::path const& path, std::string const& encoding, int track) {
+	AssFile document;
+	if (encoding == "binary")
+		MatroskaWrapper::GetSubtitles(path, &document, GetProgressRunner(), track);
+	else if (agi::fs::HasExtension(path, "txt"))
+		TXTSubtitleFormat::ReadWithSettings(&document, path, encoding.c_str());
+	else
+		SubtitleFormat::GetReader(path, encoding.c_str())->ReadFile(&document, path, timecodes, encoding.c_str());
+	auto properties = context->subsController->LoadParsed(path, document, false);
 	RestoreSubtitleView(properties);
 	UpdateRelativePaths();
 }
@@ -334,20 +368,28 @@ void Project::LoadUnloadFiles(ProjectProperties properties) {
 		DoLoadAudio(video, true);
 }
 
-void Project::OpenAudioProvider(agi::fs::path const& path) {
-	if (!progress)
-		progress = new DialogProgress(context->parent);
+std::vector<media::Track> Project::ListMediaTracks([[maybe_unused]] agi::fs::path const& path) {
+#ifdef WITH_BESTSOURCE
+	return provider_bs::ListTracks(path);
+#elif defined(WITH_FFMS2)
+	return FFmpegSourceProvider::ListTracks(path);
+#else
+	throw agi::EnvironmentError("Track enumeration requires BestSource or FFmpegSource");
+#endif
+}
 
-	auto provider = GetAudioProvider(path, *context->path, progress);
+void Project::OpenAudioProvider(agi::fs::path const& path, int track) {
+	auto provider = GetAudioProvider(path, *context->path, GetProgressRunner(), track);
 	audio_provider.swap(provider);
+	audio_track = track;
 	SetPath(audio_file, "?audio", "Audio", path);
 	AnnounceAudioProviderModified(audio_provider.get());
 }
 
-void Project::DoLoadAudio(agi::fs::path const& path, bool quiet) {
+void Project::DoLoadAudio(agi::fs::path const& path, bool quiet, int track) {
 	try {
 		try {
-			OpenAudioProvider(path);
+			OpenAudioProvider(path, track);
 		}
 		catch (agi::UserCancelException const&) { return; }
 		catch (...) {
@@ -374,25 +416,24 @@ void Project::DoLoadAudio(agi::fs::path const& path, bool quiet) {
 	}
 }
 
-void Project::LoadAudio(agi::fs::path path, bool interactive) {
-	if (interactive) DoLoadAudio(path, false);
-	else OpenAudioProvider(path);
+void Project::LoadAudio(agi::fs::path path, bool interactive, int track) {
+	if (interactive) DoLoadAudio(path, false, track);
+	else OpenAudioProvider(path, track);
 }
 
 void Project::CloseAudio() {
 	AnnounceAudioProviderModified(nullptr);
 	audio_provider.reset();
+	audio_track = -1;
 	SetPath(audio_file, "?audio", "", "");
 }
 
-bool Project::DoLoadVideo(agi::fs::path const& path, bool interactive) {
-	if (!progress)
-		progress = new DialogProgress(context->parent);
-
+bool Project::DoLoadVideo(agi::fs::path const& path, bool interactive, int track) {
 	try {
-		auto provider = std::make_unique<AsyncVideoProvider>(path, context->ass->GetYCbCrMatrix(), context->videoController.get(), progress);
-		context->frame->EnsureVideoBox();
+		auto provider = std::make_unique<AsyncVideoProvider>(path, context->ass->GetYCbCrMatrix(), context->videoController.get(), GetProgressRunner(), track);
+		if (!context->headless) context->frame->EnsureVideoBox();
 		video_provider = std::move(provider);
+		video_track = track;
 	}
 	catch (agi::UserCancelException const&) {
 		if (!interactive) throw;
@@ -436,9 +477,9 @@ bool Project::DoLoadVideo(agi::fs::path const& path, bool interactive) {
 	return true;
 }
 
-void Project::LoadVideo(agi::fs::path path, bool interactive) {
+void Project::LoadVideo(agi::fs::path path, bool interactive, int track) {
 	if (path.empty()) return;
-	if (!DoLoadVideo(path, interactive)) return;
+	if (!DoLoadVideo(path, interactive, track)) return;
 	if (interactive && OPT_GET("Video/Open Audio")->GetBool() && audio_file != video_file && video_provider->HasAudio())
 		DoLoadAudio(video_file, true);
 
@@ -453,8 +494,10 @@ void Project::LoadVideo(agi::fs::path path, bool interactive) {
 void Project::CloseVideo() {
 	AnnounceVideoProviderModified(nullptr);
 	video_provider.reset();
+	video_track = -1;
 	SetPath(video_file, "?video", "", "");
 	video_has_subtitles = false;
+	if (context->headless) return;
 	context->ass->Properties.ar_mode = 0;
 	context->ass->Properties.ar_value = 0.0;
 	context->ass->Properties.video_position = 0;

@@ -96,9 +96,14 @@ void validate(Object const& rule, Value const& value, std::string const& path) {
 	}
 }
 
+std::vector<agi::Context *> project_contexts() {
+	if (auto project = headless_project()) return {project};
+	return wxGetApp().ProjectContexts();
+}
+
 Object list_projects(agi::Context& active, Object const&) {
 	Array projects;
-	for (auto c : wxGetApp().ProjectContexts()) {
+	for (auto c : project_contexts()) {
 		projects.emplace_back(Object{{"project_id", c->project_id}, {"active", c == &active},
 			{"revision", c->subsController->Revision()}, {"modified", c->subsController->IsModified()},
 			{"path", c->subsController->FilePath().string()}});
@@ -116,11 +121,11 @@ Tools const& tools() {
 		add_media_tools(result);
 		for (auto& tool : result) {
 			auto& properties = tool.schema.at("properties").as_object();
-			properties["project_id"] = integer("Window from list_projects (default: last active window)", 1);
+			properties["project_id"] = integer("Project from list_projects (default: active project)", 1);
 			if (tool.access != Access::Read)
 				properties["expected_revision"] = integer("Reject changes if the subtitle revision has changed since reading");
 		}
-		result.push_back({"list_projects", "List open Aegisub windows, their project IDs and subtitle revisions.",
+		result.push_back({"list_projects", "List open projects, their project IDs and subtitle revisions.",
 			Access::Read, schema(), list_projects});
 		return result;
 	}();
@@ -132,6 +137,7 @@ bool allowed(Access access) {
 		case Access::Read: return true;
 		case Access::Edit: return OPT_GET("MCP/Allow Editing")->GetBool();
 		case Access::Files: return OPT_GET("MCP/Allow Files")->GetBool();
+		case Access::EditFiles: return allowed(Access::Edit) && allowed(Access::Files);
 	}
 	return false;
 }
@@ -143,13 +149,13 @@ Object invoke(Tool const& tool, Value arguments) {
 	if (!allowed(tool.access)) throw std::runtime_error("Access disabled in Aegisub MCP preferences");
 	validate(tool.schema, arguments, "arguments");
 	auto& args = arguments.as_object();
-	auto projects = wxGetApp().ProjectContexts();
+	auto projects = project_contexts();
 	if (projects.empty()) throw std::runtime_error("No open project");
 	int id = get_int(args, "project_id", projects.front()->project_id);
 	auto it = std::find_if(projects.begin(), projects.end(), [id](auto c) { return c->project_id == id; });
 	if (it == projects.end()) throw std::invalid_argument("Unknown project_id");
 	auto& c = **it;
-	if (!c.parent->IsEnabled()) throw std::runtime_error("Finish the open Aegisub dialog first");
+	if (!c.headless && !c.parent->IsEnabled()) throw std::runtime_error("Finish the open Aegisub dialog first");
 	int revision = c.subsController->Revision();
 	if (get_int(args, "expected_revision", revision) != revision)
 		throw std::invalid_argument("Subtitle revision changed. Read the project again before editing.");

@@ -95,10 +95,10 @@ class FFmpegSourceVideoProvider final : public VideoProvider, FFmpegSourceProvid
 	FFMS_ErrorInfo ErrInfo;         ///< FFMS error codes/messages
 	bool has_audio = false;
 
-	void LoadVideo(agi::fs::path const& filename, ycbcr::Header colormatrix);
+	void LoadVideo(agi::fs::path const& filename, ycbcr::Header colormatrix, int& track);
 
 public:
-	FFmpegSourceVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br);
+	FFmpegSourceVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br, int& track);
 
 	void GetFrame(int n, VideoFrame &out) override;
 
@@ -128,7 +128,7 @@ public:
 	bool HasAudio() const override                 { return has_audio; }
 };
 
-FFmpegSourceVideoProvider::FFmpegSourceVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br) try
+FFmpegSourceVideoProvider::FFmpegSourceVideoProvider(agi::fs::path const& filename, ycbcr::Header colormatrix, agi::BackgroundRunner *br, int& track) try
 : FFmpegSourceProvider(br)
 , VideoSource(nullptr, FFMS_DestroyVideoSource)
 {
@@ -139,14 +139,14 @@ FFmpegSourceVideoProvider::FFmpegSourceVideoProvider(agi::fs::path const& filena
 
 	SetLogLevel();
 
-	LoadVideo(filename, colormatrix);
+	LoadVideo(filename, colormatrix, track);
 }
 catch (agi::EnvironmentError const& err) {
 	throw VideoOpenError(err.GetMessage());
 }
 
-void FFmpegSourceVideoProvider::LoadVideo(agi::fs::path const& filename, ycbcr::Header colormatrix) {
-	FFMS_Indexer *Indexer = FFMS_CreateIndexer(filename.string().c_str(), &ErrInfo);
+void FFmpegSourceVideoProvider::LoadVideo(agi::fs::path const& filename, ycbcr::Header colormatrix, int& TrackNumber) {
+	IndexerPtr Indexer(FFMS_CreateIndexer(filename.string().c_str(), &ErrInfo), FFMS_CancelIndexing);
 	if (!Indexer) {
 		if (ErrInfo.SubType == FFMS_ERROR_FILE_READ)
 			throw agi::fs::FileNotFound(std::string(ErrInfo.Buffer));
@@ -154,24 +154,16 @@ void FFmpegSourceVideoProvider::LoadVideo(agi::fs::path const& filename, ycbcr::
 			throw VideoNotSupported(ErrInfo.Buffer);
 	}
 
-	std::map<int, std::string> TrackList = GetTracksOfType(Indexer, FFMS_TYPE_VIDEO);
-	if (TrackList.size() <= 0)
+	TrackNumber = SelectTrack(Indexer.get(), "video", TrackNumber);
+	if (TrackNumber < 0)
 		throw VideoNotSupported("no video tracks found");
-
-	int TrackNumber = -1;
-	if (TrackList.size() > 1) {
-		auto Selection = AskForTrackSelection(TrackList, FFMS_TYPE_VIDEO);
-		if (Selection == TrackSelection::None)
-			throw agi::UserCancelException("video loading cancelled by user");
-		TrackNumber = static_cast<int>(Selection);
-	}
 
 	// generate a name for the cache file
 	auto CacheName = GetCacheFilename(filename);
 
 	// try to read index
 	agi::scoped_holder<FFMS_Index*, void (FFMS_CC*)(FFMS_Index*)>
-		Index(FFMS_ReadIndex(CacheName.string().c_str(), &ErrInfo), FFMS_DestroyIndex);
+		Index(CacheName.empty() ? nullptr : FFMS_ReadIndex(CacheName.string().c_str(), &ErrInfo), FFMS_DestroyIndex);
 
 	if (Index && FFMS_IndexBelongsToFile(Index, filename.string().c_str(), &ErrInfo))
 		Index = nullptr;
@@ -179,9 +171,8 @@ void FFmpegSourceVideoProvider::LoadVideo(agi::fs::path const& filename, ycbcr::
 	// time to examine the index and check if the track we want is indexed
 	// technically this isn't really needed since all video tracks should always be indexed,
 	// but a bit of sanity checking never hurt anyone
-	if (Index && TrackNumber >= 0) {
-		FFMS_Track *TempTrackData = FFMS_GetTrackFromIndex(Index, TrackNumber);
-		if (FFMS_GetNumFrames(TempTrackData) <= 0)
+	if (Index) {
+		if (TrackNumber >= FFMS_GetNumTracks(Index) || FFMS_GetNumFrames(FFMS_GetTrackFromIndex(Index, TrackNumber)) <= 0)
 			Index = nullptr;
 	}
 
@@ -190,24 +181,13 @@ void FFmpegSourceVideoProvider::LoadVideo(agi::fs::path const& filename, ycbcr::
 		auto TrackMask = TrackSelection::None;
 		if (OPT_GET("Provider/FFmpegSource/Index All Tracks")->GetBool() || OPT_GET("Video/Open Audio")->GetBool())
 			TrackMask = TrackSelection::All;
-		Index = DoIndexing(Indexer, CacheName, TrackMask, GetErrorHandlingMode());
-	}
-	else {
-		FFMS_CancelIndexing(Indexer);
+		Index = DoIndexing(Indexer.release(), CacheName, TrackMask, GetErrorHandlingMode());
 	}
 
 	// update access time of index file so it won't get cleaned away
-	agi::fs::Touch(CacheName);
-
-	// we have now read the index and may proceed with cleaning the index cache
-	CleanCache();
-
-	// track number still not set?
-	if (TrackNumber < 0) {
-		// just grab the first track
-		TrackNumber = FFMS_GetFirstIndexedTrackOfType(Index, FFMS_TYPE_VIDEO, &ErrInfo);
-		if (TrackNumber < 0)
-			throw VideoNotSupported(std::string("Couldn't find any video tracks: ") + ErrInfo.Buffer);
+	if (!CacheName.empty()) {
+		agi::fs::Touch(CacheName);
+		CleanCache();
 	}
 
 	// Check if there's an audio track
@@ -341,8 +321,8 @@ void FFmpegSourceVideoProvider::GetFrame(int n, VideoFrame &out) {
 }
 }
 
-std::unique_ptr<VideoProvider> CreateFFmpegSourceVideoProvider(agi::fs::path const& path, ycbcr::Header colormatrix, agi::BackgroundRunner *br) {
-	return std::make_unique<FFmpegSourceVideoProvider>(path, colormatrix, br);
+std::unique_ptr<VideoProvider> CreateFFmpegSourceVideoProvider(agi::fs::path const& path, ycbcr::Header colormatrix, agi::BackgroundRunner *br, int& track) {
+	return std::make_unique<FFmpegSourceVideoProvider>(path, colormatrix, br, track);
 }
 
 #endif /* WITH_FFMS2 */

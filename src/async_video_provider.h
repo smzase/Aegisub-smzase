@@ -146,7 +146,8 @@ public:
 	/// @brief Constructor
 	/// @param video_filename File to open
 	/// @param parent Event handler to send FrameReady events to
-	AsyncVideoProvider(agi::fs::path const& video_filename, agi::ycbcr::Header colormatrix, wxEvtHandler *parent, agi::BackgroundRunner *br);
+	/// @param track Requested stream index (-1 for automatic), updated with the selected index
+	AsyncVideoProvider(agi::fs::path const& video_filename, agi::ycbcr::Header colormatrix, wxEvtHandler *parent, agi::BackgroundRunner *br, int& track);
 	~AsyncVideoProvider();
 };
 

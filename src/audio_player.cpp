@@ -50,6 +50,7 @@ namespace {
 		const char *name;
 		std::unique_ptr<AudioPlayer> (*create)(agi::AudioProvider *, wxWindow *window);
 		bool hidden;
+		bool requires_gui = false;
 	};
 
 	const std::initializer_list<factory> factories = {
@@ -57,14 +58,14 @@ namespace {
 		{"ALSA", CreateAlsaPlayer, false},
 #endif
 #ifdef WITH_DIRECTSOUND
-		{"DirectSound-old", CreateDirectSoundPlayer, false},
-		{"DirectSound", CreateDirectSound2Player, false},
+		{"DirectSound-old", CreateDirectSoundPlayer, false, true},
+		{"DirectSound", CreateDirectSound2Player, false, true},
 #endif
 #ifdef WITH_XAUDIO2
 		{"XAudio2", CreateXAudio2Player, false},
 #endif
 #ifdef WITH_OPENAL
-		{"OpenAL", CreateOpenALPlayer, false},
+		{"OpenAL", CreateOpenALPlayer, false, true},
 #endif
 #ifdef WITH_PORTAUDIO
 		{"PortAudio", CreatePortAudioPlayer, false},
@@ -91,6 +92,8 @@ std::unique_ptr<AudioPlayer> AudioPlayerFactory::GetAudioPlayer(agi::AudioProvid
 
 	std::string error;
 	for (auto factory : sorted) {
+		// DirectSound uses the parent HWND and OpenAL drives its buffers from a wxTimer.
+		if (!window && factory->requires_gui) continue;
 		try {
 			auto player = factory->create(provider, window);
 			LOG_I("audio/player") << "Using audio player: " << factory->name;
@@ -101,5 +104,5 @@ std::unique_ptr<AudioPlayer> AudioPlayerFactory::GetAudioPlayer(agi::AudioProvid
 			agi::AppendStr(error, factory->name, " factory: ", err.GetMessage(), "\n");
 		}
 	}
-	throw AudioPlayerOpenError(error);
+	throw AudioPlayerOpenError(error.empty() ? "No windowless audio player is available." : error);
 }

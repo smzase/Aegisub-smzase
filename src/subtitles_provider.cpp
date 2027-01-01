@@ -26,6 +26,8 @@
 #include "subtitles_provider_csri.h"
 #include "subtitles_provider_libass.h"
 
+#include <libaegisub/background_runner.h>
+
 namespace {
 	struct factory {
 		std::string name;
@@ -51,6 +53,7 @@ std::vector<std::string> SubtitlesProviderFactory::GetClasses() {
 }
 
 std::unique_ptr<SubtitlesProvider> SubtitlesProviderFactory::GetProvider(agi::BackgroundRunner *br) {
+	if (!br->IsInteractive()) return libass::Create("", br);
 	auto preferred = OPT_GET("Subtitle/Provider")->GetString();
 	auto sorted = GetSorted(factories(), preferred);
 

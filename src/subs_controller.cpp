@@ -52,12 +52,12 @@ namespace {
 		}
 	}
 
-	void autosave_timer_changed(wxTimer *timer) {
+	void autosave_timer_changed(wxTimer& timer) {
 		int freq = OPT_GET("App/Auto/Save Every Seconds")->GetInt();
 		if (freq > 0 && OPT_GET("App/Auto/Save")->GetBool())
-			timer->Start(freq * 1000);
+			timer.Start(freq * 1000);
 		else
-			timer->Stop();
+			timer.Stop();
 	}
 }
 
@@ -158,17 +158,18 @@ SubsController::SubsController(agi::Context *context)
 : context(context)
 , undo_connection(context->ass->AddUndoManager(&SubsController::OnCommit, this))
 , text_selection_connection(context->textSelectionController->AddSelectionListener(&SubsController::OnTextSelectionChanged, this))
-, autosave_queue(agi::dispatch::Create())
 {
-	autosave_timer_changed(&autosave_timer);
-	BindConnection(OPT_SUB("App/Auto/Save", [this] { autosave_timer_changed(&autosave_timer); }));
-	BindConnection(OPT_SUB("App/Auto/Save Every Seconds", [this] { autosave_timer_changed(&autosave_timer); }));
-	autosave_timer.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { AutoSave(); });
+	if (context->headless) return;
+	autosave_queue = agi::dispatch::Create();
+	autosave_timer_changed(autosave_timer.emplace());
+	BindConnection(OPT_SUB("App/Auto/Save", [this] { autosave_timer_changed(*autosave_timer); }));
+	BindConnection(OPT_SUB("App/Auto/Save Every Seconds", [this] { autosave_timer_changed(*autosave_timer); }));
+	autosave_timer->Bind(wxEVT_TIMER, [this](wxTimerEvent&) { AutoSave(); });
 }
 
 SubsController::~SubsController() {
 	// Make sure there are no autosaves in progress
-	autosave_queue->Sync([]{ });
+	if (autosave_queue) autosave_queue->Sync([]{ });
 }
 
 void SubsController::SetSelectionController(SelectionController *selection_controller) {
@@ -176,15 +177,18 @@ void SubsController::SetSelectionController(SelectionController *selection_contr
 	selection_connection = selection_controller->AddSelectionListener(&SubsController::OnSelectionChanged, this);
 }
 
-ProjectProperties SubsController::Load(agi::fs::path const& filename, const char *charset, bool allow_scripts) {
+ProjectProperties SubsController::Load(agi::fs::path const& filename, const char *charset) {
 	AssFile temp;
-
 	SubtitleFormat::GetReader(filename, charset)->ReadFile(&temp, filename, context->project->Timecodes(), charset);
+	return LoadParsed(filename, temp, true);
+}
+
+ProjectProperties SubsController::LoadParsed(agi::fs::path const& filename, AssFile& temp, bool allow_scripts) {
 	if (!allow_scripts && !temp.Properties.automation_scripts.empty())
 		throw agi::InvalidInputException("Open subtitles referencing automation scripts manually in Aegisub.");
 
 	// A backup failure must leave the current file, history and selection intact.
-	if (OPT_GET("App/Auto/Backup")->GetBool() && can_save(filename, temp)) {
+	if (!context->headless && OPT_GET("App/Auto/Backup")->GetBool() && can_save(filename, temp)) {
 		auto path_str = OPT_GET("Path/Auto/Backup")->GetString();
 		agi::fs::path path;
 		if (path_str.empty())
@@ -315,6 +319,7 @@ bool SubsController::CanSave() const {
 void SubsController::SetFileName(agi::fs::path const& path) {
 	filename = path;
 	context->path->SetToken("?script", path.parent_path());
+	if (context->headless) return;
 	config::mru->Add("Subtitle", path);
 	OPT_SET("Path/Last/Subtitles")->SetString(filename.parent_path().string());
 }

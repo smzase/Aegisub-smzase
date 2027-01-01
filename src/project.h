@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include "provider_file_formats.h"
+
 #include <libaegisub/fs.h>
 #include <libaegisub/signal.h>
 #include <libaegisub/vfr.h>
@@ -27,6 +29,7 @@ class AsyncVideoProvider;
 class DialogProgress;
 class wxString;
 namespace agi { class AudioProvider; }
+namespace agi { class BackgroundRunner; }
 namespace agi { struct Context; }
 struct ProjectProperties;
 
@@ -38,6 +41,8 @@ class Project : private agi::signal::ConnectionScope {
 
 	agi::fs::path audio_file;
 	agi::fs::path video_file;
+	int audio_track = -1;
+	int video_track = -1;
 	agi::fs::path timecodes_file;
 	agi::fs::path keyframes_file;
 
@@ -50,14 +55,15 @@ class Project : private agi::signal::ConnectionScope {
 	DialogProgress *progress = nullptr;
 	agi::Context *context = nullptr;
 
+	agi::BackgroundRunner *GetProgressRunner();
 	void ShowError(wxString const& message);
 	void ShowError(std::string const& message);
 
 	bool DoLoadSubtitles(agi::fs::path const& path, std::string encoding, ProjectProperties &properties);
 	void RestoreSubtitleView(ProjectProperties const& properties);
-	void OpenAudioProvider(agi::fs::path const& path);
-	void DoLoadAudio(agi::fs::path const& path, bool quiet);
-	bool DoLoadVideo(agi::fs::path const& path, bool interactive = true);
+	void OpenAudioProvider(agi::fs::path const& path, int track);
+	void DoLoadAudio(agi::fs::path const& path, bool quiet, int track = -1);
+	bool DoLoadVideo(agi::fs::path const& path, bool interactive = true, int track = -1);
 	void DoLoadTimecodes(agi::fs::path const& path);
 	void DoLoadKeyframes(agi::fs::path const& path);
 
@@ -72,22 +78,26 @@ public:
 
 	void LoadSubtitles(agi::fs::path path, std::string encoding="", bool load_linked=true);
 	/// Open just this document without linked files or automation, propagating errors.
-	void LoadSubtitlesOnly(agi::fs::path const& path, std::string const& encoding);
+	void LoadSubtitlesOnly(agi::fs::path const& path, std::string const& encoding, int track = -1);
 	void SetSubtitlesFilename(agi::fs::path path);
 	void CloseSubtitles(bool unload_linked = true);
 	bool CanLoadSubtitlesFromVideo() const { return video_has_subtitles; }
 
-	void LoadAudio(agi::fs::path path, bool interactive = true);
+	static std::vector<media::Track> ListMediaTracks(agi::fs::path const& path);
+
+	void LoadAudio(agi::fs::path path, bool interactive = true, int track = -1);
 	void ReloadAudio();
 	void CloseAudio();
 	agi::AudioProvider *AudioProvider() const { return audio_provider.get(); }
 	agi::fs::path const& AudioName() const { return audio_file; }
+	int AudioTrack() const { return audio_track; }
 
-	void LoadVideo(agi::fs::path path, bool interactive = true);
+	void LoadVideo(agi::fs::path path, bool interactive = true, int track = -1);
 	void ReloadVideo();
 	void CloseVideo();
 	AsyncVideoProvider *VideoProvider() const { return video_provider.get(); }
 	agi::fs::path const& VideoName() const { return video_file; }
+	int VideoTrack() const { return video_track; }
 
 	void LoadTimecodes(agi::fs::path path, bool interactive = true);
 	void CloseTimecodes();

@@ -301,6 +301,7 @@
 	"MCP" : {
 		"Enabled" : false,
 		"Transport" : "stdio",
+		"Headless" : true,
 		"Port" : 42062,
 		"Token" : "",
 		"Allow Editing" : false,

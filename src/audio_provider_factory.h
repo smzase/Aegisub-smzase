@@ -26,8 +26,9 @@ namespace agi {
 	class Path;
 }
 
+/// Pass -1 for automatic selection. On success track holds the selected stream if known.
 std::unique_ptr<agi::AudioProvider> GetAudioProvider(agi::fs::path const& filename,
                                                      agi::Path const& path_helper,
-                                                     agi::BackgroundRunner *br);
+                                                     agi::BackgroundRunner *br, int& track);
 std::vector<std::string> GetAudioProviderNames();
 std::vector<std::string> GetAudioProviderFileExtensions();

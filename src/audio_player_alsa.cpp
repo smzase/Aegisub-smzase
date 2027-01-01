@@ -75,6 +75,9 @@ class AlsaPlayer final : public AudioPlayer {
 	std::string device_name = OPT_GET("Player/Audio/ALSA/Device")->GetString();
 
 	Message message = Message::None;
+	bool wait_for_start = false;
+	bool ready = false;
+	bool exited = false;
 
 	std::atomic<bool> playing{false};
 	std::atomic<double> volume{1.0};
@@ -96,7 +99,7 @@ class AlsaPlayer final : public AudioPlayer {
 		snd_pcm_sframes_t delay;
 		if (snd_pcm_delay(pcm, &delay) == 0)
 		{
-			std::unique_lock<std::mutex> playback_lock;
+			std::lock_guard playback_lock(position_mutex);
 			last_position = position - delay;
 			last_position_time = clock::now();
 		}
@@ -105,6 +108,7 @@ class AlsaPlayer final : public AudioPlayer {
 public:
 	AlsaPlayer(agi::AudioProvider *provider);
 	~AlsaPlayer();
+	void WaitForDevice();
 
 	void Play(int64_t start, int64_t count) override;
 	void Stop() override;
@@ -119,6 +123,10 @@ public:
 void AlsaPlayer::PlaybackThread()
 {
 	std::unique_lock<std::mutex> lock(mutex);
+	BOOST_SCOPE_EXIT_ALL(&) {
+		exited = true;
+		cond.notify_all();
+	};
 
 	snd_pcm_t *pcm = nullptr;
 	if (snd_pcm_open(&pcm, device_name.c_str(), SND_PCM_STREAM_PLAYBACK, 0) != 0)
@@ -151,6 +159,8 @@ do_setup:
 	                      ) != 0)
 		return;
 	LOG_D("audio/player/alsa") << "set pcm params";
+	ready = true;
+	cond.notify_all();
 
 	size_t framesize = provider->GetChannels() * provider->GetBytesPerSample();
 
@@ -175,6 +185,7 @@ do_setup:
 		// Initial buffer-fill
 		{
 			auto avail = std::min(snd_pcm_avail(pcm), (snd_pcm_sframes_t)(end_position-position));
+			if (avail <= 0) return;
 			decode_buffer.resize(avail * framesize);
 			provider->GetAudioWithVolume(decode_buffer.data(), position, avail, volume);
 
@@ -199,6 +210,7 @@ do_setup:
 
 		UpdatePlaybackPosition(pcm, position);
 		playing = true;
+		cond.notify_all();
 		BOOST_SCOPE_EXIT_ALL(&) { playing = false; };
 		while (true)
 		{
@@ -310,6 +322,17 @@ AlsaPlayer::~AlsaPlayer()
 	thread.join();
 }
 
+// Without a GUI timer the caller checks IsPlaying immediately after Play.
+// Wait for ALSA startup in this mode so a failed device can fall back, and
+// a queued start isn't mistaken for end of playback.
+void AlsaPlayer::WaitForDevice()
+{
+	std::unique_lock lock(mutex);
+	wait_for_start = true;
+	cond.wait(lock, [&] { return ready || exited; });
+	if (exited) throw AudioPlayerOpenError("Could not open the ALSA playback device");
+}
+
 void AlsaPlayer::Play(int64_t start, int64_t count)
 {
 	std::unique_lock<std::mutex> lock(mutex);
@@ -317,6 +340,8 @@ void AlsaPlayer::Play(int64_t start, int64_t count)
 	start_position = start;
 	end_position = start + count;
 	cond.notify_all();
+	if (wait_for_start)
+		cond.wait(lock, [&] { return message != Message::Start || exited; });
 }
 
 void AlsaPlayer::Stop()
@@ -338,7 +363,7 @@ int64_t AlsaPlayer::GetCurrentPosition()
 	clock::time_point lasttime;
 
 	{
-		std::unique_lock<std::mutex> playback_lock;
+		std::lock_guard playback_lock(position_mutex);
 		lastpos = last_position;
 		lasttime = last_position_time;
 	}
@@ -348,9 +373,11 @@ int64_t AlsaPlayer::GetCurrentPosition()
 }
 }
 
-std::unique_ptr<AudioPlayer> CreateAlsaPlayer(agi::AudioProvider *provider, wxWindow *)
+std::unique_ptr<AudioPlayer> CreateAlsaPlayer(agi::AudioProvider *provider, wxWindow *window)
 {
-	return std::make_unique<AlsaPlayer>(provider);
+	auto player = std::make_unique<AlsaPlayer>(provider);
+	if (!window) player->WaitForDevice();
+	return player;
 }
 
 #endif // WITH_ALSA

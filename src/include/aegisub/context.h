@@ -42,6 +42,9 @@ namespace agi {
 class Path;
 
 struct Context {
+	// A headless project owns its documents and controllers but no views.
+	bool const headless;
+
 	// Note: order here matters quite a bit, as things need to be set up and
     // torn down in the correct order
 	std::unique_ptr<AssFile> ass;
@@ -71,7 +74,7 @@ struct Context {
 	int project_id = 0;
 	VideoDisplay *videoDisplay = nullptr;
 
-	Context();
+	explicit Context(bool headless = false);
 	~Context();
 };
 

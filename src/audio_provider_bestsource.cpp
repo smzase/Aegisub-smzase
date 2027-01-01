@@ -41,28 +41,26 @@ class BSAudioProvider final : public agi::AudioProvider {
 
 	void FillBuffer(void *buf, int64_t start, int64_t count) const override;
 public:
-	BSAudioProvider(agi::fs::path const& filename, agi::BackgroundRunner *br);
+	BSAudioProvider(agi::fs::path const& filename, agi::BackgroundRunner *br, int& track);
 
 	bool NeedsCache() const override { return OPT_GET("Provider/Audio/BestSource/Aegisub Cache")->GetBool(); }
 };
 
 /// @brief Constructor
 /// @param filename The filename to open
-BSAudioProvider::BSAudioProvider(agi::fs::path const& filename, agi::BackgroundRunner *br) try
+BSAudioProvider::BSAudioProvider(agi::fs::path const& filename, agi::BackgroundRunner *br, int& track) try
 : bsopts()
 {
-	provider_bs::CleanBSCache();
-	auto track = provider_bs::SelectTrack(filename, true).first;
-
-	if (track == provider_bs::TrackSelection::NoTracks)
+	bool interactive = br->IsInteractive();
+	if (interactive) provider_bs::CleanBSCache();
+	track = media::SelectTrack(provider_bs::ListTracks(filename), "audio", track, interactive);
+	if (track < 0)
 		throw agi::AudioDataNotFound("no audio tracks found");
-	else if (track == provider_bs::TrackSelection::None)
-		throw agi::UserCancelException("audio loading cancelled by user");
 
-	auto cache = provider_bs::GetCacheFile(filename);
+	auto cache = interactive ? provider_bs::GetCacheFile(filename) : agi::fs::path{};
 	provider_bs::Index(br, from_wx(_("Indexing file... This will take a while!")), [&](auto const& progress) {
-		bs = std::make_unique<BestAudioSource>(filename, static_cast<int>(track), -1, 0,
-		                                       bcmAutoAbsolutePath, cache, &bsopts, 0, progress);
+		bs = std::make_unique<BestAudioSource>(filename, track, -1, 0,
+		                                       interactive ? bcmAutoAbsolutePath : bcmDisable, cache, &bsopts, 0, progress);
 	});
 
 	if (bs->GetFormatSets().size() != 1)
@@ -93,8 +91,8 @@ catch (BestSourceException const& err) {
 
 }
 
-std::unique_ptr<agi::AudioProvider> CreateBSAudioProvider(agi::fs::path const& file, agi::BackgroundRunner *br) {
-	return std::make_unique<BSAudioProvider>(file, br);
+std::unique_ptr<agi::AudioProvider> CreateBSAudioProvider(agi::fs::path const& file, agi::BackgroundRunner *br, int& track) {
+	return std::make_unique<BSAudioProvider>(file, br, track);
 }
 
 #endif /* WITH_BESTSOURCE */

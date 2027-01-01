@@ -18,6 +18,8 @@
 
 #ifdef WITH_BESTSOURCE
 
+#include "provider_file_formats.h"
+
 #include <bsshared.h>
 
 #include <libaegisub/fs.h>
@@ -25,15 +27,7 @@
 
 namespace provider_bs {
 
-// X11 memes
-#undef None
-
-enum class TrackSelection : int {
-	None = -1,
-	NoTracks = -2,
-};
-
-std::pair<TrackSelection, bool> SelectTrack(agi::fs::path const& filename, bool audio);
+std::vector<media::Track> ListTracks(agi::fs::path const& filename);
 agi::fs::path GetCacheFile(agi::fs::path const& filename);
 void Index(agi::BackgroundRunner *br, std::string const& message, std::function<void(ProgressFunction const&)> load);
 void CleanBSCache();

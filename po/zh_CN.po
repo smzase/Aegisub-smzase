@@ -6403,6 +6403,22 @@ msgid "MCP transport"
 msgstr "连接方式"
 
 #: ../src/preferences.cpp
+msgid "Headless mode (run without the editor)"
+msgstr "无头模式（无需打开编辑器）"
+
+#: ../src/preferences.cpp
+msgid "Each client has a separate project. Allow file operations to open or save files. Unsaved edits are lost on disconnect."
+msgstr "每个客户端使用独立项目。打开或保存文件需要文件操作权限。断开连接时，未保存的修改将丢失。"
+
+#: ../src/preferences.cpp
+msgid "No editor window required. Launch with --mcp-headless.\nSet AEGISUB_MCP_TOKEN to the access token."
+msgstr "无需打开编辑器。客户端使用上方路径和参数 --mcp-headless。\n将环境变量 AEGISUB_MCP_TOKEN 设为访问令牌。"
+
+#: ../src/mcp_server.cpp
+msgid "Headless mode enabled. The client starts the server."
+msgstr "已启用无头模式，由客户端启动服务。"
+
+#: ../src/preferences.cpp
 msgid "MCP client setup"
 msgstr "MCP 客户端配置"
 

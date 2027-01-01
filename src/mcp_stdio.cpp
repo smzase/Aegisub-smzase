@@ -243,9 +243,41 @@ std::shared_ptr<StdioListener> listen_stdio(net::io_context& io, std::string con
 	return std::make_shared<StdioListener>(io, token, std::move(dispatch));
 }
 
-std::string stdio_config(std::string const& executable, std::string const& token) {
+std::string stdio_config(std::string const& executable, std::string const& token, bool headless) {
 	return "[mcp_servers.aegisub]\ncommand = " + json::serialize(json::string(executable)) +
-	       "\nargs = [\"--mcp-stdio\"]\nenv = { AEGISUB_MCP_TOKEN = " + json::serialize(json::string(token)) + " }\n";
+	       "\nargs = [\"" + (headless ? "--mcp-headless" : "--mcp-stdio") +
+	       "\"]\nenv = { AEGISUB_MCP_TOKEN = " + json::serialize(json::string(token)) + " }\n";
+}
+
+int serve_stdio(std::function<std::string(std::string_view)> const& handle) {
+#ifdef _WIN32
+	_setmode(_fileno(stdin), _O_BINARY);
+	_setmode(_fileno(stdout), _O_BINARY);
+#else
+	std::signal(SIGPIPE, SIG_IGN);
+#endif
+	// Allow a trailing carriage return as well as the terminating NUL.
+	std::vector<char> line(max_request_size + 2);
+	while (std::cin) {
+		std::cin.getline(line.data(), line.size());
+		if (std::cin.bad()) return 1;
+		if (std::cin.eof() && !std::cin.gcount()) break;
+		std::string_view input(line.data(), std::cin.gcount() - (std::cin.good() ? 1 : 0));
+		if (input.ends_with('\r')) input.remove_suffix(1);
+		bool oversized = std::cin.fail() || input.size() > max_request_size;
+		if (std::cin.fail()) {
+			std::cin.clear();
+			std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+		}
+		if (oversized) {
+			std::cout << R"({"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Request exceeds 4 MiB"}})" << std::endl;
+			continue;
+		}
+		if (input.empty()) continue;
+		auto reply = handle(input);
+		if (!reply.empty() && !(std::cout << reply << std::endl)) return 1;
+	}
+	return 0;
 }
 
 int run_stdio() {
@@ -259,45 +291,22 @@ int run_stdio() {
 		Stream stream(io);
 		auto path = endpoint(token);
 #ifdef _WIN32
-		_setmode(_fileno(stdin), _O_BINARY);
-		_setmode(_fileno(stdout), _O_BINARY);
 		connect_pipe(stream, path);
 #else
 		std::signal(SIGPIPE, SIG_IGN);
 		check_socket_directory(path, false);
 		stream.connect(Local::endpoint(path));
 #endif
-		std::string reply;
 		auto exchange = [&](std::string_view line) {
 			std::array<net::const_buffer, 2> buffers{net::buffer(line), net::buffer("\n", 1)};
 			net::write(stream, buffers);
-			reply.clear();
+			std::string reply;
 			net::read_until(stream, net::dynamic_buffer(reply), '\n');
+			reply.pop_back();
+			return reply;
 		};
-		exchange(token);
-		if (reply != "ok\n") throw std::runtime_error("Authentication failed");
-		// Allow a trailing carriage return as well as the terminating NUL.
-		std::vector<char> line(max_request_size + 2);
-		while (std::cin) {
-			std::cin.getline(line.data(), line.size());
-			if (std::cin.bad()) return 1;
-			if (std::cin.eof() && !std::cin.gcount()) break;
-			std::string_view input(line.data(), std::cin.gcount() - (std::cin.good() ? 1 : 0));
-			if (input.ends_with('\r')) input.remove_suffix(1);
-			bool oversized = std::cin.fail() || input.size() > max_request_size;
-			if (std::cin.fail()) {
-				std::cin.clear();
-				std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-			}
-			if (oversized) {
-				std::cout << R"({"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Request exceeds 4 MiB"}})" << std::endl;
-				continue;
-			}
-			if (input.empty()) continue;
-			exchange(input);
-			if (reply != "\n" && !(std::cout << reply << std::flush)) return 1;
-		}
-		return 0;
+		if (exchange(token) != "ok") throw std::runtime_error("Authentication failed");
+		return serve_stdio(exchange);
 	}
 	catch (std::exception const& e) {
 		std::cerr << "Could not communicate with Aegisub. Open the editor, enable stdio and check the token. " << e.what() << '\n';
