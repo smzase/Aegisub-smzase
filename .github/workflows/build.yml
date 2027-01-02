@@ -28,9 +28,18 @@ jobs:
             runner: windows-latest
             compiler: windows-x86_64-msvc
             suffix: -setup.exe
+          - platform: Windows-arm64
+            runner: windows-11-arm
+            compiler: windows-arm64-msvc
+            suffix: -setup.exe
+          # Keep the AppImage glibc baseline at Ubuntu 24.04 on both architectures.
           - platform: Linux-x64
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             compiler: linux-x86_64-gcc
+            suffix: .deb
+          - platform: Linux-arm64
+            runner: ubuntu-24.04-arm
+            compiler: linux-arm64-gcc
             suffix: .deb
           - platform: Mac-arm64
             runner: macos-15
@@ -54,6 +63,8 @@ jobs:
           persist-credentials: false
 
       - uses: actions/setup-python@v7
+        # Windows on Arm ships native Python and Ninja in the runner image.
+        if: matrix.platform != 'Windows-arm64'
         with:
           python-version: '3.x'
 
@@ -69,15 +80,17 @@ jobs:
           version: v0.23.0
 
       - name: Install build tools
-        run: python -m pip install meson ninja setuptools
+        run: python -m pip install meson setuptools ${{ matrix.platform != 'Windows-arm64' && 'ninja' || '' }}
 
       - name: Install Windows dependencies
         if: runner.os == 'Windows'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          choco install innosetup -y --no-progress
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!(Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
           gh release download --repo mlocati/gettext-iconv-windows --pattern 'gettext*-static-64.zip' --output gettext.zip
           Expand-Archive gettext.zip -DestinationPath gettext
           "$PWD\gettext\bin" >> $env:GITHUB_PATH
@@ -89,7 +102,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential dpkg-dev gettext \
             libx11-dev libfreetype6-dev pkg-config libfontconfig1-dev libass-dev libasound2-dev \
             libffms2-dev intltool libboost-all-dev libhunspell-dev libcurl4-openssl-dev \
-            libuchardet-dev libwxgtk3.2-dev libportal-gtk3-dev libgl-dev libicu-dev zlib1g-dev
+            libuchardet-dev libwxgtk3.2-dev libportal-gtk3-dev libgl-dev libicu-dev zlib1g-dev \
+            squashfs-tools desktop-file-utils xvfb xauth xdotool
 
       - name: Restore native FFTW
         if: runner.os == 'macOS'
@@ -166,6 +180,10 @@ jobs:
                      -Dfallback_nasm=true -Davisynth=enabled -Dbestsource=enabled -Dvapoursynth=enabled
                      -Dfreetype2:harfbuzz=disabled -Dharfbuzz:freetype=disabled -Dharfbuzz:cairo=disabled
                      -Dharfbuzz:glib=disabled -Dharfbuzz:gobject=disabled -Dharfbuzz:docs=disabled)
+              if [[ "$RUNNER_ARCH" == ARM64 ]]; then
+                # MSVC cannot assemble GNU-style AArch64 assembly.
+                args+=(-Ddav1d:enable_asm=false -Dffmpeg:asm=disabled -Dlibass:asm=disabled)
+              fi
               ;;
             Linux)
               args+=(--prefix=/opt/aegisub-smzase)
@@ -185,6 +203,32 @@ jobs:
       - name: Compile
         run: meson compile -C build --ninja-args=-k0
 
+      - name: Verify native binaries
+        if: runner.os != 'macOS'
+        shell: python
+        run: |
+          import os, struct
+          from pathlib import Path
+
+          windows = os.environ['RUNNER_OS'] == 'Windows'
+          arch = '${{ matrix.platform }}'.split('-')[1]
+          for exe in ('aegisub smzase.exe' if windows else 'aegisub',
+                      'aegisub-image-editor.exe' if windows else 'aegisub-image-editor'):
+              with (Path('build') / exe).open('rb') as f:
+                  if windows:
+                      f.seek(0x3c)
+                      f.seek(struct.unpack('<I', f.read(4))[0])
+                      assert f.read(4) == b'PE\0\0'
+                      expected = {'x64': 0x8664, 'arm64': 0xaa64}
+                  else:
+                      assert f.read(6) == b'\x7fELF\x02\x01'
+                      f.seek(18)
+                      expected = {'x64': 62, 'arm64': 183}
+                  machine = struct.unpack('<H', f.read(2))[0]
+                  if machine != expected[arch]:
+                      raise SystemExit(f'{exe}: unexpected machine {machine:#x} for {arch}')
+                  print(f'{exe}: {arch} ({machine:#x})')
+
       - name: Read the version embedded in the executable
         shell: bash
         run: |
@@ -202,12 +246,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           meson compile -C build win-portable
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Move-Item -LiteralPath "build/Aegisub-smzase-$env:VERSION-x64-setup.exe" -Destination "$env:PACKAGE-setup.exe"
-          Move-Item -LiteralPath "build/Aegisub-smzase-$env:VERSION-x64-portable.zip" -Destination "$env:PACKAGE-portable.zip"
+          $arch = $env:RUNNER_ARCH.ToLowerInvariant()
+          Move-Item -LiteralPath "build/Aegisub-smzase-$env:VERSION-$arch-setup.exe" -Destination "$env:PACKAGE-setup.exe"
+          Move-Item -LiteralPath "build/Aegisub-smzase-$env:VERSION-$arch-portable.zip" -Destination "$env:PACKAGE-portable.zip"
 
       - name: Package Ubuntu binaries
         if: runner.os == 'Linux'
-        run: bash tools/package-deb.sh "$VERSION" "$PACKAGE.deb"
+        run: |
+          meson install -C build --no-rebuild --skip-subprojects --destdir "$PWD/build/stage"
+          bash tools/package-deb.sh "$VERSION" "$PACKAGE.deb"
 
       - name: Package and check Apple Silicon disk image
         if: runner.os == 'macOS'
@@ -236,5 +283,16 @@ jobs:
         if: runner.os == 'Windows'
         with:
           path: ${{ env.PACKAGE }}-portable.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Build and smoke-test AppImage
+        if: runner.os == 'Linux'
+        run: bash tools/package-appimage.sh "$PACKAGE.AppImage"
+
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          path: ${{ env.PACKAGE }}.AppImage
           archive: false
           if-no-files-found: error

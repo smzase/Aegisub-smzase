@@ -115,7 +115,18 @@ void Path::FillPlatformSpecificPaths() {
 	SetToken("?data", data);
 	SetToken("?dictionary", Decode("?data/dictionaries"));
 #else
-	SetToken("?data", P_DATA);
+	agi::fs::path data = P_DATA;
+#ifdef __linux__
+	// A single build supplies both the installed package and a relocatable
+	// AppImage. Ignore APPDIR inherited from an unrelated launcher.
+	if (auto appdir = agi::util::GetEnv("APPDIR")) {
+		agi::fs::path root(*appdir);
+		std::error_code ec;
+		if (root.is_absolute() && std::filesystem::equivalent(root/"usr/bin/aegisub", "/proc/self/exe", ec))
+			data = root/"usr/share/aegisub";
+	}
+#endif
+	SetToken("?data", data);
 	SetToken("?dictionary", "/usr/share/hunspell");
 #endif
 
