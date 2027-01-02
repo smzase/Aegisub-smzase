@@ -50,7 +50,14 @@ struct Format {
 	char const *alternative = nullptr;
 
 	bool SupportsAlpha() const { return type != wxBITMAP_TYPE_JPEG && type != wxBITMAP_TYPE_BMP; }
-	bool HasQuality() const { return type == wxBITMAP_TYPE_JPEG || type == wxBITMAP_TYPE_WEBP; }
+	bool IsWebP() const {
+#if wxUSE_LIBWEBP
+		return type == wxBITMAP_TYPE_WEBP;
+#else
+		return false;
+#endif
+	}
+	bool HasQuality() const { return type == wxBITMAP_TYPE_JPEG || IsWebP(); }
 	wxString Filter() const {
 		wxString pattern = "*." + wxString(extension);
 		if (alternative) pattern += ";*." + wxString(alternative);
@@ -215,7 +222,7 @@ wxImage OutputImage(Layer const& source, ExportSettings const& options, int dpi,
 	if (options.format.type == wxBITMAP_TYPE_JPEG) image.SetOption(wxIMAGE_OPTION_QUALITY, options.quality);
 	if (options.format.type == wxBITMAP_TYPE_PNG) image.SetOption(wxIMAGE_OPTION_PNG_COMPRESSION_LEVEL, options.compression);
 #if wxUSE_LIBWEBP
-	if (options.format.type == wxBITMAP_TYPE_WEBP) {
+	if (options.format.IsWebP()) {
 		image.SetOption(wxIMAGE_OPTION_WEBP_FORMAT, options.lossless ? wxWebPImageFormat::Lossless : wxWebPImageFormat::Lossy);
 		image.SetOption(wxIMAGE_OPTION_WEBP_QUALITY, options.quality);
 	}
@@ -345,7 +352,7 @@ class ExportDialog final : public wxDialog {
 		options.format = formats[format->GetSelection()];
 		options.quality = quality->GetValue();
 		options.compression = compression->GetValue();
-		options.lossless = options.format.type == wxBITMAP_TYPE_WEBP && lossless->GetValue();
+		options.lossless = options.format.IsWebP() && lossless->GetValue();
 		options.transparent = transparent->GetValue();
 		options.background = background;
 		options.scale = scale->GetValue();
@@ -480,10 +487,10 @@ class ExportDialog final : public wxDialog {
 
 	void UpdateFormat() {
 		auto const& selected_format = formats[format->GetSelection()];
-		lossless->Show(selected_format.type == wxBITMAP_TYPE_WEBP);
+		lossless->Show(selected_format.IsWebP());
 		quality_row->ShowItems(selected_format.HasQuality());
 		compression_row->ShowItems(selected_format.type == wxBITMAP_TYPE_PNG);
-		bool lossy = selected_format.type != wxBITMAP_TYPE_WEBP || !lossless->GetValue();
+		bool lossy = !selected_format.IsWebP() || !lossless->GetValue();
 		for (auto *item : quality_row->GetChildren()) item->GetWindow()->Enable(lossy);
 		transparent->Enable(selected_format.SupportsAlpha());
 		transparent->SetValue(keep_alpha && selected_format.SupportsAlpha());

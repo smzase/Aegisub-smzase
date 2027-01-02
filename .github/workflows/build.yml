@@ -121,29 +121,33 @@ jobs:
 
       - name: Fetch source dependencies in parallel
         if: runner.os != 'Linux'
-        shell: bash
-        env:
-          GIT_CONFIG_COUNT: '1'
-          GIT_CONFIG_KEY_0: submodule.fetchJobs
-          GIT_CONFIG_VALUE_0: '6'
+        shell: python
         run: |
-          # Limit shallow clones to this disposable CI checkout.
-          python - <<'PY'
+          # Meson's shared .wraplock serializes downloads and times out on Windows.
+          # Only prefetch plain tagged/branch checkouts. Meson applies all patches.
+          from concurrent.futures import ThreadPoolExecutor
+          from configparser import ConfigParser
           from pathlib import Path
-          for wrap in Path('subprojects').glob('*.wrap'):
-              text = wrap.read_text()
-              if text.startswith('[wrap-git]') and 'depth =' not in text:
-                  options = 'depth = 1\n'
-                  if wrap.stem in ('wxWidgets', 'avisynth'):
-                      options += 'method = cmake\n'
-                  wrap.write_text(text.replace('[wrap-git]\n', '[wrap-git]\n' + options))
-          PY
-          deps=(wxWidgets ffmpeg boost icu libass freetype2 fribidi harfbuzz dav1d ffms2
-                hunspell uchardet zlib luajit signalsmith-linear signalsmith-stretch)
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            deps+=(avisynth vapoursynth bestsource nasm xxhash)
-          fi
-          meson subprojects download -j 6 "${deps[@]}"
+          from subprocess import run
+
+          def clone(name):
+              wrap = ConfigParser()
+              wrap.read(f'subprojects/{name}.wrap')
+              options = wrap['wrap-git']
+              target = Path('subprojects') / options.get('directory', name)
+              if target.exists() or any(k.startswith(('patch_', 'diff_')) for k in options):
+                  return
+              args = ['git', 'clone', '--depth=1', '--branch', options['revision']]
+              if options.getboolean('clone-recursive', False):
+                  args.extend(['--recurse-submodules', '--shallow-submodules', '--jobs=6'])
+              run([*args, options['url'], target], check=True)
+
+          with ThreadPoolExecutor(6) as pool:
+              jobs = [pool.submit(clone, name) for name in
+                      ('wxWidgets', 'ffmpeg', 'harfbuzz', 'freetype2', 'fribidi', 'libass', 'dav1d')]
+              run(['meson', 'subprojects', 'download', '-j', '1', 'boost', 'icu'], check=True)
+              for job in jobs:
+                  job.result()
 
       - name: Configure Release
         shell: bash
@@ -179,7 +183,7 @@ jobs:
           meson setup build "${args[@]}"
 
       - name: Compile
-        run: meson compile -C build
+        run: meson compile -C build --ninja-args=-k0
 
       - name: Read the version embedded in the executable
         shell: bash

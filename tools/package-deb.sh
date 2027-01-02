@@ -20,7 +20,7 @@ sed -e 's/^Name=.*/Name=Aegisub smzase/' \
 
 # Ask dpkg for the actual runtime dependencies of both programs on this runner.
 mkdir -p build/debian
-echo 'Source: aegisub-smzase' > build/debian/control
+printf 'Source: aegisub-smzase\n\nPackage: aegisub-smzase\nArchitecture: amd64\n' > build/debian/control
 depends=$(cd build && dpkg-shlibdeps -O "$root/bin/aegisub" "$root/bin/aegisub-image-editor" | sed -n 's/^shlibs:Depends=//p')
 test -n "$depends"
 cat > "$stage/DEBIAN/control" <<EOF
