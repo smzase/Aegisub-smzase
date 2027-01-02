@@ -37,5 +37,7 @@ Source: {#BUILD_ROOT}\po\uk_UA\LC_MESSAGES\aegisub.mo;       DestDir: {app}\loca
 Source: {#BUILD_ROOT}\po\vi\LC_MESSAGES\aegisub.mo;          DestDir: {app}\locale\vi;    DestName: aegisub.mo; Flags: ignoreversion; Components: translations
 Source: {#BUILD_ROOT}\po\zh_CN\LC_MESSAGES\aegisub.mo;       DestDir: {app}\locale\zh_CN; DestName: aegisub.mo; Flags: ignoreversion; Components: translations
 Source: {#BUILD_ROOT}\po\zh_TW\LC_MESSAGES\aegisub.mo;       DestDir: {app}\locale\zh_TW; DestName: aegisub.mo; Flags: ignoreversion; Components: translations
+Source: {#BUILD_ROOT}\po\image-editor\zh_CN\LC_MESSAGES\aegisub-image-editor.mo; DestDir: {app}\locale\zh_CN; Flags: ignoreversion; Components: translations
+Source: {#BUILD_ROOT}\po\image-editor\zh_TW\LC_MESSAGES\aegisub-image-editor.mo; DestDir: {app}\locale\zh_TW; Flags: ignoreversion; Components: translations
 Source: "{#DEPS_DIR}\wxlocale\*"; DestDir: {app}\locale; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist; Components: translations
 #endif

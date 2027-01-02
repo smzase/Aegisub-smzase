@@ -315,7 +315,9 @@ jobs:
           name: Windows signing - packaging inputs
           path: |
             build/git_version.h
+            build/aegisub-image-editor.exe
             build/po/*/LC_MESSAGES/aegisub.mo
+            build/po/image-editor/*/LC_MESSAGES/aegisub-image-editor.mo
             build/installer-deps/
             build/Aegisub-*-portable.zip
           if-no-files-found: error

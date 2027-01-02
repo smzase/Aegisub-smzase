@@ -16,6 +16,7 @@
 
 #include "command.h"
 
+#include "../dialog_image_embed.h"
 #include "../frame_main.h"
 #include "../include/aegisub/context.h"
 #include "../libresrc/libresrc.h"
@@ -212,6 +213,26 @@ namespace {
 			if (!IsActive(c)) visual_tool_command<VisualToolTransform>::operator()(c);
 			else c->videoDisplay->SetSubTool(0);
 			c->videoDisplay->SetFocus();
+		}
+	};
+
+	struct typesetting_image_embed final : public Command {
+		CMD_NAME("typesetting/image_embed")
+		CMD_TYPE(COMMAND_VALIDATE)
+		STR_MENU("Image Embed")
+		STR_DISP("Image Embed")
+		STR_HELP("Open the Photoshop-style image editor and embed the result into subtitles")
+		wxBitmapBundle Icon(int height, wxLayoutDirection = wxLayout_LeftToRight) const override {
+			return vector_icon(R"(<rect x="3" y="5" width="26" height="22" rx="3" fill="#001e36" stroke="#31a8ff" stroke-width="2"/>
+				<circle cx="11" cy="12" r="2.6" fill="#ffce62"/>
+				<path d="M5 24l7-8 5 5 4-4 6 7z" fill="#31a8ff"/>)", height, GETBUNDLE(visual_scale, height));
+		}
+		bool Validate(const agi::Context *c) override {
+			return c && c->ass;
+		}
+		void operator()(agi::Context *c) override {
+			if (!Validate(c)) return;
+			typesetting::ShowImageEmbedDialog(c);
 		}
 	};
 
@@ -430,6 +451,7 @@ namespace cmd {
 		reg(std::make_unique<visual_mode_drawing>());
 		reg(std::make_unique<visual_mode_shape>());
 		reg(std::make_unique<visual_mode_transform>());
+		reg(std::make_unique<typesetting_image_embed>());
 
 		reg(std::make_unique<visual_mode_vclip_drag>());
 		reg(std::make_unique<visual_mode_vclip_line>());

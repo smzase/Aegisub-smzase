@@ -1,0 +1,7652 @@
+# This file is distributed under the same license as the Aegisub package.
+# Niels Martin Hansen <nielsm@aegisub.org>, 2005-2013.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Aegisub Image Editor 3.5.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-07-25 16:15+0200\n"
+"PO-Revision-Date: 2025-11-18 21:22+0800\n"
+"Last-Translator: Howardisme <howard940114@gmail.com>\n"
+"Language-Team: None <None@None>\n"
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Poedit 3.8\n"
+"X-Poedit-SourceCharset: UTF-8\n"
+
+#: po/image-editor/messages.h:3
+msgid "Invalid or incomplete Photoshop file."
+msgstr "Photoshop 檔案無效或不完整。"
+
+#: po/image-editor/messages.h:4
+msgid "Invalid Photoshop layer size, channels or group structure."
+msgstr "Photoshop 圖層尺寸、色版或群組結構無效。"
+
+#: po/image-editor/messages.h:5
+msgid "This file requires a composite image. Save it with Maximize Compatibility in Photoshop."
+msgstr "此檔案需要合成影像。請在 Photoshop 中啟用「最大相容性」後重新儲存。"
+
+#: po/image-editor/messages.h:6
+msgid "The Photoshop image exceeds the editor's size limit."
+msgstr "Photoshop 影像超出編輯器的大小限制。"
+
+#: po/image-editor/messages.h:7
+msgid "Some text, fills, effects or adjustments were rasterized in the PSD copy."
+msgstr "PSD 副本中的部分文字、填色、效果或調整已點陣化。"
+
+#: po/image-editor/messages.h:8
+msgid "Only standard Photoshop PSD files are supported."
+msgstr "僅支援標準 Photoshop PSD 檔案。"
+
+#: po/image-editor/messages.h:9
+msgid "Use an 8-bit or 16-bit RGB or grayscale Photoshop file."
+msgstr "請使用 8 位元或 16 位元 RGB 或灰階 Photoshop 檔案。"
+
+#: po/image-editor/messages.h:10
+msgid "Photoshop text, smart objects or vector masks were imported as pixels."
+msgstr "Photoshop 文字、智慧型物件或向量遮色片已轉換為像素。"
+
+#: po/image-editor/messages.h:11
+msgid "Some Photoshop layers could not be reproduced. The merged image was opened."
+msgstr "部分 Photoshop 圖層無法還原，已開啟合成影像。"
+
+#: po/image-editor/messages.h:13
+msgid "Edit Adjustment Layer"
+msgstr "編輯調整圖層"
+
+#: po/image-editor/messages.h:14
+msgid "Edit Type"
+msgstr "編輯文字"
+
+#: po/image-editor/messages.h:15
+msgid "Elliptical Marquee"
+msgstr "橢圓選取畫面"
+
+#: po/image-editor/messages.h:16
+msgid "Move Guide"
+msgstr "移動參考線"
+
+#: po/image-editor/messages.h:17
+msgid "Place Image"
+msgstr "置入圖片"
+
+#: src/image_editor_actions.cpp:74
+msgid "Filter"
+msgstr "濾鏡"
+
+#: src/image_editor_actions.cpp:77 src/image_editor_adjustments.cpp:527
+msgid "New Adjustment Layer"
+msgstr "新增調整圖層"
+
+#: src/image_editor_actions.cpp:77 src/image_editor_actions.cpp:274 src/image_editor_adjustments.cpp:498 src/image_editor_adjustments.cpp:524 src/image_editor_doc.cpp:1160
+msgid "New Fill Layer"
+msgstr "新增填色圖層"
+
+#: src/image_editor_actions.cpp:80 src/image_editor_doc.cpp:2309 src/image_editor_doc.cpp:2325
+msgid "Clear"
+msgstr "清除"
+
+#: src/image_editor_actions.cpp:81 src/image_editor_dialogs.cpp:1747 src/image_editor_dialogs.cpp:2042 src/image_editor_doc.cpp:2362 src/image_editor_window.cpp:2986
+msgid "Fill"
+msgstr "填色"
+
+#: src/image_editor_actions.cpp:82 src/image_editor_canvas_transform.cpp:140 src/image_editor_canvas_transform.cpp:235 src/image_editor_canvas_transform.cpp:823 src/image_editor_transform_target.cpp:497 src/image_editor_transform_target.cpp:565
+msgid "Free Transform"
+msgstr "自由變換"
+
+#: src/image_editor_actions.cpp:83 src/image_editor_transform_target.cpp:543 src/image_editor_window.cpp:688
+msgid "Free Transform Copy"
+msgstr "任意變形並複製"
+
+#: src/image_editor_actions.cpp:84 src/image_editor_canvas_transform.cpp:873 src/image_editor_selection.cpp:637 src/image_editor_window.cpp:704
+msgid "Flip Horizontal"
+msgstr "水平翻轉"
+
+#: src/image_editor_actions.cpp:85 src/image_editor_canvas_transform.cpp:874 src/image_editor_selection.cpp:638 src/image_editor_window.cpp:705
+msgid "Flip Vertical"
+msgstr "垂直翻轉"
+
+#: src/image_editor_actions.cpp:86 src/image_editor_canvas_transform.cpp:870 src/image_editor_window.cpp:701
+msgid "Rotate 90 Clockwise"
+msgstr "順時針旋轉 90°"
+
+#: src/image_editor_actions.cpp:87 src/image_editor_canvas_transform.cpp:871 src/image_editor_window.cpp:702
+msgid "Rotate 90 Counter Clockwise"
+msgstr "逆時針旋轉 90°"
+
+#: src/image_editor_actions.cpp:88 src/image_editor_canvas_transform.cpp:869 src/image_editor_window.cpp:700
+msgid "Rotate 180 deg"
+msgstr "旋轉 180°"
+
+#: src/image_editor_actions.cpp:89 src/image_editor_adjustments.cpp:30 src/image_editor_dialogs.cpp:943 src/image_editor_filters.cpp:150
+msgid "Brightness/Contrast"
+msgstr "亮度/對比"
+
+#: src/image_editor_actions.cpp:90 src/image_editor_adjustments.cpp:31 src/image_editor_adjustments.cpp:397 src/image_editor_dialogs.cpp:952 src/image_editor_filters.cpp:177
+msgid "Levels"
+msgstr "色階"
+
+#: src/image_editor_actions.cpp:91 src/image_editor_adjustments.cpp:32 src/image_editor_dialogs.cpp:1045 src/image_editor_filters.cpp:189
+msgid "Curves"
+msgstr "曲線"
+
+#: src/image_editor_actions.cpp:92 src/image_editor_adjustments.cpp:33 src/image_editor_adjustments.cpp:355 src/image_editor_dialogs.cpp:1239 src/image_editor_filters.cpp:204
+msgid "Exposure"
+msgstr "曝光度"
+
+#: src/image_editor_actions.cpp:93 src/image_editor_adjustments.cpp:35 src/image_editor_dialogs.cpp:1245 src/image_editor_filters.cpp:223
+msgid "Hue/Saturation"
+msgstr "色相/飽和度"
+
+#: src/image_editor_actions.cpp:94 src/image_editor_adjustments.cpp:36 src/image_editor_dialogs.cpp:1255 src/image_editor_filters.cpp:251
+msgid "Color Balance"
+msgstr "色彩平衡"
+
+#: src/image_editor_actions.cpp:95 src/image_editor_adjustments.cpp:37 src/image_editor_dialogs.cpp:1339 src/image_editor_filters.cpp:286 src/image_editor_window.cpp:1667
+msgid "Black & White"
+msgstr "黑白"
+
+#: src/image_editor_actions.cpp:96 src/image_editor_adjustments.cpp:40 src/image_editor_dialogs.cpp:1772 src/image_editor_filters.cpp:317 src/image_editor_selection.cpp:272 src/image_editor_selection.cpp:625 src/image_editor_selection.cpp:651
+msgid "Invert"
+msgstr "負片效果"
+
+#: src/image_editor_actions.cpp:97 src/image_editor_adjustments.cpp:42 src/image_editor_dialogs.cpp:1349 src/image_editor_filters.cpp:330 src/image_editor_more_filters.cpp:185
+msgid "Threshold"
+msgstr "臨界值"
+
+#: src/image_editor_actions.cpp:98 src/image_editor_adjustments.cpp:41 src/image_editor_dialogs.cpp:1355 src/image_editor_filters.cpp:343
+msgid "Posterize"
+msgstr "色調分離"
+
+#: src/image_editor_actions.cpp:99 src/image_editor_filters.cpp:356
+msgid "Desaturate"
+msgstr "去除飽和度"
+
+#: src/image_editor_actions.cpp:100 src/image_editor_filters.cpp:369 src/image_editor_window.cpp:728
+msgid "Auto Tone"
+msgstr "自動色調"
+
+#: src/image_editor_actions.cpp:101 src/image_editor_filters.cpp:390 src/image_editor_window.cpp:729
+msgid "Auto Contrast"
+msgstr "自動對比"
+
+#: src/image_editor_actions.cpp:102 src/image_editor_filters.cpp:411 src/image_editor_window.cpp:730
+msgid "Auto Color"
+msgstr "自動顏色"
+
+#: src/image_editor_actions.cpp:103 src/image_editor_dialogs.cpp:1897 src/image_editor_doc.cpp:3304
+msgid "Image Size"
+msgstr "影像尺寸"
+
+#: src/image_editor_actions.cpp:104 src/image_editor_dialogs.cpp:1961 src/image_editor_doc.cpp:3352
+msgid "Canvas Size"
+msgstr "版面尺寸"
+
+#: src/image_editor_actions.cpp:105
+msgid "Rotate Canvas 90 CW"
+msgstr "順時針旋轉畫布 90°"
+
+#: src/image_editor_actions.cpp:106
+msgid "Rotate Canvas 90 CCW"
+msgstr "逆時針旋轉畫布 90°"
+
+#: src/image_editor_actions.cpp:107
+msgid "Rotate Canvas 180"
+msgstr "旋轉畫布 180°"
+
+#: src/image_editor_actions.cpp:108 src/image_editor_doc.cpp:3506 src/image_editor_window.cpp:740
+msgid "Flip Canvas Horizontal"
+msgstr "水平翻轉版面"
+
+#: src/image_editor_actions.cpp:109 src/image_editor_doc.cpp:3528 src/image_editor_window.cpp:741
+msgid "Flip Canvas Vertical"
+msgstr "垂直翻轉版面"
+
+#: src/image_editor_actions.cpp:110 src/image_editor_doc.cpp:3391 src/image_editor_window.cpp:743
+msgid "Crop"
+msgstr "裁切"
+
+#: src/image_editor_actions.cpp:111 src/image_editor_window.cpp:744
+msgid "Trim Transparent Pixels"
+msgstr "修剪透明像素"
+
+#: src/image_editor_actions.cpp:112 src/image_editor_doc.cpp:1108
+msgid "New Layer"
+msgstr "新增圖層"
+
+#: src/image_editor_actions.cpp:113 src/image_editor_doc.cpp:1236 src/image_editor_window.cpp:749
+msgid "New Group"
+msgstr "新增群組"
+
+#: src/image_editor_actions.cpp:114 src/image_editor_window.cpp:750 src/image_editor_window.cpp:2819
+msgid "Group Layers"
+msgstr "群組圖層"
+
+#: src/image_editor_actions.cpp:115 src/image_editor_doc.cpp:1285 src/image_editor_window.cpp:751 src/image_editor_window.cpp:2820
+msgid "Ungroup Layers"
+msgstr "取消圖層群組"
+
+#: src/image_editor_actions.cpp:116 src/image_editor_doc.cpp:1262 src/image_editor_window.cpp:755 src/image_editor_window.cpp:2821
+msgid "Duplicate Layer"
+msgstr "複製圖層"
+
+#: src/image_editor_actions.cpp:117 src/image_editor_window.cpp:756 src/image_editor_window.cpp:2822
+msgid "Delete Layer"
+msgstr "刪除圖層"
+
+#: src/image_editor_actions.cpp:118 src/image_editor_actions.cpp:288 src/image_editor_window.cpp:872 src/image_editor_window.cpp:901
+msgid "Rename Layer"
+msgstr "重新命名圖層"
+
+#: src/image_editor_actions.cpp:119
+msgid "Layer via Copy"
+msgstr "拷貝的圖層"
+
+#: src/image_editor_actions.cpp:120
+msgid "Layer via Cut"
+msgstr "剪下的圖層"
+
+#: src/image_editor_actions.cpp:121 src/image_editor_actions.cpp:302 src/image_editor_dialogs.cpp:1818 src/image_editor_dialogs.cpp:1889 src/image_editor_window.cpp:1111 src/image_editor_window.cpp:2537
+msgid "Layer Style"
+msgstr "圖層樣式"
+
+#: src/image_editor_actions.cpp:122 src/image_editor_window.cpp:627
+msgid "Paste Layer Style"
+msgstr "貼上圖層樣式"
+
+#: src/image_editor_actions.cpp:123 src/image_editor_window.cpp:763
+msgid "Reveal All"
+msgstr "全部顯示"
+
+#: src/image_editor_actions.cpp:124 src/image_editor_window.cpp:764
+msgid "Hide All"
+msgstr "全部隱藏"
+
+#: src/image_editor_actions.cpp:125 src/image_editor_doc.cpp:1488 src/image_editor_window.cpp:767 src/image_editor_window.cpp:2833
+msgid "Apply Layer Mask"
+msgstr "套用圖層遮色片"
+
+#: src/image_editor_actions.cpp:126 src/image_editor_window.cpp:768 src/image_editor_window.cpp:2834
+msgid "Delete Layer Mask"
+msgstr "刪除圖層遮色片"
+
+#: src/image_editor_actions.cpp:127 src/image_editor_doc.cpp:1496
+msgid "Invert Layer Mask"
+msgstr "負片效果圖層遮色片"
+
+#: src/image_editor_actions.cpp:128 src/image_editor_window.cpp:771 src/image_editor_window.cpp:2838
+msgid "Bring Forward"
+msgstr "向前移一層"
+
+#: src/image_editor_actions.cpp:129 src/image_editor_window.cpp:772 src/image_editor_window.cpp:2839
+msgid "Send Backward"
+msgstr "向後移一層"
+
+#: src/image_editor_actions.cpp:130 src/image_editor_window.cpp:2840
+msgid "Merge Down"
+msgstr "向下合併"
+
+#: src/image_editor_actions.cpp:131 src/image_editor_doc.cpp:1432
+msgid "Merge Visible"
+msgstr "合併可見圖層"
+
+#: src/image_editor_actions.cpp:132 src/image_editor_doc.cpp:1451 src/image_editor_window.cpp:778 src/image_editor_window.cpp:2841
+msgid "Flatten Image"
+msgstr "平面化影像"
+
+#: src/image_editor_actions.cpp:133 src/image_editor_window.cpp:777 src/image_editor_window.cpp:1099
+msgid "Stamp Visible"
+msgstr "蓋印可見圖層"
+
+#: src/image_editor_actions.cpp:134 src/image_editor_window.cpp:628
+msgid "Clear Layer Style"
+msgstr "清除圖層樣式"
+
+#: src/image_editor_actions.cpp:135
+msgid "Toggle Layer Effects"
+msgstr "切換圖層效果"
+
+#: src/image_editor_actions.cpp:136 src/image_editor_adjustments.cpp:529
+msgid "Layer Content Options..."
+msgstr "圖層內容選項..."
+
+#: src/image_editor_actions.cpp:137
+msgid "Clipping Mask"
+msgstr "剪裁遮色片"
+
+#: src/image_editor_actions.cpp:138 src/image_editor_adjustments.cpp:530 src/image_editor_adjustments.cpp:549
+msgid "Rasterize Fill Layer"
+msgstr "點陣化填色圖層"
+
+#: src/image_editor_actions.cpp:139 src/image_editor_doc.cpp:2237
+msgid "Select All"
+msgstr "全選"
+
+#: src/image_editor_actions.cpp:140 src/image_editor_doc.cpp:2238
+msgid "Deselect"
+msgstr "取消選取"
+
+#: src/image_editor_actions.cpp:141 src/image_editor_doc.cpp:2239
+msgid "Reselect"
+msgstr "重新選取"
+
+#: src/image_editor_actions.cpp:142 src/image_editor_doc.cpp:2240
+msgid "Inverse Selection"
+msgstr "反轉選取範圍"
+
+#: src/image_editor_actions.cpp:143 src/image_editor_doc.cpp:2241 src/image_editor_selection.cpp:1021 src/image_editor_window.cpp:1148
+msgid "Feather Selection"
+msgstr "羽化選取範圍"
+
+#: src/image_editor_actions.cpp:144 src/image_editor_doc.cpp:2242 src/image_editor_selection.cpp:1019 src/image_editor_window.cpp:1155
+msgid "Expand Selection"
+msgstr "擴張選取範圍"
+
+#: src/image_editor_actions.cpp:145 src/image_editor_doc.cpp:2243 src/image_editor_selection.cpp:1020 src/image_editor_window.cpp:1162
+msgid "Contract Selection"
+msgstr "縮減選取範圍"
+
+#: src/image_editor_actions.cpp:146 src/image_editor_more_filters.cpp:270 src/image_editor_window.cpp:806
+msgid "Sharpen More"
+msgstr "更銳利化"
+
+#: src/image_editor_actions.cpp:147 src/image_editor_filters.cpp:700 src/image_editor_more_filters.cpp:271 src/image_editor_window.cpp:816
+msgid "Find Edges"
+msgstr "尋找邊緣"
+
+#: src/image_editor_actions.cpp:148 src/image_editor_liquify.cpp:626 src/image_editor_more_filters.cpp:1290 src/image_editor_more_filters.cpp:1316
+msgid "Liquify"
+msgstr "液化"
+
+#: src/image_editor_actions.cpp:275 src/image_editor_adjustments.cpp:543
+msgid "Edit Fill Layer"
+msgstr "編輯填色圖層"
+
+#: src/image_editor_actions.cpp:577
+msgid "Actions could not be saved."
+msgstr "無法儲存動作。"
+
+#: src/image_editor_actions.cpp:578
+msgid "Recording"
+msgstr "正在記錄"
+
+#: src/image_editor_actions.cpp:579
+msgid "Create an action to start recording."
+msgstr "建立動作以開始記錄。"
+
+#: src/image_editor_actions.cpp:580
+#, c-format
+msgid "Steps: %d"
+msgstr "步驟數：%d"
+
+#: src/image_editor_actions.cpp:602 src/image_editor_actions.cpp:704
+msgid "New Action"
+msgstr "新增動作"
+
+#: src/image_editor_actions.cpp:602 src/image_editor_actions.cpp:705
+msgid "Rename Action"
+msgstr "重新命名動作"
+
+#: src/image_editor_actions.cpp:607
+#, c-format
+msgid "Action %d"
+msgstr "動作 %d"
+
+#: src/image_editor_actions.cpp:618 src/image_editor_adjustments.cpp:439 src/image_editor_dialogs.cpp:307 src/image_editor_dialogs.cpp:898 src/image_editor_dialogs.cpp:1019 src/image_editor_dialogs.cpp:1215 src/image_editor_dialogs.cpp:1313 src/image_editor_dialogs.cpp:1832 src/image_editor_dialogs.cpp:1942 src/image_editor_dialogs.cpp:2013 src/image_editor_dialogs.cpp:2070 src/image_editor_dialogs.cpp:2103 src/image_editor_liquify.cpp:581 src/image_editor_more_filters.cpp:1184 src/image_editor_selection.cpp:182 src/image_editor_type.cpp:599 src/image_editor_view.cpp:37 src/image_editor_window.cpp:890
+msgid "OK"
+msgstr "確定"
+
+#: src/image_editor_actions.cpp:618 src/image_editor_actions.cpp:714
+msgid "Record"
+msgstr "記錄"
+
+#: src/image_editor_actions.cpp:621 src/image_editor_adjustments.cpp:440 src/image_editor_dialogs.cpp:308 src/image_editor_dialogs.cpp:899 src/image_editor_dialogs.cpp:1020 src/image_editor_dialogs.cpp:1216 src/image_editor_dialogs.cpp:1314 src/image_editor_dialogs.cpp:1836 src/image_editor_dialogs.cpp:1943 src/image_editor_dialogs.cpp:2014 src/image_editor_dialogs.cpp:2071 src/image_editor_dialogs.cpp:2104 src/image_editor_liquify.cpp:580 src/image_editor_more_filters.cpp:1187 src/image_editor_selection.cpp:190 src/image_editor_type.cpp:600 src/image_editor_view.cpp:40 src/image_editor_window.cpp:893
+msgid "Cancel"
+msgstr "取消"
+
+#: src/image_editor_actions.cpp:641 src/image_editor_actions.cpp:674 src/image_editor_actions.cpp:826 src/image_editor_actions.cpp:859 src/image_editor_actions.cpp:861
+msgid "Actions"
+msgstr "動作"
+
+#: src/image_editor_actions.cpp:641
+#, c-format
+msgid "Delete action “%s”?"
+msgstr "刪除動作「%s」？"
+
+#: src/image_editor_actions.cpp:706
+msgid "Delete Action"
+msgstr "刪除動作"
+
+#: src/image_editor_actions.cpp:712 src/image_editor_actions.cpp:827
+msgid "Stop Recording"
+msgstr "停止記錄"
+
+#: src/image_editor_actions.cpp:723 src/image_editor_actions.cpp:829
+msgid "Play Action"
+msgstr "播放動作"
+
+#: src/image_editor_actions.cpp:725
+msgid "Move Step Up"
+msgstr "上移步驟"
+
+#: src/image_editor_actions.cpp:726
+msgid "Move Step Down"
+msgstr "下移步驟"
+
+#: src/image_editor_actions.cpp:727
+msgid "Delete Step"
+msgstr "刪除步驟"
+
+#: src/image_editor_actions.cpp:728 src/image_editor_actions.cpp:830
+msgid "Batch..."
+msgstr "批次處理..."
+
+#: src/image_editor_actions.cpp:759
+msgid "Choose images for batch processing"
+msgstr "選擇要批次處理的影像"
+
+#: src/image_editor_actions.cpp:760
+msgid "Image files (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|All files (*.*)|*.*"
+msgstr "影像檔案 (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|所有檔案 (*.*)|*.*"
+
+#: src/image_editor_actions.cpp:766
+msgid "Choose a folder for the processed PNG copies"
+msgstr "選擇處理後的 PNG 副本儲存資料夾"
+
+#: src/image_editor_actions.cpp:772 src/image_editor_actions.cpp:807
+msgid "Batch"
+msgstr "批次處理"
+
+#: src/image_editor_actions.cpp:782
+#, c-format
+msgid "Could not open %s within the image size limit."
+msgstr "無法開啟 %s，或影像尺寸超過限制。"
+
+#: src/image_editor_actions.cpp:788 src/image_editor_files.cpp:108 src/image_editor_window.cpp:431 src/image_editor_window.cpp:440 src/image_editor_window.cpp:513 src/image_editor_window.cpp:526 src/image_editor_window.cpp:1449 src/image_editor_window.cpp:2360
+msgid "Layer 1"
+msgstr "圖層 1"
+
+#: src/image_editor_actions.cpp:793
+#, c-format
+msgid "Stopped at “%s” for %s."
+msgstr "動作在「%s」停止，目前檔案為 %s。"
+
+#: src/image_editor_actions.cpp:799
+#, c-format
+msgid "Could not save a PNG copy of %s."
+msgstr "無法儲存 %s 的 PNG 副本。"
+
+#: src/image_editor_actions.cpp:804
+#, c-format
+msgid "Saved %d of %d PNG copies."
+msgstr "已儲存 %d 個 PNG 副本，共 %d 個。"
+
+#: src/image_editor_actions.cpp:858
+#, c-format
+msgid "Action stopped at “%s”."
+msgstr "動作在「%s」停止。"
+
+#: src/image_editor_actions.cpp:861
+msgid "Open an image to play this action."
+msgstr "請先開啟影像，再播放此動作。"
+
+#: src/image_editor_adjustments.cpp:27
+msgid "Solid Color"
+msgstr "純色"
+
+#: src/image_editor_adjustments.cpp:28 src/image_editor_dialogs.cpp:1684 src/image_editor_dialogs.cpp:1781 src/image_editor_doc.cpp:3093
+msgid "Gradient"
+msgstr "漸層"
+
+#: src/image_editor_adjustments.cpp:29 src/image_editor_adjustments.cpp:333 src/image_editor_dialogs.cpp:1684 src/image_editor_dialogs.cpp:1792
+msgid "Pattern"
+msgstr "圖樣"
+
+#: src/image_editor_adjustments.cpp:34 src/image_editor_adjustments.cpp:360 src/image_editor_more_filters.cpp:192 src/image_editor_more_filters.cpp:193
+msgid "Vibrance"
+msgstr "鮮豔度"
+
+#: src/image_editor_adjustments.cpp:38 src/image_editor_more_filters.cpp:194
+msgid "Photo Filter"
+msgstr "相片濾鏡"
+
+#: src/image_editor_adjustments.cpp:39 src/image_editor_more_filters.cpp:196
+msgid "Channel Mixer"
+msgstr "色版混合器"
+
+#: src/image_editor_adjustments.cpp:43 src/image_editor_more_filters.cpp:199
+msgid "Gradient Map"
+msgstr "漸層對應"
+
+#: src/image_editor_adjustments.cpp:44 src/image_editor_more_filters.cpp:200
+msgid "Selective Color"
+msgstr "選取顏色"
+
+#: src/image_editor_adjustments.cpp:228 src/image_editor_adjustments.cpp:232 src/image_editor_dialogs.cpp:1748 src/image_editor_more_filters.cpp:882 src/image_editor_ui_theme.h:162 src/image_editor_view.cpp:267 src/image_editor_window.cpp:856 src/image_editor_window.cpp:2286
+msgid "Color"
+msgstr "顏色"
+
+#: src/image_editor_adjustments.cpp:228 src/image_editor_adjustments.cpp:404 src/image_editor_more_filters.cpp:866
+msgid "Colors"
+msgstr "顏色"
+
+#: src/image_editor_adjustments.cpp:232 src/image_editor_more_filters.cpp:883
+msgid "End Color"
+msgstr "終止色"
+
+#: src/image_editor_adjustments.cpp:232 src/image_editor_more_filters.cpp:883
+msgid "Start Color"
+msgstr "起始色"
+
+#: src/image_editor_adjustments.cpp:331 src/image_editor_adjustments.cpp:334 src/image_editor_dialogs.cpp:1600 src/image_editor_dialogs.cpp:1784 src/image_editor_more_filters.cpp:182 src/image_editor_selection.cpp:636 src/image_editor_window.cpp:1644
+msgid "Angle"
+msgstr "角度"
+
+#: src/image_editor_adjustments.cpp:331 src/image_editor_dialogs.cpp:1784 src/image_editor_window.cpp:1644
+msgid "Diamond"
+msgstr "菱形"
+
+#: src/image_editor_adjustments.cpp:331 src/image_editor_dialogs.cpp:1784 src/image_editor_window.cpp:1644
+msgid "Linear"
+msgstr "線性"
+
+#: src/image_editor_adjustments.cpp:331 src/image_editor_dialogs.cpp:1784 src/image_editor_window.cpp:1644
+msgid "Radial"
+msgstr "放射狀"
+
+#: src/image_editor_adjustments.cpp:331 src/image_editor_dialogs.cpp:1784 src/image_editor_window.cpp:1644
+msgid "Reflected"
+msgstr "反射"
+
+#: src/image_editor_adjustments.cpp:331 src/image_editor_dialogs.cpp:1729 src/image_editor_dialogs.cpp:1784 src/image_editor_dialogs.cpp:1793 src/image_editor_window.cpp:1566
+msgid "Style"
+msgstr "樣式"
+
+#: src/image_editor_adjustments.cpp:333 src/image_editor_dialogs.cpp:1793
+msgid "Checkerboard"
+msgstr "棋盤格"
+
+#: src/image_editor_adjustments.cpp:333 src/image_editor_dialogs.cpp:1793
+msgid "Dots"
+msgstr "圓點"
+
+#: src/image_editor_adjustments.cpp:333 src/image_editor_dialogs.cpp:1793 src/image_editor_view.cpp:193 src/image_editor_window.cpp:835
+msgid "Grid"
+msgstr "格點"
+
+#: src/image_editor_adjustments.cpp:333 src/image_editor_dialogs.cpp:1793 src/image_editor_more_filters.cpp:253 src/image_editor_more_filters.cpp:261 src/image_editor_more_filters.cpp:262 src/image_editor_window.cpp:811
+msgid "Noise"
+msgstr "雜訊"
+
+#: src/image_editor_adjustments.cpp:333 src/image_editor_dialogs.cpp:1793
+msgid "Stripes"
+msgstr "條紋"
+
+#: src/image_editor_adjustments.cpp:333 src/image_editor_dialogs.cpp:1793
+msgid "Weave"
+msgstr "編織"
+
+#: src/image_editor_adjustments.cpp:335 src/image_editor_canvas_transform.cpp:825 src/image_editor_dialogs.cpp:1787 src/image_editor_dialogs.cpp:1796 src/image_editor_more_filters.cpp:181 src/image_editor_window.cpp:693
+msgid "Scale"
+msgstr "縮放"
+
+#: src/image_editor_adjustments.cpp:336 src/image_editor_adjustments.cpp:401 src/image_editor_dialogs.cpp:1783 src/image_editor_more_filters.cpp:199 src/image_editor_window.cpp:1659
+msgid "Reverse"
+msgstr "反轉"
+
+#: src/image_editor_adjustments.cpp:339 src/image_editor_more_filters.cpp:225
+msgid "Brightness"
+msgstr "亮度"
+
+#: src/image_editor_adjustments.cpp:340 src/image_editor_more_filters.cpp:183 src/image_editor_selection.cpp:649
+msgid "Contrast"
+msgstr "對比"
+
+#: src/image_editor_adjustments.cpp:344 src/image_editor_adjustments.cpp:391 src/image_editor_adjustments.cpp:394 src/image_editor_dialogs.cpp:960 src/image_editor_dialogs.cpp:1089 src/image_editor_more_filters.cpp:198 src/image_editor_more_filters.cpp:858 src/image_editor_selection.cpp:250 src/image_editor_window.cpp:2906
+msgid "Blue"
+msgstr "藍"
+
+#: src/image_editor_adjustments.cpp:344 src/image_editor_selection.cpp:252
+msgid "Channel"
+msgstr "色版"
+
+#: src/image_editor_adjustments.cpp:344 src/image_editor_adjustments.cpp:391 src/image_editor_adjustments.cpp:393 src/image_editor_dialogs.cpp:960 src/image_editor_dialogs.cpp:1089 src/image_editor_more_filters.cpp:197 src/image_editor_more_filters.cpp:858 src/image_editor_selection.cpp:249 src/image_editor_window.cpp:2905
+msgid "Green"
+msgstr "綠"
+
+#: src/image_editor_adjustments.cpp:344 src/image_editor_adjustments.cpp:391 src/image_editor_adjustments.cpp:392 src/image_editor_dialogs.cpp:960 src/image_editor_dialogs.cpp:1089 src/image_editor_more_filters.cpp:197 src/image_editor_more_filters.cpp:858 src/image_editor_selection.cpp:248 src/image_editor_window.cpp:2904
+msgid "Red"
+msgstr "紅"
+
+#: src/image_editor_adjustments.cpp:347
+msgid "Input Black"
+msgstr "輸入黑點"
+
+#: src/image_editor_adjustments.cpp:348
+msgid "Gamma"
+msgstr "Gamma 值"
+
+#: src/image_editor_adjustments.cpp:349
+msgid "Input White"
+msgstr "輸入白點"
+
+#: src/image_editor_adjustments.cpp:350
+msgid "Output Black"
+msgstr "輸出黑點"
+
+#: src/image_editor_adjustments.cpp:351
+msgid "Output White"
+msgstr "輸出白點"
+
+#: src/image_editor_adjustments.cpp:356 src/image_editor_filters.cpp:765 src/image_editor_more_filters.cpp:266
+msgid "Offset"
+msgstr "平移"
+
+#: src/image_editor_adjustments.cpp:357
+msgid "Gamma Correction"
+msgstr "Gamma 校正"
+
+#: src/image_editor_adjustments.cpp:361 src/image_editor_adjustments.cpp:365 src/image_editor_more_filters.cpp:193 src/image_editor_ui_theme.h:161
+msgid "Saturation"
+msgstr "飽和度"
+
+#: src/image_editor_adjustments.cpp:364 src/image_editor_ui_theme.h:160
+msgid "Hue"
+msgstr "色相"
+
+#: src/image_editor_adjustments.cpp:366
+msgid "Lightness"
+msgstr "明度"
+
+#: src/image_editor_adjustments.cpp:367 src/image_editor_dialogs.cpp:1247
+msgid "Colorize"
+msgstr "上色"
+
+#: src/image_editor_adjustments.cpp:371 src/image_editor_dialogs.cpp:1280 src/image_editor_more_filters.cpp:204 src/image_editor_selection.cpp:599 src/image_editor_window.cpp:1684
+msgid "Highlights"
+msgstr "亮部"
+
+#: src/image_editor_adjustments.cpp:371 src/image_editor_dialogs.cpp:1280 src/image_editor_selection.cpp:599 src/image_editor_window.cpp:1684
+msgid "Midtones"
+msgstr "中間調"
+
+#: src/image_editor_adjustments.cpp:371 src/image_editor_dialogs.cpp:1280 src/image_editor_more_filters.cpp:204 src/image_editor_selection.cpp:599 src/image_editor_window.cpp:1684
+msgid "Shadows"
+msgstr "陰影"
+
+#: src/image_editor_adjustments.cpp:371
+msgid "Tone"
+msgstr "色調"
+
+#: src/image_editor_adjustments.cpp:372
+msgid "Cyan / Red"
+msgstr "青色 / 紅色"
+
+#: src/image_editor_adjustments.cpp:373
+msgid "Magenta / Green"
+msgstr "洋紅 / 綠色"
+
+#: src/image_editor_adjustments.cpp:374
+msgid "Yellow / Blue"
+msgstr "黃色 / 藍色"
+
+#: src/image_editor_adjustments.cpp:375 src/image_editor_adjustments.cpp:388 src/image_editor_dialogs.cpp:1302 src/image_editor_more_filters.cpp:195 src/image_editor_more_filters.cpp:207
+msgid "Preserve Luminosity"
+msgstr "保留明度"
+
+#: src/image_editor_adjustments.cpp:378 src/image_editor_adjustments.cpp:404 src/image_editor_more_filters.cpp:861 src/image_editor_selection.cpp:600
+msgid "Reds"
+msgstr "紅色"
+
+#: src/image_editor_adjustments.cpp:379 src/image_editor_adjustments.cpp:404 src/image_editor_more_filters.cpp:861 src/image_editor_selection.cpp:600
+msgid "Yellows"
+msgstr "黃色"
+
+#: src/image_editor_adjustments.cpp:380 src/image_editor_adjustments.cpp:404 src/image_editor_more_filters.cpp:861 src/image_editor_selection.cpp:600
+msgid "Greens"
+msgstr "綠色"
+
+#: src/image_editor_adjustments.cpp:381 src/image_editor_adjustments.cpp:404 src/image_editor_more_filters.cpp:862 src/image_editor_selection.cpp:600
+msgid "Cyans"
+msgstr "青色"
+
+#: src/image_editor_adjustments.cpp:382 src/image_editor_adjustments.cpp:404 src/image_editor_more_filters.cpp:862 src/image_editor_selection.cpp:600
+msgid "Blues"
+msgstr "藍色"
+
+#: src/image_editor_adjustments.cpp:383 src/image_editor_adjustments.cpp:405 src/image_editor_more_filters.cpp:862 src/image_editor_selection.cpp:600
+msgid "Magentas"
+msgstr "洋紅"
+
+#: src/image_editor_adjustments.cpp:387 src/image_editor_liquify.cpp:536 src/image_editor_more_filters.cpp:194
+msgid "Density"
+msgstr "濃度"
+
+#: src/image_editor_adjustments.cpp:391 src/image_editor_more_filters.cpp:866
+msgid "Output Channel"
+msgstr "輸出色版"
+
+#: src/image_editor_adjustments.cpp:395 src/image_editor_more_filters.cpp:198
+msgid "Constant"
+msgstr "常數"
+
+#: src/image_editor_adjustments.cpp:398
+msgid "Threshold Level"
+msgstr "臨界值色階"
+
+#: src/image_editor_adjustments.cpp:405 src/image_editor_more_filters.cpp:863
+msgid "Blacks"
+msgstr "黑色"
+
+#: src/image_editor_adjustments.cpp:405 src/image_editor_more_filters.cpp:863
+msgid "Neutrals"
+msgstr "中性色"
+
+#: src/image_editor_adjustments.cpp:405 src/image_editor_more_filters.cpp:863
+msgid "Whites"
+msgstr "白色"
+
+#: src/image_editor_adjustments.cpp:406 src/image_editor_more_filters.cpp:201
+msgid "Cyan"
+msgstr "青色"
+
+#: src/image_editor_adjustments.cpp:407 src/image_editor_more_filters.cpp:201
+msgid "Magenta"
+msgstr "洋紅"
+
+#: src/image_editor_adjustments.cpp:408 src/image_editor_more_filters.cpp:202
+msgid "Yellow"
+msgstr "黃色"
+
+#: src/image_editor_adjustments.cpp:409 src/image_editor_dialogs.cpp:703 src/image_editor_dialogs.cpp:2004 src/image_editor_dialogs.cpp:2051 src/image_editor_more_filters.cpp:202
+msgid "Black"
+msgstr "黑色"
+
+#: src/image_editor_adjustments.cpp:410 src/image_editor_more_filters.cpp:202
+msgid "Absolute"
+msgstr "絕對"
+
+#: src/image_editor_adjustments.cpp:414 src/image_editor_dialogs.cpp:1595 src/image_editor_view.cpp:268
+msgid "Opacity"
+msgstr "不透明度"
+
+#: src/image_editor_adjustments.cpp:415
+msgid "Use Previous Layer to Create Clipping Mask"
+msgstr "使用前一個圖層建立剪裁遮色片"
+
+#: src/image_editor_adjustments.cpp:441 src/image_editor_dialogs.cpp:1094 src/image_editor_dialogs.cpp:1837 src/image_editor_more_filters.cpp:1189
+msgid "Reset"
+msgstr "重設"
+
+#: src/image_editor_adjustments.cpp:448 src/image_editor_dialogs.cpp:894 src/image_editor_dialogs.cpp:1015 src/image_editor_dialogs.cpp:1211 src/image_editor_dialogs.cpp:1309 src/image_editor_dialogs.cpp:1844 src/image_editor_liquify.cpp:575 src/image_editor_more_filters.cpp:1192 src/image_editor_view.cpp:99
+msgid "Preview"
+msgstr "預覽"
+
+#: src/image_editor_adjustments.cpp:531 src/image_editor_doc.cpp:1173 src/image_editor_window.cpp:2829
+msgid "Create Clipping Mask"
+msgstr "建立剪裁遮色片"
+
+#: src/image_editor_adjustments.cpp:531 src/image_editor_window.cpp:2829
+msgid "Release Clipping Mask"
+msgstr "釋放剪裁遮色片"
+
+#: src/image_editor_canvas.cpp:1052 src/image_editor_canvas.cpp:1466
+msgid "Polygonal Lasso"
+msgstr "多邊形套索"
+
+#: src/image_editor_canvas.cpp:1094
+msgid "Work Path"
+msgstr "工作路徑"
+
+#: src/image_editor_canvas.cpp:1104
+msgid "Close Path"
+msgstr "閉合路徑"
+
+#: src/image_editor_canvas.cpp:1338
+msgid "Pen Anchor"
+msgstr "鋼筆錨點"
+
+#: src/image_editor_canvas.cpp:1350
+msgid "Move Layer"
+msgstr "移動圖層"
+
+#: src/image_editor_canvas.cpp:1390
+msgid "Move Path"
+msgstr "移動路徑"
+
+#: src/image_editor_canvas.cpp:1413
+msgid "Rectangular Marquee"
+msgstr "矩形選取畫面"
+
+#: src/image_editor_canvas.cpp:1421
+msgid "Lasso"
+msgstr "套索"
+
+#: src/image_editor_canvas.cpp:1571
+msgid "Nudge Layer"
+msgstr "微移圖層"
+
+#: src/image_editor_canvas_transform.cpp:139
+msgid "Select an unlocked layer or a selection containing pixels to transform."
+msgstr "請選取含有像素的未鎖定圖層或選取範圍，再進行變形。"
+
+#: src/image_editor_canvas_transform.cpp:149 src/image_editor_selection.cpp:508 src/image_editor_window.cpp:964 src/image_editor_window.cpp:1089 src/image_editor_window.cpp:2359
+#, c-format
+msgid "%s copy"
+msgstr "%s 複本"
+
+#: src/image_editor_canvas_transform.cpp:234
+msgid "Unable to apply the transform. Check the layer and transformation bounds."
+msgstr "無法套用變形。請檢查圖層狀態和變形範圍。"
+
+#: src/image_editor_canvas_transform.cpp:826 src/image_editor_window.cpp:694
+msgid "Rotate"
+msgstr "旋轉"
+
+#: src/image_editor_canvas_transform.cpp:827 src/image_editor_window.cpp:695
+msgid "Skew"
+msgstr "斜切"
+
+#: src/image_editor_canvas_transform.cpp:828 src/image_editor_more_filters.cpp:171 src/image_editor_window.cpp:696
+msgid "Distort"
+msgstr "扭曲"
+
+#: src/image_editor_canvas_transform.cpp:829 src/image_editor_window.cpp:697
+msgid "Perspective"
+msgstr "透視"
+
+#: src/image_editor_canvas_transform.cpp:831 src/image_editor_transform_bar.cpp:187 src/image_editor_window.cpp:698
+msgid "Warp"
+msgstr "變形"
+
+#: src/image_editor_canvas_transform.cpp:855
+msgid "Split Warp Horizontally"
+msgstr "水平分割彎曲"
+
+#: src/image_editor_canvas_transform.cpp:856
+msgid "Split Warp Vertically"
+msgstr "垂直分割彎曲"
+
+#: src/image_editor_canvas_transform.cpp:857
+msgid "Split Warp Crosswise"
+msgstr "交叉分割彎曲"
+
+#: src/image_editor_canvas_transform.cpp:858
+msgid "Remove Warp Split"
+msgstr "移除彎曲分割"
+
+#: src/image_editor_canvas_transform.cpp:860
+msgid "Convert Warp Point"
+msgstr "轉換彎曲點"
+
+#: src/image_editor_canvas_transform.cpp:862
+msgid "Toggle Guides"
+msgstr "切換參考線"
+
+#: src/image_editor_canvas_transform.cpp:864 src/image_editor_transform_bar.cpp:182 src/image_editor_window.cpp:707
+msgid "Content-Aware Scale"
+msgstr "內容感知縮放"
+
+#: src/image_editor_canvas_transform.cpp:865 src/image_editor_transform_bar.cpp:177 src/image_editor_window.cpp:708
+msgid "Puppet Warp"
+msgstr "操控彎曲"
+
+#: src/image_editor_canvas_transform.cpp:867
+msgid "Rotate Object"
+msgstr "旋轉物件"
+
+#: src/image_editor_canvas_transform.cpp:876
+msgid "Reset Transform"
+msgstr "重設變形"
+
+#: src/image_editor_controls.h:399
+msgid "Percentage"
+msgstr "百分比"
+
+#: src/image_editor_dialogs.cpp:287
+msgid "New Color"
+msgstr "新增顏色"
+
+#: src/image_editor_dialogs.cpp:304
+msgid "Current"
+msgstr "目前"
+
+#: src/image_editor_dialogs.cpp:415 src/image_editor_window.cpp:1285 src/image_editor_window.cpp:1376
+msgctxt "image_editor"
+msgid "Recent"
+msgstr "最近使用項目"
+
+#: src/image_editor_dialogs.cpp:415
+msgid "Saved"
+msgstr "已儲存"
+
+#: src/image_editor_dialogs.cpp:416
+msgid "Art & Illustration"
+msgstr "圖稿與插圖"
+
+#: src/image_editor_dialogs.cpp:416
+msgid "Film & Video"
+msgstr "影片與視訊"
+
+#: src/image_editor_dialogs.cpp:416
+msgid "Mobile"
+msgstr "行動裝置"
+
+#: src/image_editor_dialogs.cpp:416
+msgid "Photo"
+msgstr "照片"
+
+#: src/image_editor_dialogs.cpp:416
+msgid "Print"
+msgstr "列印"
+
+#: src/image_editor_dialogs.cpp:416
+msgid "Web"
+msgstr "Web"
+
+#: src/image_editor_dialogs.cpp:485
+msgid "Enter dimensions from 1 to 8192 pixels and a resolution from 1 to 1200 ppi."
+msgstr "寬度和高度應為 1 到 8192 像素，解析度應為 1 到 1200 ppi。"
+
+#: src/image_editor_dialogs.cpp:507
+#, c-format
+msgid "Presets (%zu)"
+msgstr "預設 (%zu)"
+
+#: src/image_editor_dialogs.cpp:507
+#, c-format
+msgid "Your Recent Items (%zu)"
+msgstr "您最近使用的項目 (%zu)"
+
+#: src/image_editor_dialogs.cpp:510
+msgid "Save the current preset using the icon next to its name."
+msgstr "按一下名稱旁的圖示儲存目前的預設集。"
+
+#: src/image_editor_dialogs.cpp:542
+#, c-format
+msgid "16 x 12 cm @ %d ppi"
+msgstr "16 x 12 公分 @ %d ppi"
+
+#: src/image_editor_dialogs.cpp:543
+#, c-format
+msgid "%d x %d px @ %d ppi"
+msgstr "%d x %d 像素 @ %d ppi"
+
+#: src/image_editor_dialogs.cpp:646
+msgid "Preset Details"
+msgstr "預設集詳細資訊"
+
+#: src/image_editor_dialogs.cpp:651
+msgid "Save Preset"
+msgstr "儲存預設集"
+
+#: src/image_editor_dialogs.cpp:664 src/image_editor_selection.cpp:632 src/image_editor_window.cpp:1585
+msgid "Width"
+msgstr "寬度"
+
+#: src/image_editor_dialogs.cpp:666
+msgid "Centimeters"
+msgstr "公分"
+
+#: src/image_editor_dialogs.cpp:666
+msgid "Inches"
+msgstr "英吋"
+
+#: src/image_editor_dialogs.cpp:666
+msgid "Millimeters"
+msgstr "公釐"
+
+#: src/image_editor_dialogs.cpp:666 src/image_editor_transform_bar.cpp:43 src/image_editor_view.cpp:97 src/image_editor_window.cpp:1559 src/image_editor_window.cpp:2536
+msgid "Pixels"
+msgstr "像素"
+
+#: src/image_editor_dialogs.cpp:672 src/image_editor_selection.cpp:633 src/image_editor_window.cpp:1593
+msgid "Height"
+msgstr "高度"
+
+#: src/image_editor_dialogs.cpp:674 src/image_editor_type.cpp:787 src/image_editor_view.cpp:95
+msgid "Orientation"
+msgstr "方向"
+
+#: src/image_editor_dialogs.cpp:675
+msgid "Portrait"
+msgstr "縱向"
+
+#: src/image_editor_dialogs.cpp:676
+msgid "Landscape"
+msgstr "橫向"
+
+#: src/image_editor_dialogs.cpp:687
+msgid "Artboards"
+msgstr "工作區域"
+
+#: src/image_editor_dialogs.cpp:691
+msgid "Resolution"
+msgstr "解析度"
+
+#: src/image_editor_dialogs.cpp:693
+msgid "Pixels/Centimeter"
+msgstr "像素/公分"
+
+#: src/image_editor_dialogs.cpp:693
+msgid "Pixels/Inch"
+msgstr "像素/英吋"
+
+#: src/image_editor_dialogs.cpp:699
+msgid "Color Mode"
+msgstr "顏色模式"
+
+#: src/image_editor_dialogs.cpp:700
+msgid "RGB Color"
+msgstr "RGB 色彩"
+
+#: src/image_editor_dialogs.cpp:702
+msgid "Background Contents"
+msgstr "背景內容"
+
+#: src/image_editor_dialogs.cpp:703 src/image_editor_dialogs.cpp:706 src/image_editor_dialogs.cpp:2004 src/image_editor_dialogs.cpp:2049 src/image_editor_more_filters.cpp:885
+msgid "Background Color"
+msgstr "背景色"
+
+#: src/image_editor_dialogs.cpp:703 src/image_editor_dialogs.cpp:2004
+msgid "Transparent"
+msgstr "透明"
+
+#: src/image_editor_dialogs.cpp:703 src/image_editor_dialogs.cpp:2004 src/image_editor_dialogs.cpp:2053
+msgid "White"
+msgstr "白色"
+
+#: src/image_editor_dialogs.cpp:708 src/image_editor_window.cpp:1956
+msgid "Color Picker (Background Color)"
+msgstr "檢色器 (背景色)"
+
+#: src/image_editor_dialogs.cpp:718 src/image_editor_dialogs.cpp:726
+msgid "Advanced Options"
+msgstr "進階選項"
+
+#: src/image_editor_dialogs.cpp:719
+msgid "Color Profile"
+msgstr "色彩描述檔"
+
+#: src/image_editor_dialogs.cpp:720
+msgid "Working RGB: sRGB IEC61966-2.1"
+msgstr "工作中的 RGB: sRGB IEC61966-2.1"
+
+#: src/image_editor_dialogs.cpp:721
+msgid "Pixel Aspect Ratio"
+msgstr "像素外觀比例"
+
+#: src/image_editor_dialogs.cpp:722
+msgid "Square Pixels"
+msgstr "方形像素"
+
+#: src/image_editor_dialogs.cpp:748
+msgid "Create"
+msgstr "建立"
+
+#: src/image_editor_dialogs.cpp:751 src/image_editor_window.cpp:1256
+msgid "Close"
+msgstr "關閉"
+
+#: src/image_editor_dialogs.cpp:761
+msgid "New Document"
+msgstr "新增文件"
+
+#: src/image_editor_dialogs.cpp:766
+msgid "Clipboard"
+msgstr "剪貼簿"
+
+#: src/image_editor_dialogs.cpp:771
+msgid "Default Photoshop Size"
+msgstr "預設 Photoshop 大小"
+
+#: src/image_editor_dialogs.cpp:944
+msgid "Brightness:"
+msgstr "亮度:"
+
+#: src/image_editor_dialogs.cpp:944
+msgid "Contrast:"
+msgstr "對比度:"
+
+#: src/image_editor_dialogs.cpp:962 src/image_editor_dialogs.cpp:1091
+msgid "Channel:"
+msgstr "通道:"
+
+#: src/image_editor_dialogs.cpp:1008
+msgid "Shadow Input:"
+msgstr "輸入暗部:"
+
+#: src/image_editor_dialogs.cpp:1009
+msgid "Midtone (%):"
+msgstr "中間調 (%):"
+
+#: src/image_editor_dialogs.cpp:1010
+msgid "Highlight Input:"
+msgstr "輸入亮部:"
+
+#: src/image_editor_dialogs.cpp:1011
+msgid "Output Black:"
+msgstr "輸出黑場:"
+
+#: src/image_editor_dialogs.cpp:1012
+msgid "Output White:"
+msgstr "輸出白場:"
+
+#: src/image_editor_dialogs.cpp:1207
+msgid "Click to add/drag point; right-click point to remove."
+msgstr "左鍵按一下新增/拖曳控制點；右鍵按一下控制點刪除。"
+
+#: src/image_editor_dialogs.cpp:1240
+msgid "Exposure (x0.1):"
+msgstr "曝光度 (x0.1):"
+
+#: src/image_editor_dialogs.cpp:1240
+msgid "Gamma (x0.01):"
+msgstr "Gamma 值 (x0.01):"
+
+#: src/image_editor_dialogs.cpp:1240
+msgid "Offset (x0.01):"
+msgstr "位移 (x0.01):"
+
+#: src/image_editor_dialogs.cpp:1246
+msgid "Hue:"
+msgstr "色調："
+
+#: src/image_editor_dialogs.cpp:1246
+msgid "Lightness:"
+msgstr "明度:"
+
+#: src/image_editor_dialogs.cpp:1246
+msgid "Saturation:"
+msgstr "飽和度:"
+
+#: src/image_editor_dialogs.cpp:1271
+msgid "Cyan - Red:"
+msgstr "青色 - 紅色:"
+
+#: src/image_editor_dialogs.cpp:1272
+msgid "Magenta - Green:"
+msgstr "洋紅 - 綠色:"
+
+#: src/image_editor_dialogs.cpp:1273
+msgid "Yellow - Blue:"
+msgstr "黃色 - 藍色:"
+
+#: src/image_editor_dialogs.cpp:1340
+msgid "Reds:"
+msgstr "紅色:"
+
+#: src/image_editor_dialogs.cpp:1340
+msgid "Yellows:"
+msgstr "黃色:"
+
+#: src/image_editor_dialogs.cpp:1341
+msgid "Cyans:"
+msgstr "青色:"
+
+#: src/image_editor_dialogs.cpp:1341
+msgid "Greens:"
+msgstr "綠色:"
+
+#: src/image_editor_dialogs.cpp:1342
+msgid "Blues:"
+msgstr "藍色:"
+
+#: src/image_editor_dialogs.cpp:1342
+msgid "Magentas:"
+msgstr "洋紅:"
+
+#: src/image_editor_dialogs.cpp:1350
+msgid "Threshold Level:"
+msgstr "臨界值色階:"
+
+#: src/image_editor_dialogs.cpp:1356
+msgid "Levels:"
+msgstr "色階:"
+
+#: src/image_editor_dialogs.cpp:1393
+msgid "Blending Options"
+msgstr "混合選項"
+
+#: src/image_editor_dialogs.cpp:1394
+msgid "Bevel && Emboss"
+msgstr "斜角和浮雕"
+
+#: src/image_editor_dialogs.cpp:1395 src/image_editor_window.cpp:2992
+msgid "Stroke"
+msgstr "筆畫"
+
+#: src/image_editor_dialogs.cpp:1396
+msgid "Inner Shadow"
+msgstr "內陰影"
+
+#: src/image_editor_dialogs.cpp:1397
+msgid "Inner Glow"
+msgstr "內光暈"
+
+#: src/image_editor_dialogs.cpp:1398
+msgid "Satin"
+msgstr "緞面"
+
+#: src/image_editor_dialogs.cpp:1399
+msgid "Color Overlay"
+msgstr "顏色覆蓋"
+
+#: src/image_editor_dialogs.cpp:1400
+msgid "Gradient Overlay"
+msgstr "漸層覆蓋"
+
+#: src/image_editor_dialogs.cpp:1401
+msgid "Pattern Overlay"
+msgstr "圖樣覆蓋"
+
+#: src/image_editor_dialogs.cpp:1402
+msgid "Outer Glow"
+msgstr "外光暈"
+
+#: src/image_editor_dialogs.cpp:1403
+msgid "Drop Shadow"
+msgstr "陰影"
+
+#: src/image_editor_dialogs.cpp:1594 src/image_editor_liquify.cpp:535 src/image_editor_more_filters.cpp:180
+msgid "Size"
+msgstr "大小"
+
+#: src/image_editor_dialogs.cpp:1596 src/image_editor_more_filters.cpp:233 src/image_editor_more_filters.cpp:236
+msgid "Distance"
+msgstr "距離"
+
+#: src/image_editor_dialogs.cpp:1655 src/image_editor_dialogs.cpp:1658
+msgid "Select Color"
+msgstr "選取顏色"
+
+#: src/image_editor_dialogs.cpp:1719
+msgid "General Blending"
+msgstr "一般混合"
+
+#: src/image_editor_dialogs.cpp:1720 src/image_editor_dialogs.cpp:1745 src/image_editor_dialogs.cpp:1751 src/image_editor_dialogs.cpp:1759 src/image_editor_dialogs.cpp:1767 src/image_editor_dialogs.cpp:1775 src/image_editor_dialogs.cpp:1779 src/image_editor_dialogs.cpp:1790 src/image_editor_dialogs.cpp:1800 src/image_editor_dialogs.cpp:1807 src/image_editor_window.cpp:2577
+msgid "Blend Mode"
+msgstr "混合模式"
+
+#: src/image_editor_dialogs.cpp:1722
+msgid "Advanced Blending"
+msgstr "進階混合"
+
+#: src/image_editor_dialogs.cpp:1723
+msgid "Fill Opacity"
+msgstr "填色不透明度"
+
+#: src/image_editor_dialogs.cpp:1727
+msgid "Blending"
+msgstr "混合"
+
+#: src/image_editor_dialogs.cpp:1727
+msgid "Structure"
+msgstr "結構"
+
+#: src/image_editor_dialogs.cpp:1729 src/image_editor_filters.cpp:731 src/image_editor_more_filters.cpp:264
+msgid "Emboss"
+msgstr "浮雕"
+
+#: src/image_editor_dialogs.cpp:1729
+msgid "Inner Bevel"
+msgstr "內斜角"
+
+#: src/image_editor_dialogs.cpp:1729
+msgid "Outer Bevel"
+msgstr "外斜角"
+
+#: src/image_editor_dialogs.cpp:1729
+msgid "Pillow Emboss"
+msgstr "枕狀浮雕"
+
+#: src/image_editor_dialogs.cpp:1729
+msgid "Stroke Emboss"
+msgstr "筆畫浮雕"
+
+#: src/image_editor_dialogs.cpp:1730
+msgid "Depth"
+msgstr "深度"
+
+#: src/image_editor_dialogs.cpp:1731
+msgid "Direction"
+msgstr "方向"
+
+#: src/image_editor_dialogs.cpp:1731
+msgid "Down"
+msgstr "向下"
+
+#: src/image_editor_dialogs.cpp:1731
+msgid "Up"
+msgstr "向上"
+
+#: src/image_editor_dialogs.cpp:1733
+msgid "Soften"
+msgstr "柔化"
+
+#: src/image_editor_dialogs.cpp:1734
+msgid "Shading"
+msgstr "網底"
+
+#: src/image_editor_dialogs.cpp:1736
+msgid "Altitude"
+msgstr "高度"
+
+#: src/image_editor_dialogs.cpp:1737
+msgid "Highlight Mode"
+msgstr "亮部模式"
+
+#: src/image_editor_dialogs.cpp:1739
+msgid "Shadow Mode"
+msgstr "陰影模式"
+
+#: src/image_editor_dialogs.cpp:1744 src/image_editor_dialogs.cpp:1762 src/image_editor_window.cpp:1551
+msgid "Center"
+msgstr "中央"
+
+#: src/image_editor_dialogs.cpp:1744
+msgid "Inside"
+msgstr "內部"
+
+#: src/image_editor_dialogs.cpp:1744
+msgid "Outside"
+msgstr "外部"
+
+#: src/image_editor_dialogs.cpp:1744 src/image_editor_view.cpp:96
+msgid "Position"
+msgstr "位置"
+
+#: src/image_editor_dialogs.cpp:1755 src/image_editor_dialogs.cpp:1763
+msgid "Choke"
+msgstr "阻塞"
+
+#: src/image_editor_dialogs.cpp:1761 src/image_editor_dialogs.cpp:1802
+msgid "Elements"
+msgstr "元素"
+
+#: src/image_editor_dialogs.cpp:1762
+msgid "Edge"
+msgstr "邊緣"
+
+#: src/image_editor_dialogs.cpp:1762
+msgid "Source"
+msgstr "來源"
+
+#: src/image_editor_dialogs.cpp:1785
+msgid "Align with Layer"
+msgstr "與圖層對齊"
+
+#: src/image_editor_dialogs.cpp:1797
+msgid "Link with Layer"
+msgstr "與圖層連結"
+
+#: src/image_editor_dialogs.cpp:1803 src/image_editor_dialogs.cpp:1811
+msgid "Spread"
+msgstr "展開"
+
+#: src/image_editor_dialogs.cpp:1907 src/image_editor_selection.cpp:634
+msgid "Constrain Proportions"
+msgstr "強制等比例"
+
+#: src/image_editor_dialogs.cpp:1925 src/image_editor_transform_bar.cpp:158
+msgid "Nearest Neighbor"
+msgstr "鄰近 (硬邊緣)"
+
+#: src/image_editor_dialogs.cpp:1926 src/image_editor_transform_bar.cpp:159
+msgid "Bilinear"
+msgstr "雙線性"
+
+#: src/image_editor_dialogs.cpp:1927 src/image_editor_transform_bar.cpp:160
+msgid "Bicubic"
+msgstr "雙立方"
+
+#: src/image_editor_dialogs.cpp:1932 src/image_editor_dialogs.cpp:1972
+msgid "Width (px):"
+msgstr "寬度 (像素):"
+
+#: src/image_editor_dialogs.cpp:1934 src/image_editor_dialogs.cpp:1974 src/image_editor_more_filters.cpp:264
+msgid "Height (px):"
+msgstr "高度 (像素):"
+
+#: src/image_editor_dialogs.cpp:1936
+msgid "Resample:"
+msgstr "重新取樣:"
+
+#: src/image_editor_dialogs.cpp:1978
+msgid "Anchor:"
+msgstr "定位:"
+
+#: src/image_editor_dialogs.cpp:2008
+msgid "Canvas extension color:"
+msgstr "畫布延伸顏色:"
+
+#: src/image_editor_dialogs.cpp:2048
+msgid "Foreground Color"
+msgstr "前景色"
+
+#: src/image_editor_dialogs.cpp:2050
+msgid "Color..."
+msgstr "顏色..."
+
+#: src/image_editor_dialogs.cpp:2052
+#, no-c-format
+msgid "50% Gray"
+msgstr "50% 灰色"
+
+#: src/image_editor_dialogs.cpp:2058
+msgid "Select Fill Color"
+msgstr "選取填色顏色"
+
+#: src/image_editor_dialogs.cpp:2062
+msgid "Contents:"
+msgstr "內容:"
+
+#: src/image_editor_dialogs.cpp:2067
+msgid "Opacity (%):"
+msgstr "不透明度 (%):"
+
+#: src/image_editor_doc.cpp:913 src/image_editor_window.cpp:530
+msgid "New"
+msgstr "新增"
+
+#: src/image_editor_doc.cpp:937 src/image_editor_project.cpp:555 src/image_editor_psd.cpp:1445 src/image_editor_window.cpp:465 src/image_editor_window.cpp:1319
+msgid "Open"
+msgstr "開啟"
+
+#: src/image_editor_doc.cpp:1197 src/image_editor_type.cpp:626 src/image_editor_type.cpp:652 src/image_editor_type.cpp:696 src/image_editor_type.cpp:829 src/image_editor_type.cpp:865 src/image_editor_type.cpp:895 src/image_editor_window.cpp:2538
+msgid "Type"
+msgstr "文字"
+
+#: src/image_editor_doc.cpp:1333
+msgid "Reorder Layer"
+msgstr "排列圖層"
+
+#: src/image_editor_doc.cpp:1408 src/image_editor_window.cpp:774 src/image_editor_window.cpp:2840
+msgid "Merge Group"
+msgstr "合併群組"
+
+#: src/image_editor_doc.cpp:1471 src/image_editor_window.cpp:2831
+msgid "Add Layer Mask"
+msgstr "新增圖層遮色片"
+
+#: src/image_editor_doc.cpp:2234
+msgid "Magic Wand"
+msgstr "魔術棒"
+
+#: src/image_editor_doc.cpp:2948
+msgid "Paint Bucket"
+msgstr "油漆桶"
+
+#: src/image_editor_doc.cpp:3015
+msgid "Magic Eraser"
+msgstr "魔術橡皮擦"
+
+#: src/image_editor_doc.cpp:3199
+msgid "Shape"
+msgstr "形狀"
+
+#: src/image_editor_doc.cpp:3207
+msgid "Load Path as Selection"
+msgstr "將路徑載入選取範圍"
+
+#: src/image_editor_doc.cpp:3448
+msgid "Rotate 90 CW"
+msgstr "順時針旋轉 90°"
+
+#: src/image_editor_doc.cpp:3458
+msgid "Rotate 90 CCW"
+msgstr "逆時針旋轉 90°"
+
+#: src/image_editor_doc.cpp:3484
+msgid "Rotate 180"
+msgstr "旋轉 180°"
+
+#: src/image_editor_doc.cpp:3553
+msgid "Align Layer"
+msgstr "對齊圖層"
+
+#: src/image_editor_files.cpp:40 src/image_editor_window.cpp:3517 src/image_editor_window.cpp:3520
+msgid "Embedded Image"
+msgstr "嵌入圖片"
+
+#: src/image_editor_files.cpp:88
+msgid "Images and layered documents"
+msgstr "圖片和分層文件"
+
+#: src/image_editor_files.cpp:89
+msgid "All files (*.*)|*.*"
+msgstr "所有檔案 (*.*)|*.*"
+
+#: src/image_editor_files.cpp:89 src/image_editor_files.cpp:121
+msgid "Image project"
+msgstr "圖片專案"
+
+#: src/image_editor_files.cpp:111
+#, c-format
+msgid "Failed to load image: %s"
+msgstr "無法載入圖片: %s"
+
+#: src/image_editor_files.cpp:111 src/image_editor_files.cpp:209 src/image_editor_window.cpp:507 src/image_editor_window.cpp:555 src/image_editor_window.cpp:594 src/image_editor_window.cpp:606 src/image_editor_window.cpp:616
+msgid "Image Embed"
+msgstr "圖片嵌入"
+
+#: src/image_editor_files.cpp:119
+msgid "Save Image Project"
+msgstr "儲存圖片專案"
+
+#: src/image_editor_files.cpp:119
+msgid "Save a copy and edit in Photoshop"
+msgstr "儲存複本並在 Photoshop 中編輯"
+
+#: src/image_editor_files.cpp:119
+msgid "Save as PSD"
+msgstr "另存為 PSD"
+
+#: src/image_editor_files.cpp:127
+#, c-format
+msgid "Use the %s file extension for this format."
+msgstr "請為此格式使用 %s 副檔名。"
+
+#: src/image_editor_files.cpp:138 src/image_editor_files.cpp:176
+#, c-format
+msgid "Could not save %s."
+msgstr "無法儲存 %s。"
+
+#: src/image_editor_files.cpp:159 src/image_editor_files.cpp:176
+msgid "Export As"
+msgstr "匯出為"
+
+#: src/image_editor_files.cpp:159
+msgid "Export as PNG"
+msgstr "匯出為 PNG"
+
+#: src/image_editor_files.cpp:208
+msgid "Could not store the editable layers on this computer. Embed only the merged image?"
+msgstr "無法在這部電腦上儲存可編輯的圖層。是否僅嵌入合併後的圖片？"
+
+#: src/image_editor_filters.cpp:440 src/image_editor_more_filters.cpp:255
+msgid "Gaussian Blur"
+msgstr "高斯模糊"
+
+#: src/image_editor_filters.cpp:449 src/image_editor_more_filters.cpp:256
+msgid "Box Blur"
+msgstr "方框模糊"
+
+#: src/image_editor_filters.cpp:503 src/image_editor_more_filters.cpp:257
+msgid "Motion Blur"
+msgstr "動感模糊"
+
+#: src/image_editor_filters.cpp:534 src/image_editor_more_filters.cpp:258
+msgid "Radial Blur"
+msgstr "徑向模糊"
+
+#: src/image_editor_filters.cpp:583 src/image_editor_more_filters.cpp:259
+msgid "Unsharp Mask"
+msgstr "USM 銳利化"
+
+#: src/image_editor_filters.cpp:607 src/image_editor_more_filters.cpp:261
+msgid "Add Noise"
+msgstr "新增雜訊"
+
+#: src/image_editor_filters.cpp:626 src/image_editor_more_filters.cpp:262
+msgid "Median"
+msgstr "中間值"
+
+#: src/image_editor_filters.cpp:667 src/image_editor_more_filters.cpp:263
+msgid "Mosaic"
+msgstr "馬賽克"
+
+#: src/image_editor_filters.cpp:752 src/image_editor_more_filters.cpp:265
+msgid "High Pass"
+msgstr "高反差保留"
+
+#: src/image_editor_filters.cpp:788 src/image_editor_more_filters.cpp:269
+msgid "Maximum"
+msgstr "最大值"
+
+#: src/image_editor_liquify.cpp:45
+msgid "Forward Warp Tool (W)"
+msgstr "向前彎曲工具 (W)"
+
+#: src/image_editor_liquify.cpp:46
+msgid "Reconstruct Tool (R)"
+msgstr "重建工具 (R)"
+
+#: src/image_editor_liquify.cpp:47
+msgid "Smooth Tool (E)"
+msgstr "平滑工具 (E)"
+
+#: src/image_editor_liquify.cpp:48
+msgid "Twirl Clockwise Tool (C)"
+msgstr "順時針扭轉工具 (C)"
+
+#: src/image_editor_liquify.cpp:49
+msgid "Pucker Tool (S)"
+msgstr "皺縮工具 (S)"
+
+#: src/image_editor_liquify.cpp:50
+msgid "Bloat Tool (B)"
+msgstr "膨脹工具 (B)"
+
+#: src/image_editor_liquify.cpp:51
+msgid "Push Left Tool (O)"
+msgstr "向左推移工具 (O)"
+
+#: src/image_editor_liquify.cpp:52
+msgid "Freeze Mask Tool (F)"
+msgstr "凍結遮色片工具 (F)"
+
+#: src/image_editor_liquify.cpp:53
+msgid "Thaw Mask Tool (D)"
+msgstr "解凍遮色片工具 (D)"
+
+#: src/image_editor_liquify.cpp:54 src/image_editor_ui_theme.h:204
+msgid "Hand Tool (H)"
+msgstr "手形工具 (H)"
+
+#: src/image_editor_liquify.cpp:55 src/image_editor_ui_theme.h:205
+msgid "Zoom Tool (Z)"
+msgstr "縮放工具 (Z)"
+
+#: src/image_editor_liquify.cpp:534
+msgid "Brush Tool Options"
+msgstr "筆刷工具選項"
+
+#: src/image_editor_liquify.cpp:537
+msgid "Pressure"
+msgstr "壓力"
+
+#: src/image_editor_liquify.cpp:538
+msgid "Rate"
+msgstr "速率"
+
+#: src/image_editor_liquify.cpp:539
+msgid "Mask Options"
+msgstr "遮色片選項"
+
+#: src/image_editor_liquify.cpp:550
+msgid "Clear Mask"
+msgstr "清除遮色片"
+
+#: src/image_editor_liquify.cpp:552 src/image_editor_window.cpp:766
+msgid "Invert Mask"
+msgstr "反轉遮色片"
+
+#: src/image_editor_liquify.cpp:554
+msgid "View Options"
+msgstr "檢視選項"
+
+#: src/image_editor_liquify.cpp:555
+msgid "Show Mesh"
+msgstr "顯示網格"
+
+#: src/image_editor_liquify.cpp:556
+msgid "Show Mask"
+msgstr "顯示遮色片"
+
+#: src/image_editor_liquify.cpp:557
+msgid "Brush Reconstruct Options"
+msgstr "筆刷重建選項"
+
+#: src/image_editor_liquify.cpp:559 src/image_editor_window.cpp:3038
+msgid "Undo"
+msgstr "還原"
+
+#: src/image_editor_liquify.cpp:560
+msgid "Redo"
+msgstr "重做"
+
+#: src/image_editor_liquify.cpp:568
+msgid "Restore All"
+msgstr "全部復原"
+
+#: src/image_editor_liquify.cpp:614 src/image_editor_more_filters.cpp:1062 src/image_editor_view.cpp:607
+msgid "Fit on Screen"
+msgstr "符合螢幕大小"
+
+#: src/image_editor_more_filters.cpp:172
+msgid "Render"
+msgstr "演算上色"
+
+#: src/image_editor_more_filters.cpp:173 src/image_editor_window.cpp:814
+msgid "Pixelate"
+msgstr "像素"
+
+#: src/image_editor_more_filters.cpp:174 src/image_editor_window.cpp:818
+msgid "Stylize"
+msgstr "風格化"
+
+#: src/image_editor_more_filters.cpp:175
+msgid "Artistic"
+msgstr "藝術風"
+
+#: src/image_editor_more_filters.cpp:176
+msgid "Sketch"
+msgstr "素描"
+
+#: src/image_editor_more_filters.cpp:177 src/image_editor_window.cpp:803
+msgid "Blur"
+msgstr "模糊"
+
+#: src/image_editor_more_filters.cpp:178
+msgid "Amount"
+msgstr "總量"
+
+#: src/image_editor_more_filters.cpp:179
+msgid "Radius"
+msgstr "半徑"
+
+#: src/image_editor_more_filters.cpp:184
+msgid "Intensity"
+msgstr "強度"
+
+#: src/image_editor_more_filters.cpp:186
+msgid "Random Seed"
+msgstr "隨機種子"
+
+#: src/image_editor_more_filters.cpp:187
+msgid "Center X (%)"
+msgstr "中心 X (%)"
+
+#: src/image_editor_more_filters.cpp:188
+msgid "Center Y (%)"
+msgstr "中心 Y (%)"
+
+#: src/image_editor_more_filters.cpp:189 src/image_editor_more_filters.cpp:263
+msgid "Cell Size"
+msgstr "儲存格大小"
+
+#: src/image_editor_more_filters.cpp:198
+msgid "Monochrome"
+msgstr "單色"
+
+#: src/image_editor_more_filters.cpp:203
+msgid "Shadows/Highlights"
+msgstr "陰影/亮部"
+
+#: src/image_editor_more_filters.cpp:205
+msgid "Midtone Contrast"
+msgstr "中間調對比"
+
+#: src/image_editor_more_filters.cpp:205
+msgid "Tonal Width"
+msgstr "色調寬度"
+
+#: src/image_editor_more_filters.cpp:206
+msgid "Replace Color"
+msgstr "取代顏色"
+
+#: src/image_editor_more_filters.cpp:207 src/image_editor_selection.cpp:601
+msgid "Fuzziness"
+msgstr "朦朧度"
+
+#: src/image_editor_more_filters.cpp:208
+msgid "Equalize"
+msgstr "均衡化"
+
+#: src/image_editor_more_filters.cpp:209
+msgid "Lens Correction"
+msgstr "鏡頭校正"
+
+#: src/image_editor_more_filters.cpp:210
+msgid "Remove Distortion"
+msgstr "移除扭曲"
+
+#: src/image_editor_more_filters.cpp:210
+msgid "Vignette"
+msgstr "暈映"
+
+#: src/image_editor_more_filters.cpp:211
+msgid "Midpoint"
+msgstr "中點"
+
+#: src/image_editor_more_filters.cpp:212
+msgid "Pinch"
+msgstr "擠壓"
+
+#: src/image_editor_more_filters.cpp:213
+msgid "Spherize"
+msgstr "魚眼效果"
+
+#: src/image_editor_more_filters.cpp:214
+msgid "Twirl"
+msgstr "旋轉扭曲"
+
+#: src/image_editor_more_filters.cpp:215
+msgid "Ripple"
+msgstr "漣漪"
+
+#: src/image_editor_more_filters.cpp:216 src/image_editor_type.cpp:521
+msgid "Wave"
+msgstr "波浪"
+
+#: src/image_editor_more_filters.cpp:217
+msgid "Horizontal Amplitude"
+msgstr "水平振幅"
+
+#: src/image_editor_more_filters.cpp:217
+msgid "Wavelength"
+msgstr "波長"
+
+#: src/image_editor_more_filters.cpp:218
+msgid "Phase"
+msgstr "相位"
+
+#: src/image_editor_more_filters.cpp:218
+msgid "Vertical Amplitude"
+msgstr "垂直振幅"
+
+#: src/image_editor_more_filters.cpp:219
+msgid "Ridges"
+msgstr "起伏"
+
+#: src/image_editor_more_filters.cpp:219
+msgid "ZigZag"
+msgstr "水波紋"
+
+#: src/image_editor_more_filters.cpp:220
+msgid "Polar Coordinates"
+msgstr "旋轉處理"
+
+#: src/image_editor_more_filters.cpp:220
+msgid "Polar to Rectangular"
+msgstr "極座標至直角座標"
+
+#: src/image_editor_more_filters.cpp:221
+msgid "Distortion"
+msgstr "扭曲度"
+
+#: src/image_editor_more_filters.cpp:221
+msgid "Glass"
+msgstr "玻璃"
+
+#: src/image_editor_more_filters.cpp:222
+msgid "Clouds"
+msgstr "雲彩"
+
+#: src/image_editor_more_filters.cpp:223
+msgid "Difference Clouds"
+msgstr "分層雲彩"
+
+#: src/image_editor_more_filters.cpp:224
+msgid "Fibers"
+msgstr "纖維"
+
+#: src/image_editor_more_filters.cpp:224
+msgid "Strength"
+msgstr "強度"
+
+#: src/image_editor_more_filters.cpp:224
+msgid "Variance"
+msgstr "變異數"
+
+#: src/image_editor_more_filters.cpp:225
+msgid "Lens Flare"
+msgstr "反光效果"
+
+#: src/image_editor_more_filters.cpp:226
+msgid "Lighting Effects"
+msgstr "光源效果"
+
+#: src/image_editor_more_filters.cpp:227
+msgid "Ambience"
+msgstr "環境光"
+
+#: src/image_editor_more_filters.cpp:228
+msgid "Crystallize"
+msgstr "結晶化"
+
+#: src/image_editor_more_filters.cpp:229
+msgid "Pointillize"
+msgstr "點描化"
+
+#: src/image_editor_more_filters.cpp:230
+msgid "Color Halftone"
+msgstr "彩色網屏"
+
+#: src/image_editor_more_filters.cpp:231
+msgid "Blue Angle"
+msgstr "藍色角度"
+
+#: src/image_editor_more_filters.cpp:231
+msgid "Green Angle"
+msgstr "綠色角度"
+
+#: src/image_editor_more_filters.cpp:231
+msgid "Red Angle"
+msgstr "紅色角度"
+
+#: src/image_editor_more_filters.cpp:232
+msgid "Facet"
+msgstr "面狀化"
+
+#: src/image_editor_more_filters.cpp:233
+msgid "Fragment"
+msgstr "分割化"
+
+#: src/image_editor_more_filters.cpp:234
+msgid "Solarize"
+msgstr "曝光過度"
+
+#: src/image_editor_more_filters.cpp:235
+msgid "Diffuse"
+msgstr "擴散"
+
+#: src/image_editor_more_filters.cpp:236
+msgid "From the Left"
+msgstr "從左"
+
+#: src/image_editor_more_filters.cpp:236
+msgid "Wind"
+msgstr "風動效果"
+
+#: src/image_editor_more_filters.cpp:237
+msgid "Edge Width"
+msgstr "邊緣寬度"
+
+#: src/image_editor_more_filters.cpp:237
+msgid "Glowing Edges"
+msgstr "邊緣亮光"
+
+#: src/image_editor_more_filters.cpp:238
+msgid "Edge Brightness"
+msgstr "邊緣亮度"
+
+#: src/image_editor_more_filters.cpp:239
+msgid "Level"
+msgstr "色階"
+
+#: src/image_editor_more_filters.cpp:239
+msgid "Trace Contour"
+msgstr "描圖輪廓"
+
+#: src/image_editor_more_filters.cpp:239
+msgid "Upper"
+msgstr "較高"
+
+#: src/image_editor_more_filters.cpp:240
+msgid "Poster Edges"
+msgstr "海報邊緣"
+
+#: src/image_editor_more_filters.cpp:241
+msgid "Edge Intensity"
+msgstr "邊緣強度"
+
+#: src/image_editor_more_filters.cpp:241
+msgid "Edge Thickness"
+msgstr "邊緣厚度"
+
+#: src/image_editor_more_filters.cpp:241
+msgid "Posterization"
+msgstr "色調分離"
+
+#: src/image_editor_more_filters.cpp:242
+msgid "Cutout"
+msgstr "挖剪效果"
+
+#: src/image_editor_more_filters.cpp:243
+msgid "Edge Simplicity"
+msgstr "邊緣簡化程度"
+
+#: src/image_editor_more_filters.cpp:243
+msgid "Number of Levels"
+msgstr "色階數"
+
+#: src/image_editor_more_filters.cpp:244
+msgid "Colored Pencil"
+msgstr "色鉛筆"
+
+#: src/image_editor_more_filters.cpp:245
+msgid "Paper Brightness"
+msgstr "紙張亮度"
+
+#: src/image_editor_more_filters.cpp:245
+msgid "Pencil Width"
+msgstr "鉛筆寬度"
+
+#: src/image_editor_more_filters.cpp:245
+msgid "Stroke Pressure"
+msgstr "筆畫壓力"
+
+#: src/image_editor_more_filters.cpp:246
+msgid "Film Grain"
+msgstr "底片顆粒"
+
+#: src/image_editor_more_filters.cpp:246
+msgid "Grain"
+msgstr "顆粒"
+
+#: src/image_editor_more_filters.cpp:247
+msgid "Light/Dark Balance"
+msgstr "明暗平衡"
+
+#: src/image_editor_more_filters.cpp:247
+msgid "Smoothness"
+msgstr "平滑度"
+
+#: src/image_editor_more_filters.cpp:247
+msgid "Stamp"
+msgstr "印章"
+
+#: src/image_editor_more_filters.cpp:248
+msgid "Halftone Pattern"
+msgstr "半色調圖樣"
+
+#: src/image_editor_more_filters.cpp:249
+msgid "Average"
+msgstr "平均"
+
+#: src/image_editor_more_filters.cpp:250
+msgid "Surface Blur"
+msgstr "表面模糊"
+
+#: src/image_editor_more_filters.cpp:251 src/image_editor_more_filters.cpp:259 src/image_editor_more_filters.cpp:270 src/image_editor_window.cpp:807
+msgid "Sharpen"
+msgstr "銳利化"
+
+#: src/image_editor_more_filters.cpp:251
+msgid "Smart Sharpen"
+msgstr "智慧型銳利化"
+
+#: src/image_editor_more_filters.cpp:252
+msgid "Reduce Noise"
+msgstr "減少雜訊"
+
+#: src/image_editor_more_filters.cpp:253
+msgid "Despeckle"
+msgstr "去除斑點"
+
+#: src/image_editor_more_filters.cpp:255 src/image_editor_more_filters.cpp:260 src/image_editor_more_filters.cpp:265
+msgid "Radius (x0.5 px):"
+msgstr "半徑 (x0.5 像素):"
+
+#: src/image_editor_more_filters.cpp:256
+msgid "Radius (px):"
+msgstr "半徑 (像素):"
+
+#: src/image_editor_more_filters.cpp:257
+msgid "Distance (px):"
+msgstr "距離 (像素):"
+
+#: src/image_editor_more_filters.cpp:258
+msgid "Spin (unchecked = Zoom)"
+msgstr "旋轉 (取消勾選為縮放)"
+
+#: src/image_editor_more_filters.cpp:261
+msgid "Monochromatic"
+msgstr "單色"
+
+#: src/image_editor_more_filters.cpp:265 src/image_editor_more_filters.cpp:266 src/image_editor_more_filters.cpp:268 src/image_editor_more_filters.cpp:269 src/image_editor_window.cpp:824
+msgid "Other"
+msgstr "其他"
+
+#: src/image_editor_more_filters.cpp:266
+msgid "Horizontal (px):"
+msgstr "水平 (像素):"
+
+#: src/image_editor_more_filters.cpp:267
+msgid "Vertical (px):"
+msgstr "垂直 (像素):"
+
+#: src/image_editor_more_filters.cpp:267
+msgid "Wrap Around"
+msgstr "折回"
+
+#: src/image_editor_more_filters.cpp:268
+msgid "Minimum"
+msgstr "最小值"
+
+#: src/image_editor_more_filters.cpp:884
+msgid "Result"
+msgstr "結果"
+
+#: src/image_editor_more_filters.cpp:884
+msgid "Source Color"
+msgstr "來源顏色"
+
+#: src/image_editor_more_filters.cpp:1012
+msgid "Drag to pan, scroll to zoom, hold the right button to see the original"
+msgstr "拖曳平移，滾輪縮放，按住右鍵檢視原圖"
+
+#: src/image_editor_more_filters.cpp:1168 src/image_editor_more_filters.cpp:1289
+msgid "Filter Gallery"
+msgstr "濾鏡收藏館"
+
+#: src/image_editor_more_filters.cpp:1287
+msgid "Last Filter"
+msgstr "上次濾鏡"
+
+#: src/image_editor_photoshop.cpp:319
+msgid "Cannot connect to Adobe Photoshop. Install the desktop app or start it once, then try again."
+msgstr "無法連線至 Adobe Photoshop。請安裝桌面版應用程式或先啟動一次，再試一次。"
+
+#: src/image_editor_photoshop.cpp:322
+msgid "Photoshop could not complete the request. Close any open Photoshop dialogs and try again."
+msgstr "Photoshop 未能完成作業。請關閉 Photoshop 中開啟的對話方塊後再試一次。"
+
+#: src/image_editor_photoshop.cpp:324
+msgid "Open a document in Photoshop first."
+msgstr "請先在 Photoshop 中開啟文件。"
+
+#: src/image_editor_photoshop.cpp:325
+msgid "The Photoshop document exceeds the 8192 pixel limit for width or height."
+msgstr "Photoshop 文件的寬度或高度超過了 8192 像素的上限。"
+
+#: src/image_editor_photoshop.cpp:326
+msgid "Could not create a temporary file for Photoshop."
+msgstr "無法建立供 Photoshop 使用的暫存檔案。"
+
+#: src/image_editor_photoshop.cpp:327
+msgid "Could not read the PNG returned by Photoshop."
+msgstr "無法讀取 Photoshop 傳回的 PNG 圖片。"
+
+#: src/image_editor_photoshop.cpp:342
+msgid "Reading the active Photoshop document..."
+msgstr "正在讀取 Photoshop 中的目前文件..."
+
+#: src/image_editor_photoshop.cpp:343
+msgid "Opening the document in Photoshop..."
+msgstr "正在 Photoshop 中開啟文件..."
+
+#: src/image_editor_photoshop.cpp:359
+msgid "Not enough resources to exchange the document with Photoshop."
+msgstr "系統資源不足，無法與 Photoshop 交換文件。"
+
+#: src/image_editor_photoshop.cpp:371
+msgid "The PSD file could not be found."
+msgstr "找不到 PSD 檔案。"
+
+#: src/image_editor_photoshop.cpp:378 src/image_editor_photoshop.cpp:395
+msgid "Direct Photoshop exchange is available on Windows. Use a PSD file to exchange layers."
+msgstr "Photoshop 直接連線功能適用於 Windows。可透過 PSD 檔案交換圖層。"
+
+#: src/image_editor_selection.cpp:93 src/image_editor_selection.cpp:1018
+msgid "Smooth Selection"
+msgstr "平滑選取範圍"
+
+#: src/image_editor_selection.cpp:100 src/image_editor_selection.cpp:1017
+msgid "Border Selection"
+msgstr "選取範圍邊界"
+
+#: src/image_editor_selection.cpp:222
+msgid "New Selection"
+msgstr "新增選取範圍"
+
+#: src/image_editor_selection.cpp:224
+msgid "Add to Selection"
+msgstr "增加至選取範圍"
+
+#: src/image_editor_selection.cpp:225
+msgid "Subtract from Selection"
+msgstr "自選取範圍減去"
+
+#: src/image_editor_selection.cpp:226
+msgid "Intersect with Selection"
+msgstr "與選取範圍相交"
+
+#: src/image_editor_selection.cpp:228
+msgid "Operation"
+msgstr "操作"
+
+#: src/image_editor_selection.cpp:241 src/image_editor_selection.cpp:282
+msgid "Delete Selection Channel"
+msgstr "刪除選取範圍色版"
+
+#: src/image_editor_selection.cpp:241 src/image_editor_selection.cpp:291
+msgid "Load Selection"
+msgstr "載入選取範圍"
+
+#: src/image_editor_selection.cpp:241 src/image_editor_selection.cpp:312
+msgid "Save Selection"
+msgstr "儲存選取範圍"
+
+#: src/image_editor_selection.cpp:244
+msgid "New Channel"
+msgstr "新增色版"
+
+#: src/image_editor_selection.cpp:260
+msgid "Name"
+msgstr "名稱"
+
+#: src/image_editor_selection.cpp:296
+msgid "The document already has 512 selection channels."
+msgstr "文件已有 512 個選取範圍色版。"
+
+#: src/image_editor_selection.cpp:301
+msgid "Enter a unique channel name."
+msgstr "請輸入尚未使用的色版名稱。"
+
+#: src/image_editor_selection.cpp:518 src/image_editor_selection.cpp:891
+msgid "Select and Mask"
+msgstr "選取並遮住"
+
+#: src/image_editor_selection.cpp:599 src/image_editor_selection.cpp:611
+msgid "Sampled Colors"
+msgstr "取樣色彩"
+
+#: src/image_editor_selection.cpp:599 src/image_editor_window.cpp:2980
+msgid "Select"
+msgstr "選取"
+
+#: src/image_editor_selection.cpp:602
+msgid "Range"
+msgstr "範圍"
+
+#: src/image_editor_selection.cpp:604
+msgid "Sample"
+msgstr "取樣"
+
+#: src/image_editor_selection.cpp:607
+msgid "Shift adds, Alt subtracts"
+msgstr "Shift 增加，Alt 減去"
+
+#: src/image_editor_selection.cpp:630 src/image_editor_type.cpp:785 src/image_editor_view.cpp:95
+msgid "Horizontal"
+msgstr "水平"
+
+#: src/image_editor_selection.cpp:631 src/image_editor_type.cpp:496 src/image_editor_type.cpp:786 src/image_editor_view.cpp:95
+msgid "Vertical"
+msgstr "垂直"
+
+#: src/image_editor_selection.cpp:643
+msgid "Brush Size"
+msgstr "筆刷大小"
+
+#: src/image_editor_selection.cpp:644
+msgid "Paint to select. Hold Alt to erase."
+msgstr "拖曳筆刷增加選取範圍，按住 Alt 擦除。"
+
+#: src/image_editor_selection.cpp:646
+msgid "Edge Radius"
+msgstr "邊緣偵測半徑"
+
+#: src/image_editor_selection.cpp:647 src/image_editor_type.cpp:299
+msgid "Smooth"
+msgstr "平滑"
+
+#: src/image_editor_selection.cpp:648
+msgid "Feather"
+msgstr "羽化"
+
+#: src/image_editor_selection.cpp:650
+msgid "Shift Edge"
+msgstr "移動邊緣"
+
+#: src/image_editor_selection.cpp:653
+msgid "Selection"
+msgstr "選取範圍"
+
+#: src/image_editor_selection.cpp:656 src/image_editor_window.cpp:769 src/image_editor_window.cpp:2539
+msgid "Layer Mask"
+msgstr "圖層遮色片"
+
+#: src/image_editor_selection.cpp:657
+msgid "New Layer with Layer Mask"
+msgstr "新增含圖層遮色片的圖層"
+
+#: src/image_editor_selection.cpp:659
+msgid "Output To"
+msgstr "輸出至"
+
+#: src/image_editor_selection.cpp:662
+msgid "Decontaminate Colors"
+msgstr "淨化色彩"
+
+#: src/image_editor_selection.cpp:891
+msgid "Color Range"
+msgstr "顏色範圍"
+
+#: src/image_editor_selection.cpp:891 src/image_editor_selection.cpp:960
+msgid "Transform Selection"
+msgstr "變形選取範圍"
+
+#: src/image_editor_selection.cpp:914
+msgid "Black and White"
+msgstr "黑白"
+
+#: src/image_editor_selection.cpp:914
+msgid "On Black"
+msgstr "黑底"
+
+#: src/image_editor_selection.cpp:914
+msgid "On White"
+msgstr "白底"
+
+#: src/image_editor_selection.cpp:914
+msgid "Original"
+msgstr "原圖"
+
+#: src/image_editor_selection.cpp:914 src/image_editor_ui_theme.h:149
+msgid "Overlay"
+msgstr "覆蓋"
+
+#: src/image_editor_selection.cpp:914
+msgid "Transparency"
+msgstr "透明度"
+
+#: src/image_editor_selection.cpp:914
+msgid "View"
+msgstr "檢視"
+
+#: src/image_editor_selection.cpp:949
+msgid "Color Range..."
+msgstr "顏色範圍..."
+
+#: src/image_editor_selection.cpp:950 src/image_editor_window.cpp:1596
+msgid "Select and Mask..."
+msgstr "選取並遮住..."
+
+#: src/image_editor_selection.cpp:952
+msgid "Border..."
+msgstr "邊界..."
+
+#: src/image_editor_selection.cpp:953
+msgid "Smooth..."
+msgstr "平滑..."
+
+#: src/image_editor_selection.cpp:954
+msgid "Expand..."
+msgstr "擴張..."
+
+#: src/image_editor_selection.cpp:955
+msgid "Contract..."
+msgstr "縮減..."
+
+#: src/image_editor_selection.cpp:956
+msgid "Feather...\tShift+F6"
+msgstr "羽化...\tShift+F6"
+
+#: src/image_editor_selection.cpp:957
+msgid "Modify"
+msgstr "修改"
+
+#: src/image_editor_selection.cpp:958 src/image_editor_selection.cpp:1008
+msgid "Grow"
+msgstr "擴大選取"
+
+#: src/image_editor_selection.cpp:959 src/image_editor_selection.cpp:1008
+msgid "Similar"
+msgstr "選取相似範圍"
+
+#: src/image_editor_selection.cpp:962
+msgid "Select Layer Transparency"
+msgstr "載入圖層透明度"
+
+#: src/image_editor_selection.cpp:963
+msgid "Load Layer Mask as Selection"
+msgstr "將圖層遮色片載入為選取範圍"
+
+#: src/image_editor_selection.cpp:964
+msgid "Reveal Selection"
+msgstr "顯示選取範圍"
+
+#: src/image_editor_selection.cpp:965
+msgid "Hide Selection"
+msgstr "隱藏選取範圍"
+
+#: src/image_editor_selection.cpp:967
+msgid "Load Selection..."
+msgstr "載入選取範圍..."
+
+#: src/image_editor_selection.cpp:968
+msgid "Save Selection..."
+msgstr "儲存選取範圍..."
+
+#: src/image_editor_selection.cpp:969
+msgid "Delete Selection Channel..."
+msgstr "刪除選取範圍色版..."
+
+#: src/image_editor_selection.cpp:1008
+msgid "Tolerance"
+msgstr "容許度"
+
+#: src/image_editor_selection.cpp:1017
+msgid "Width (px)"
+msgstr "寬度（像素）"
+
+#: src/image_editor_selection.cpp:1018
+msgid "Sample Radius (px)"
+msgstr "取樣半徑（像素）"
+
+#: src/image_editor_selection.cpp:1019 src/image_editor_window.cpp:1155
+msgid "Expand By (px):"
+msgstr "擴張量（像素）："
+
+#: src/image_editor_selection.cpp:1020 src/image_editor_window.cpp:1162
+msgid "Contract By (px):"
+msgstr "縮減量（像素）："
+
+#: src/image_editor_selection.cpp:1021 src/image_editor_window.cpp:1148
+msgid "Feather Radius (px):"
+msgstr "羽化半徑（像素）："
+
+#: src/image_editor_transform_bar.cpp:48
+msgid "deg"
+msgstr "度"
+
+#: src/image_editor_transform_bar.cpp:87
+msgid "More transform options"
+msgstr "更多變換參數"
+
+#: src/image_editor_transform_bar.cpp:96 src/image_editor_transform_bar.cpp:97
+msgid "Show reference point"
+msgstr "顯示參考點"
+
+#: src/image_editor_transform_bar.cpp:105
+msgid "Reference point"
+msgstr "變換參考點"
+
+#: src/image_editor_transform_bar.cpp:129
+msgid "X position (pixels)"
+msgstr "水平位置（像素）"
+
+#: src/image_editor_transform_bar.cpp:130
+msgid "Relative position"
+msgstr "相對位置"
+
+#: src/image_editor_transform_bar.cpp:138
+msgid "Y position (pixels)"
+msgstr "垂直位置（像素）"
+
+#: src/image_editor_transform_bar.cpp:140
+msgid "Width (%)"
+msgstr "寬度（%）"
+
+#: src/image_editor_transform_bar.cpp:142
+msgid "Maintain aspect ratio"
+msgstr "維持寬高比"
+
+#: src/image_editor_transform_bar.cpp:147
+msgid "Height (%)"
+msgstr "高度（%）"
+
+#: src/image_editor_transform_bar.cpp:148
+msgid "Rotation (degrees)"
+msgstr "旋轉角度"
+
+#: src/image_editor_transform_bar.cpp:150
+msgid "Horizontal skew (degrees)"
+msgstr "水平斜切角度"
+
+#: src/image_editor_transform_bar.cpp:151
+msgid "Vertical skew (degrees)"
+msgstr "垂直斜切角度"
+
+#: src/image_editor_transform_bar.cpp:154 src/image_editor_transform_bar.cpp:163
+msgid "Interpolation:"
+msgstr "內插:"
+
+#: src/image_editor_transform_bar.cpp:194
+msgid "Cancel transform (Esc)"
+msgstr "取消變換（Esc）"
+
+#: src/image_editor_transform_bar.cpp:195
+msgid "Apply transform (Enter)"
+msgstr "套用變換（Enter）"
+
+#: src/image_editor_type.cpp:297 src/image_editor_type.cpp:521
+msgid "None"
+msgstr "無"
+
+#: src/image_editor_type.cpp:298
+msgid "Sharp"
+msgstr "銳利"
+
+#: src/image_editor_type.cpp:306
+msgid "Font Family"
+msgstr "字型"
+
+#: src/image_editor_type.cpp:315
+msgid "Center Text"
+msgstr "置中文字"
+
+#: src/image_editor_type.cpp:315
+msgid "Left Align Text"
+msgstr "靠左對齊文字"
+
+#: src/image_editor_type.cpp:315
+msgid "Right Align Text"
+msgstr "靠右對齊文字"
+
+#: src/image_editor_type.cpp:316
+msgid "Justify All"
+msgstr "全部左右對齊"
+
+#: src/image_editor_type.cpp:316
+msgid "Justify Last Centered"
+msgstr "左右對齊，末行置中"
+
+#: src/image_editor_type.cpp:316
+msgid "Justify Last Left"
+msgstr "左右對齊，末行靠左"
+
+#: src/image_editor_type.cpp:316
+msgid "Justify Last Right"
+msgstr "左右對齊，末行靠右"
+
+#: src/image_editor_type.cpp:338
+msgid "Text exceeds the render bounds or the warp overlaps itself. Reduce the size or distortion."
+msgstr "文字超出繪製範圍或彎曲發生重疊。請縮小文字或減少扭曲幅度。"
+
+#: src/image_editor_type.cpp:363
+msgid "Sample Text"
+msgstr "範例文字"
+
+#: src/image_editor_type.cpp:429 src/image_editor_type.cpp:804 src/image_editor_type.cpp:927
+msgid "Anti-aliasing"
+msgstr "消除鋸齒"
+
+#: src/image_editor_type.cpp:434 src/image_editor_type.cpp:436 src/image_editor_type.cpp:937 src/image_editor_type.cpp:940
+msgid "Text Color"
+msgstr "文字顏色"
+
+#: src/image_editor_type.cpp:447 src/image_editor_type.cpp:920
+msgid "Font Size"
+msgstr "字型大小"
+
+#: src/image_editor_type.cpp:448
+msgid "0 uses automatic leading"
+msgstr "設為 0 使用自動行距"
+
+#: src/image_editor_type.cpp:448
+msgid "Leading"
+msgstr "行距"
+
+#: src/image_editor_type.cpp:449
+msgid "Spacing in thousandths of an em"
+msgstr "以千分之一全形為單位"
+
+#: src/image_editor_type.cpp:449
+msgid "Tracking"
+msgstr "字元間距"
+
+#: src/image_editor_type.cpp:450
+msgid "Horizontal Scale"
+msgstr "水平縮放"
+
+#: src/image_editor_type.cpp:451
+msgid "Vertical Scale"
+msgstr "垂直縮放"
+
+#: src/image_editor_type.cpp:452
+msgid "Baseline Shift"
+msgstr "基線位移"
+
+#: src/image_editor_type.cpp:457 src/image_editor_type.cpp:791
+msgid "All Caps"
+msgstr "全部大寫字母"
+
+#: src/image_editor_type.cpp:457 src/image_editor_type.cpp:789
+msgid "Faux Bold"
+msgstr "仿粗體"
+
+#: src/image_editor_type.cpp:457 src/image_editor_type.cpp:790
+msgid "Faux Italic"
+msgstr "仿斜體"
+
+#: src/image_editor_type.cpp:457 src/image_editor_type.cpp:792
+msgid "Small Caps"
+msgstr "小型大寫字母"
+
+#: src/image_editor_type.cpp:458 src/image_editor_type.cpp:796
+msgid "Strikethrough"
+msgstr "刪除線"
+
+#: src/image_editor_type.cpp:458 src/image_editor_type.cpp:794
+msgid "Subscript"
+msgstr "下標"
+
+#: src/image_editor_type.cpp:458 src/image_editor_type.cpp:793
+msgid "Superscript"
+msgstr "上標"
+
+#: src/image_editor_type.cpp:458 src/image_editor_type.cpp:795
+msgid "Underline"
+msgstr "底線"
+
+#: src/image_editor_type.cpp:509
+msgid "Left Indent"
+msgstr "左側縮排"
+
+#: src/image_editor_type.cpp:510
+msgid "Right Indent"
+msgstr "右側縮排"
+
+#: src/image_editor_type.cpp:511
+msgid "First Line Indent"
+msgstr "首行縮排"
+
+#: src/image_editor_type.cpp:512
+msgid "Space Before"
+msgstr "段前間距"
+
+#: src/image_editor_type.cpp:513
+msgid "Space After"
+msgstr "段後間距"
+
+#: src/image_editor_type.cpp:514
+msgid "Line Gap:"
+msgstr "行間距:"
+
+#: src/image_editor_type.cpp:515
+msgid "0 uses point text"
+msgstr "設為 0 使用點文字"
+
+#: src/image_editor_type.cpp:515
+msgid "Line Length"
+msgstr "行長"
+
+#: src/image_editor_type.cpp:521
+msgid "Arc"
+msgstr "扇形"
+
+#: src/image_editor_type.cpp:521
+msgid "Arch"
+msgstr "拱形"
+
+#: src/image_editor_type.cpp:521
+msgid "Bulge"
+msgstr "凸起"
+
+#: src/image_editor_type.cpp:521
+msgid "Fish"
+msgstr "魚形"
+
+#: src/image_editor_type.cpp:521
+msgid "Flag"
+msgstr "旗幟"
+
+#: src/image_editor_type.cpp:521
+msgid "Rise"
+msgstr "上升"
+
+#: src/image_editor_type.cpp:521
+msgid "Twist"
+msgstr "扭轉"
+
+#: src/image_editor_type.cpp:536
+msgid "Bend"
+msgstr "彎曲"
+
+#: src/image_editor_type.cpp:537
+msgid "Horizontal Distortion"
+msgstr "水平扭曲"
+
+#: src/image_editor_type.cpp:538
+msgid "Vertical Distortion"
+msgstr "垂直扭曲"
+
+#: src/image_editor_type.cpp:553
+msgid "Horizontal Type Tool"
+msgstr "横排文字工具"
+
+#: src/image_editor_type.cpp:553 src/image_editor_window.cpp:786
+msgid "Vertical Type Tool"
+msgstr "直排文字工具"
+
+#: src/image_editor_type.cpp:562 src/image_editor_type.cpp:955 src/image_editor_window.cpp:2264
+msgid "Character"
+msgstr "字元"
+
+#: src/image_editor_type.cpp:562 src/image_editor_type.cpp:956 src/image_editor_window.cpp:2269
+msgid "Paragraph"
+msgstr "段落"
+
+#: src/image_editor_type.cpp:562 src/image_editor_type.cpp:954
+msgid "Warp Text"
+msgstr "文字彎曲"
+
+#: src/image_editor_type.cpp:601
+msgid "Apply Type"
+msgstr "套用文字"
+
+#: src/image_editor_type.cpp:695
+msgid "This layer has pixel edits. Create an editable copy from its original text?"
+msgstr "此圖層的像素已被修改。是否要從原始文字建立可編輯的副本？"
+
+#: src/image_editor_type.cpp:776 src/image_editor_window.cpp:2827
+msgid "Edit Text..."
+msgstr "編輯文字..."
+
+#: src/image_editor_type.cpp:777
+msgid "Character..."
+msgstr "字元..."
+
+#: src/image_editor_type.cpp:778
+msgid "Paragraph..."
+msgstr "段落..."
+
+#: src/image_editor_type.cpp:779
+msgid "Warp Text..."
+msgstr "文字彎曲..."
+
+#: src/image_editor_type.cpp:798
+msgid "Convert to Uppercase"
+msgstr "轉換為大寫"
+
+#: src/image_editor_type.cpp:799
+msgid "Convert to Lowercase"
+msgstr "轉換為小寫"
+
+#: src/image_editor_type.cpp:800
+msgid "Character Style"
+msgstr "字元樣式"
+
+#: src/image_editor_type.cpp:805
+msgid "Convert to Point Text"
+msgstr "轉換為點文字"
+
+#: src/image_editor_type.cpp:806
+msgid "Convert to Paragraph Text"
+msgstr "轉換為段落文字"
+
+#: src/image_editor_type.cpp:808
+msgid "Reset Character"
+msgstr "重設字元"
+
+#: src/image_editor_type.cpp:809
+msgid "Reset Paragraph"
+msgstr "重設段落"
+
+#: src/image_editor_type.cpp:810 src/image_editor_type.cpp:824
+msgid "Rasterize Type"
+msgstr "點陣化文字"
+
+#: src/image_editor_type.cpp:829
+msgid "Use Edit Text to recover the original type on a new layer."
+msgstr "使用「編輯文字」在新圖層上還原原始文字。"
+
+#: src/image_editor_type.cpp:908
+msgid "Regular"
+msgstr "一般"
+
+#: src/image_editor_type.cpp:909
+msgid "Bold"
+msgstr "粗體"
+
+#: src/image_editor_type.cpp:910
+msgid "Italic"
+msgstr "斜體"
+
+#: src/image_editor_type.cpp:911
+msgid "Bold Italic"
+msgstr "粗斜體"
+
+#: src/image_editor_ui_theme.h:137 src/image_editor_ui_theme.h:164 src/image_editor_window.cpp:1568
+msgctxt "image_editor"
+msgid "Normal"
+msgstr "正常"
+
+#: src/image_editor_ui_theme.h:138
+msgid "Dissolve"
+msgstr "溶解"
+
+#: src/image_editor_ui_theme.h:139 src/image_editor_window.cpp:1669
+msgid "Darken"
+msgstr "變暗"
+
+#: src/image_editor_ui_theme.h:140
+msgid "Multiply"
+msgstr "色彩增值"
+
+#: src/image_editor_ui_theme.h:141
+msgid "Color Burn"
+msgstr "顏色加深"
+
+#: src/image_editor_ui_theme.h:142
+msgid "Linear Burn"
+msgstr "線性加深"
+
+#: src/image_editor_ui_theme.h:143
+msgid "Darker Color"
+msgstr "較深的顏色"
+
+#: src/image_editor_ui_theme.h:144 src/image_editor_window.cpp:1668
+msgid "Lighten"
+msgstr "變亮"
+
+#: src/image_editor_ui_theme.h:145
+msgid "Screen"
+msgstr "濾色"
+
+#: src/image_editor_ui_theme.h:146
+msgid "Color Dodge"
+msgstr "顏色減淡"
+
+#: src/image_editor_ui_theme.h:147
+msgid "Linear Dodge (Add)"
+msgstr "線性減淡 (新增)"
+
+#: src/image_editor_ui_theme.h:148
+msgid "Lighter Color"
+msgstr "較淺的顏色"
+
+#: src/image_editor_ui_theme.h:150
+msgid "Soft Light"
+msgstr "柔光"
+
+#: src/image_editor_ui_theme.h:151
+msgid "Hard Light"
+msgstr "強光"
+
+#: src/image_editor_ui_theme.h:152
+msgid "Vivid Light"
+msgstr "亮光"
+
+#: src/image_editor_ui_theme.h:153
+msgid "Linear Light"
+msgstr "線性光"
+
+#: src/image_editor_ui_theme.h:154
+msgid "Pin Light"
+msgstr "點光"
+
+#: src/image_editor_ui_theme.h:155
+msgid "Hard Mix"
+msgstr "實色疊印混色"
+
+#: src/image_editor_ui_theme.h:156
+msgid "Difference"
+msgstr "差值"
+
+#: src/image_editor_ui_theme.h:157
+msgid "Exclusion"
+msgstr "排除"
+
+#: src/image_editor_ui_theme.h:158 src/image_editor_window.cpp:1524
+msgid "Subtract"
+msgstr "減去"
+
+#: src/image_editor_ui_theme.h:159
+msgid "Divide"
+msgstr "劃分"
+
+#: src/image_editor_ui_theme.h:163
+msgid "Luminosity"
+msgstr "明度"
+
+#: src/image_editor_ui_theme.h:170
+msgid "Move Tool (V)"
+msgstr "移動工具 (V)"
+
+#: src/image_editor_ui_theme.h:171
+msgid "Rectangular Marquee Tool (M)"
+msgstr "矩形選框工具 (M)"
+
+#: src/image_editor_ui_theme.h:172
+msgid "Elliptical Marquee Tool (M)"
+msgstr "橢圓選框工具 (M)"
+
+#: src/image_editor_ui_theme.h:173
+msgid "Lasso Tool (L)"
+msgstr "套索工具 (L)"
+
+#: src/image_editor_ui_theme.h:174
+msgid "Polygonal Lasso Tool (L)"
+msgstr "多邊形套索工具 (L)"
+
+#: src/image_editor_ui_theme.h:175
+msgid "Magic Wand Tool (W)"
+msgstr "魔術棒工具 (W)"
+
+#: src/image_editor_ui_theme.h:176
+msgid "Frame Tool (K)"
+msgstr "框架工具 (K)"
+
+#: src/image_editor_ui_theme.h:177
+msgid "Path Selection Tool (A)"
+msgstr "路徑選取工具 (A)"
+
+#: src/image_editor_ui_theme.h:178
+msgid "Crop Tool (C)"
+msgstr "裁切工具 (C)"
+
+#: src/image_editor_ui_theme.h:179
+msgid "Eyedropper Tool (I)"
+msgstr "吸管工具 (I)"
+
+#: src/image_editor_ui_theme.h:180
+msgid "Spot Healing Brush Tool (J)"
+msgstr "污點修復筆刷工具 (J)"
+
+#: src/image_editor_ui_theme.h:181
+msgid "Brush Tool (B)"
+msgstr "筆刷工具 (B)"
+
+#: src/image_editor_ui_theme.h:182
+msgid "Pencil Tool (B)"
+msgstr "鉛筆工具 (B)"
+
+#: src/image_editor_ui_theme.h:183
+msgid "Clone Stamp Tool (S)"
+msgstr "仿製印章工具 (S)"
+
+#: src/image_editor_ui_theme.h:184
+msgid "History Brush Tool (Y)"
+msgstr "步驟記錄筆刷工具 (Y)"
+
+#: src/image_editor_ui_theme.h:185
+msgid "Eraser Tool (E)"
+msgstr "橡皮擦工具 (E)"
+
+#: src/image_editor_ui_theme.h:186
+msgid "Magic Eraser Tool (E)"
+msgstr "魔術橡皮擦工具 (E)"
+
+#: src/image_editor_ui_theme.h:187
+msgid "Gradient Tool (G)"
+msgstr "漸層工具 (G)"
+
+#: src/image_editor_ui_theme.h:188
+msgid "Paint Bucket Tool (G)"
+msgstr "油漆桶工具 (G)"
+
+#: src/image_editor_ui_theme.h:189
+msgid "Blur Tool (R)"
+msgstr "模糊工具 (R)"
+
+#: src/image_editor_ui_theme.h:190
+msgid "Sharpen Tool (R)"
+msgstr "銳利化工具 (R)"
+
+#: src/image_editor_ui_theme.h:191
+msgid "Smudge Tool (R)"
+msgstr "塗抹工具 (R)"
+
+#: src/image_editor_ui_theme.h:192
+msgid "Adjustment Brush Tool"
+msgstr "調整筆刷工具"
+
+#: src/image_editor_ui_theme.h:193
+msgid "Dodge Tool (O)"
+msgstr "加亮工具 (O)"
+
+#: src/image_editor_ui_theme.h:194
+msgid "Burn Tool (O)"
+msgstr "加深工具 (O)"
+
+#: src/image_editor_ui_theme.h:195
+msgid "Sponge Tool (O)"
+msgstr "海綿工具 (O)"
+
+#: src/image_editor_ui_theme.h:196
+msgid "Pen Tool (P)"
+msgstr "鋼筆工具 (P)"
+
+#: src/image_editor_ui_theme.h:197
+msgid "Horizontal Type Tool (T)"
+msgstr "橫排文字工具 (T)"
+
+#: src/image_editor_ui_theme.h:198
+msgid "Vertical Type Tool (T)"
+msgstr "直排文字工具 (T)"
+
+#: src/image_editor_ui_theme.h:199
+msgid "Rectangle Tool (U)"
+msgstr "矩形工具 (U)"
+
+#: src/image_editor_ui_theme.h:200
+msgid "Rounded Rectangle Tool (U)"
+msgstr "圓角矩形工具 (U)"
+
+#: src/image_editor_ui_theme.h:201
+msgid "Ellipse Tool (U)"
+msgstr "橢圓工具 (U)"
+
+#: src/image_editor_ui_theme.h:202
+msgid "Polygon Tool (U)"
+msgstr "多邊形工具 (U)"
+
+#: src/image_editor_ui_theme.h:203
+msgid "Line Tool (U)"
+msgstr "直線工具 (U)"
+
+#: src/image_editor_view.cpp:78
+msgid "New Guide"
+msgstr "新增參考線"
+
+#: src/image_editor_view.cpp:78
+msgid "New Guide Layout"
+msgstr "新增參考線版面"
+
+#: src/image_editor_view.cpp:84
+msgid "Columns"
+msgstr "欄"
+
+#: src/image_editor_view.cpp:85
+msgid "Column Gutter"
+msgstr "欄間距"
+
+#: src/image_editor_view.cpp:86
+msgid "Rows"
+msgstr "列"
+
+#: src/image_editor_view.cpp:87
+msgid "Row Gutter"
+msgstr "列間距"
+
+#: src/image_editor_view.cpp:88
+msgid "Left Margin"
+msgstr "左邊界"
+
+#: src/image_editor_view.cpp:89
+msgid "Right Margin"
+msgstr "右邊界"
+
+#: src/image_editor_view.cpp:90
+msgid "Top Margin"
+msgstr "上邊界"
+
+#: src/image_editor_view.cpp:91
+msgid "Bottom Margin"
+msgstr "下邊界"
+
+#: src/image_editor_view.cpp:92
+msgid "Clear Existing Guides"
+msgstr "清除現有參考線"
+
+#: src/image_editor_view.cpp:97
+msgid "Percent"
+msgstr "百分比"
+
+#: src/image_editor_view.cpp:97
+msgid "Units"
+msgstr "單位"
+
+#: src/image_editor_view.cpp:146
+msgid "Guide positions, margins and gutters must fit inside the canvas."
+msgstr "參考線位置、邊界和間距需在畫布範圍內。"
+
+#: src/image_editor_view.cpp:175 src/image_editor_view.cpp:609
+msgid "200%"
+msgstr "200%"
+
+#: src/image_editor_view.cpp:176 src/image_editor_view.cpp:610
+msgid "Zoom To..."
+msgstr "縮放至..."
+
+#: src/image_editor_view.cpp:177 src/image_editor_view.cpp:611
+msgid "Zoom to Selection"
+msgstr "縮放至選取範圍"
+
+#: src/image_editor_view.cpp:178 src/image_editor_view.cpp:612
+msgid "Center on Screen"
+msgstr "在螢幕上置中"
+
+#: src/image_editor_view.cpp:179 src/image_editor_view.cpp:616
+msgid "Scrubby Zoom"
+msgstr "拖曳縮放"
+
+#: src/image_editor_view.cpp:181
+msgid "Extras\tCtrl+H"
+msgstr "額外項目\tCtrl+H"
+
+#: src/image_editor_view.cpp:183
+msgid "Selection Edges"
+msgstr "選取範圍邊緣"
+
+#: src/image_editor_view.cpp:184
+msgid "Target Path\tCtrl+Shift+H"
+msgstr "目標路徑\tCtrl+Shift+H"
+
+#: src/image_editor_view.cpp:185
+msgid "Pixel Grid"
+msgstr "像素格點"
+
+#: src/image_editor_view.cpp:186
+msgid "Guides\tCtrl+;"
+msgstr "參考線\tCtrl+;"
+
+#: src/image_editor_view.cpp:187
+msgid "Smart Guides"
+msgstr "智慧型參考線"
+
+#: src/image_editor_view.cpp:188
+msgid "Show"
+msgstr "顯示"
+
+#: src/image_editor_view.cpp:189
+msgid "Grid Settings..."
+msgstr "格點設定..."
+
+#: src/image_editor_view.cpp:190
+msgid "Snap\tCtrl+Shift+;"
+msgstr "靠齊\tCtrl+Shift+;"
+
+#: src/image_editor_view.cpp:192
+msgid "Guides"
+msgstr "參考線"
+
+#: src/image_editor_view.cpp:194 src/image_editor_window.cpp:858 src/image_editor_window.cpp:2522
+msgid "Layers"
+msgstr "圖層"
+
+#: src/image_editor_view.cpp:195
+msgid "Document Bounds"
+msgstr "文件邊界"
+
+#: src/image_editor_view.cpp:196
+msgid "Snap To"
+msgstr "靠齊至"
+
+#: src/image_editor_view.cpp:198 src/image_editor_view.cpp:603
+msgid "Lock Guides\tCtrl+Alt+;"
+msgstr "鎖定參考線\tCtrl+Alt+;"
+
+#: src/image_editor_view.cpp:199 src/image_editor_view.cpp:604
+msgid "Clear Guides"
+msgstr "清除參考線"
+
+#: src/image_editor_view.cpp:200 src/image_editor_view.cpp:601
+msgid "New Guide..."
+msgstr "新增參考線..."
+
+#: src/image_editor_view.cpp:201 src/image_editor_view.cpp:602
+msgid "New Guide Layout..."
+msgstr "新增參考線版面..."
+
+#: src/image_editor_view.cpp:202
+msgid "New Guides from Layer"
+msgstr "從圖層新增參考線"
+
+#: src/image_editor_view.cpp:204
+msgid "Edit in Quick Mask Mode\tQ"
+msgstr "以快速遮色片模式編輯\tQ"
+
+#: src/image_editor_view.cpp:205
+msgid "Quick Mask Options..."
+msgstr "快速遮色片選項..."
+
+#: src/image_editor_view.cpp:240
+msgid "Zoom (%)"
+msgstr "縮放比例 (%)"
+
+#: src/image_editor_view.cpp:240
+msgid "Zoom To"
+msgstr "縮放至"
+
+#: src/image_editor_view.cpp:244
+msgid "Grid Settings"
+msgstr "格點設定"
+
+#: src/image_editor_view.cpp:245
+msgid "Gridline Every"
+msgstr "格線間距"
+
+#: src/image_editor_view.cpp:246
+msgid "Subdivisions"
+msgstr "細分數"
+
+#: src/image_editor_view.cpp:255
+msgid "Quick Mask Options"
+msgstr "快速遮色片選項"
+
+#: src/image_editor_view.cpp:256
+msgid "Color Indicates"
+msgstr "顏色表示"
+
+#: src/image_editor_view.cpp:256
+msgid "Masked Areas"
+msgstr "遮色區域"
+
+#: src/image_editor_view.cpp:256
+msgid "Selected Areas"
+msgstr "選取區域"
+
+#: src/image_editor_view.cpp:261
+msgid "Quick Mask Color"
+msgstr "快速遮色片顏色"
+
+#: src/image_editor_view.cpp:572 src/image_editor_view.cpp:630
+msgid "Delete Guide"
+msgstr "刪除參考線"
+
+#: src/image_editor_view.cpp:600
+msgid "Delete Guide Here"
+msgstr "刪除此參考線"
+
+#: src/image_editor_view.cpp:608 src/image_editor_window.cpp:1742
+msgid "100%"
+msgstr "100%"
+
+#: src/image_editor_view.cpp:614
+msgid "Zoom In"
+msgstr "放大"
+
+#: src/image_editor_view.cpp:615
+msgid "Zoom Out"
+msgstr "縮小"
+
+#: src/image_editor_view.cpp:844
+msgid "Quick Mask"
+msgstr "快速遮色片"
+
+#: src/image_editor_window.cpp:424 src/image_editor_window.cpp:1448
+#, c-format
+msgid "Untitled-%d"
+msgstr "未命名-%d"
+
+#: src/image_editor_window.cpp:443 src/image_editor_window.cpp:516
+msgid "Pasted Layer"
+msgstr "貼上圖層"
+
+#: src/image_editor_window.cpp:465
+msgid "Place Embedded"
+msgstr "置入嵌入物件"
+
+#: src/image_editor_window.cpp:507
+msgid "No image found in clipboard."
+msgstr "剪貼簿中沒有圖片。"
+
+#: src/image_editor_window.cpp:511
+#, c-format
+msgid "Clipboard-%d"
+msgstr "剪貼簿-%d"
+
+#: src/image_editor_window.cpp:525
+#, c-format
+msgid "Frame-%d"
+msgstr "視訊影格-%d"
+
+#: src/image_editor_window.cpp:528 src/image_editor_window.cpp:1134
+msgid "Video Frame (Reference)"
+msgstr "視訊影格 (參考)"
+
+#: src/image_editor_window.cpp:554
+msgid "The image is completely transparent (note: the Video Frame reference layer is not exported). Paint, paste, or place an image layer before saving."
+msgstr "匯出的影像完全透明。視訊影格參考圖層僅供預覽，請在儲存前繪製、貼上或置入圖片。"
+
+#: src/image_editor_window.cpp:594
+msgid "Encoding image into seam-free ASS drawings..."
+msgstr "正在編碼為無接縫 ASS 向量繪圖..."
+
+#: src/image_editor_window.cpp:602
+msgid "Optimizing image colors..."
+msgstr "正在最佳化影像色彩..."
+
+#: src/image_editor_window.cpp:604
+msgid "Generating MPV-safe ASS drawings..."
+msgstr "正在產生 MPV 相容無透明接縫 ASS 繪圖..."
+
+#: src/image_editor_window.cpp:606
+msgid "The image is fully transparent; no subtitle lines were generated."
+msgstr "影像完全透明，未產生任何字幕行。"
+
+#: src/image_editor_window.cpp:609
+msgid "Saving editable layers..."
+msgstr "正在儲存可編輯的圖層..."
+
+#: src/image_editor_window.cpp:611
+msgid "Returning to Aegisub..."
+msgstr "正在傳回 Aegisub..."
+
+#: src/image_editor_window.cpp:616
+msgid "Could not return the drawing to Aegisub. Save the project before closing."
+msgstr "無法將繪圖傳回 Aegisub。請在關閉前儲存圖片專案。"
+
+#: src/image_editor_window.cpp:625
+msgid "Layer Style (fx)..."
+msgstr "圖層樣式 (fx)..."
+
+#: src/image_editor_window.cpp:626
+msgid "Copy Layer Style"
+msgstr "複製圖層樣式"
+
+#: src/image_editor_window.cpp:629
+msgid "Hide Effects"
+msgstr "隱藏效果"
+
+#: src/image_editor_window.cpp:629
+msgid "Show Effects"
+msgstr "顯示效果"
+
+#: src/image_editor_window.cpp:637
+msgid "Edit in Photoshop..."
+msgstr "在 Photoshop 中編輯..."
+
+#: src/image_editor_window.cpp:638 src/image_editor_window.cpp:1324
+msgid "Open from Photoshop"
+msgstr "從 Photoshop 開啟"
+
+#: src/image_editor_window.cpp:639
+msgid "Place from Photoshop as Layer"
+msgstr "從 Photoshop 置入為圖層"
+
+#: src/image_editor_window.cpp:653
+msgid "New...\tCtrl+N"
+msgstr "新增...\tCtrl+N"
+
+#: src/image_editor_window.cpp:654
+msgid "Open...\tCtrl+O"
+msgstr "開啟...\tCtrl+O"
+
+#: src/image_editor_window.cpp:655
+msgid "Open PSD Composite..."
+msgstr "開啟 PSD 合成影像..."
+
+#: src/image_editor_window.cpp:656
+msgid "Place Embedded..."
+msgstr "置入嵌入物件..."
+
+#: src/image_editor_window.cpp:660
+msgid "New from Clipboard"
+msgstr "從剪貼簿新增"
+
+#: src/image_editor_window.cpp:661 src/image_editor_window.cpp:847
+msgid "New with Current Video Frame"
+msgstr "基於目前視訊影格新增"
+
+#: src/image_editor_window.cpp:663 src/image_editor_window.cpp:850
+msgid "Save & Embed into Subtitles\tCtrl+S"
+msgstr "儲存並嵌入字幕\tCtrl+S"
+
+#: src/image_editor_window.cpp:664
+msgid "Save Image Project..."
+msgstr "儲存圖片專案..."
+
+#: src/image_editor_window.cpp:665
+msgid "Save as PSD..."
+msgstr "另存為 PSD..."
+
+#: src/image_editor_window.cpp:666 src/image_editor_window.cpp:851
+msgid "Export as PNG..."
+msgstr "匯出為 PNG..."
+
+#: src/image_editor_window.cpp:667
+msgid "Export As..."
+msgstr "匯出為..."
+
+#: src/image_editor_window.cpp:669
+msgid "Close\tCtrl+W"
+msgstr "關閉\tCtrl+W"
+
+#: src/image_editor_window.cpp:670 src/image_editor_window.cpp:973
+msgid "Close All"
+msgstr "全部關閉"
+
+#: src/image_editor_window.cpp:671
+msgid "Exit\tCtrl+Q"
+msgstr "結束\tCtrl+Q"
+
+#: src/image_editor_window.cpp:674
+msgid "Undo\tCtrl+Z"
+msgstr "復原\tCtrl+Z"
+
+#: src/image_editor_window.cpp:675
+msgid "Redo\tShift+Ctrl+Z"
+msgstr "重做\tShift+Ctrl+Z"
+
+#: src/image_editor_window.cpp:677
+msgid "Cut\tCtrl+X"
+msgstr "剪下\tCtrl+X"
+
+#: src/image_editor_window.cpp:678
+msgid "Copy\tCtrl+C"
+msgstr "複製\tCtrl+C"
+
+#: src/image_editor_window.cpp:679
+msgid "Copy Merged\tShift+Ctrl+C"
+msgstr "合併拷貝\tShift+Ctrl+C"
+
+#: src/image_editor_window.cpp:680
+msgid "Paste\tCtrl+V"
+msgstr "貼上\tCtrl+V"
+
+#: src/image_editor_window.cpp:681
+msgid "Paste in Place"
+msgstr "原地貼上"
+
+#: src/image_editor_window.cpp:682
+msgid "Clear\tDel"
+msgstr "清除\tDel"
+
+#: src/image_editor_window.cpp:684
+msgid "Fill...\tShift+F5"
+msgstr "填色...\tShift+F5"
+
+#: src/image_editor_window.cpp:685
+msgid "Free Transform\tCtrl+T"
+msgstr "自由變換\tCtrl+T"
+
+#: src/image_editor_window.cpp:690
+msgid "Transform Again"
+msgstr "再次變形"
+
+#: src/image_editor_window.cpp:691
+msgid "Transform Again with Copy"
+msgstr "再次變形並複製"
+
+#: src/image_editor_window.cpp:706
+msgid "Transform"
+msgstr "變換"
+
+#: src/image_editor_window.cpp:712
+msgid "Brightness/Contrast..."
+msgstr "亮度/對比度..."
+
+#: src/image_editor_window.cpp:713
+msgid "Levels...\tCtrl+L"
+msgstr "色階...\tCtrl+L"
+
+#: src/image_editor_window.cpp:714
+msgid "Curves...\tCtrl+M"
+msgstr "曲線...\tCtrl+M"
+
+#: src/image_editor_window.cpp:715
+msgid "Exposure..."
+msgstr "曝光度..."
+
+#: src/image_editor_window.cpp:717
+msgid "Hue/Saturation...\tCtrl+U"
+msgstr "色相/飽和度...\tCtrl+U"
+
+#: src/image_editor_window.cpp:718
+msgid "Color Balance...\tCtrl+B"
+msgstr "色彩平衡...\tCtrl+B"
+
+#: src/image_editor_window.cpp:719
+msgid "Black & White..."
+msgstr "黑白..."
+
+#: src/image_editor_window.cpp:721
+msgid "Invert\tCtrl+I"
+msgstr "反相\tCtrl+I"
+
+#: src/image_editor_window.cpp:722
+msgid "Posterize..."
+msgstr "色調分離..."
+
+#: src/image_editor_window.cpp:723
+msgid "Threshold..."
+msgstr "臨界值..."
+
+#: src/image_editor_window.cpp:724
+msgid "Desaturate\tShift+Ctrl+U"
+msgstr "去色\tShift+Ctrl+U"
+
+#: src/image_editor_window.cpp:726 src/image_editor_window.cpp:2873
+msgid "Adjustments"
+msgstr "調整"
+
+#: src/image_editor_window.cpp:732 src/image_editor_window.cpp:968
+msgid "Duplicate Image"
+msgstr "複製影像"
+
+#: src/image_editor_window.cpp:733
+msgid "Image Size...\tAlt+Ctrl+I"
+msgstr "影像大小...\tAlt+Ctrl+I"
+
+#: src/image_editor_window.cpp:734
+msgid "Canvas Size...\tAlt+Ctrl+C"
+msgstr "畫布大小...\tAlt+Ctrl+C"
+
+#: src/image_editor_window.cpp:736
+msgid "180 deg"
+msgstr "180 度"
+
+#: src/image_editor_window.cpp:737
+msgid "90 Clockwise"
+msgstr "90 度(順時針)"
+
+#: src/image_editor_window.cpp:738
+msgid "90 Counter Clockwise"
+msgstr "90 度(逆時針)"
+
+#: src/image_editor_window.cpp:742
+msgid "Image Rotation"
+msgstr "影像旋轉"
+
+#: src/image_editor_window.cpp:748
+msgid "New Layer\tShift+Ctrl+N"
+msgstr "新增圖層\tShift+Ctrl+N"
+
+#: src/image_editor_window.cpp:752
+msgid "Layer via Copy\tCtrl+J"
+msgstr "透過複製的圖層\tCtrl+J"
+
+#: src/image_editor_window.cpp:753
+msgid "Layer via Cut\tShift+Ctrl+J"
+msgstr "透過剪下的圖層\tShift+Ctrl+J"
+
+#: src/image_editor_window.cpp:757 src/image_editor_window.cpp:2823
+msgid "Rename Layer..."
+msgstr "重新命名圖層..."
+
+#: src/image_editor_window.cpp:774
+msgid "Merge Down\tCtrl+E"
+msgstr "向下合併\tCtrl+E"
+
+#: src/image_editor_window.cpp:776
+msgid "Merge Visible\tShift+Ctrl+E"
+msgstr "合併可見圖層\tShift+Ctrl+E"
+
+#: src/image_editor_window.cpp:781 src/image_editor_window.cpp:848
+msgid "Toggle Video Frame Reference"
+msgstr "切換視訊影格參考"
+
+#: src/image_editor_window.cpp:785
+msgid "Horizontal Type Tool\tT"
+msgstr "橫排文字工具\tT"
+
+#: src/image_editor_window.cpp:790
+msgid "All\tCtrl+A"
+msgstr "全部\tCtrl+A"
+
+#: src/image_editor_window.cpp:791
+msgid "Deselect\tCtrl+D"
+msgstr "取消選取\tCtrl+D"
+
+#: src/image_editor_window.cpp:792
+msgid "Reselect\tShift+Ctrl+D"
+msgstr "重新選取\tShift+Ctrl+D"
+
+#: src/image_editor_window.cpp:793
+msgid "Inverse\tShift+Ctrl+I"
+msgstr "反向\tShift+Ctrl+I"
+
+#: src/image_editor_window.cpp:799
+msgid "Gaussian Blur..."
+msgstr "高斯模糊..."
+
+#: src/image_editor_window.cpp:800
+msgid "Box Blur..."
+msgstr "方框模糊..."
+
+#: src/image_editor_window.cpp:801
+msgid "Motion Blur..."
+msgstr "動感模糊..."
+
+#: src/image_editor_window.cpp:802
+msgid "Radial Blur..."
+msgstr "徑向模糊..."
+
+#: src/image_editor_window.cpp:805
+msgid "Unsharp Mask..."
+msgstr "USM 銳利化..."
+
+#: src/image_editor_window.cpp:809
+msgid "Add Noise..."
+msgstr "新增雜訊..."
+
+#: src/image_editor_window.cpp:810
+msgid "Median..."
+msgstr "中間值..."
+
+#: src/image_editor_window.cpp:813
+msgid "Mosaic..."
+msgstr "馬賽克..."
+
+#: src/image_editor_window.cpp:817
+msgid "Emboss..."
+msgstr "浮雕效果..."
+
+#: src/image_editor_window.cpp:820
+msgid "High Pass..."
+msgstr "高反差保留..."
+
+#: src/image_editor_window.cpp:821
+msgid "Offset..."
+msgstr "位移..."
+
+#: src/image_editor_window.cpp:822
+msgid "Maximum..."
+msgstr "最大值..."
+
+#: src/image_editor_window.cpp:823
+msgid "Minimum..."
+msgstr "最小值..."
+
+#: src/image_editor_window.cpp:828
+msgid "Zoom In\tCtrl++"
+msgstr "放大\tCtrl++"
+
+#: src/image_editor_window.cpp:829
+msgid "Zoom Out\tCtrl+-"
+msgstr "縮小\tCtrl+-"
+
+#: src/image_editor_window.cpp:830
+msgid "Fit on Screen\tCtrl+0"
+msgstr "符合螢幕大小\tCtrl+0"
+
+#: src/image_editor_window.cpp:831
+msgid "100%\tCtrl+1"
+msgstr "100%\tCtrl+1"
+
+#: src/image_editor_window.cpp:833
+msgid "Rulers\tCtrl+R"
+msgstr "標尺\tCtrl+R"
+
+#: src/image_editor_window.cpp:839 src/image_editor_window.cpp:1351 src/image_editor_window.cpp:3025
+msgid "Home Screen"
+msgstr "主頁"
+
+#: src/image_editor_window.cpp:846 src/image_editor_window.cpp:2399 src/image_editor_window.cpp:3040
+msgid "ASS Embed Settings"
+msgstr "ASS 嵌入設定"
+
+#: src/image_editor_window.cpp:854 src/image_editor_window.cpp:2286
+msgid "History"
+msgstr "歷程記錄"
+
+#: src/image_editor_window.cpp:855 src/image_editor_window.cpp:2286
+msgctxt "image_editor"
+msgid "Properties"
+msgstr "內容"
+
+#: src/image_editor_window.cpp:859 src/image_editor_window.cpp:1891 src/image_editor_window.cpp:2522
+msgid "Channels"
+msgstr "色版"
+
+#: src/image_editor_window.cpp:860 src/image_editor_window.cpp:2522
+msgid "Paths"
+msgstr "路徑"
+
+#: src/image_editor_window.cpp:864
+msgid "Keyboard Shortcuts..."
+msgstr "鍵盤快速鍵..."
+
+#: src/image_editor_window.cpp:879
+msgid "Layer name:"
+msgstr "圖層名稱:"
+
+#: src/image_editor_window.cpp:973
+msgid "Close all open images and discard unsaved edits?"
+msgstr "要關閉所有已開啟的圖片並放棄未儲存的變更嗎？"
+
+#: src/image_editor_window.cpp:1066 src/image_editor_window.cpp:1088
+#, c-format
+msgid "Layer %d"
+msgstr "圖層 %d"
+
+#: src/image_editor_window.cpp:1080
+#, c-format
+msgid "Group %d"
+msgstr "群組 %d"
+
+#: src/image_editor_window.cpp:1201
+msgid "Tools: V Move | M Marquee | L Lasso | W Magic Wand | C Crop | K Frame | I Eyedropper\nJ Spot Heal | B Brush | S Clone Stamp (Alt+Click source) | Y History Brush\nE Eraser | G Gradient/Bucket | R Blur/Sharpen/Smudge | O Dodge/Burn/Sponge\nP Pen | T Type | A Path Selection | U Shape | H Hand (Space+Drag) | Z Zoom (Alt+Wheel)\n\nColors: D Default B/W | X Swap FG/BG | [ / ] Brush Size\nEdit: Ctrl+Z Undo | Shift+Ctrl+Z Redo | Ctrl+T Free Transform\nSelect: Ctrl+A All | Ctrl+D Deselect | Shift+Ctrl+I Inverse\nFile: Ctrl+N New | Ctrl+O Open | Ctrl+V Paste | Ctrl+S Save & Embed"
+msgstr "工具: V 移動 | M 選框 | L 套索 | W 魔棒 | C 裁剪 | K 畫框 | I 吸管\nJ 污點修復 | B 筆刷 | S 仿製印章 (Alt+點擊取樣) | Y 歷史記錄筆刷\nE 橡皮擦 | G 漸層/油漆桶 | R 模糊/銳利化/塗抹 | O 加亮/加深/海綿\nP 鋼筆 | T 文字 | A 路徑選取 | U 形狀 | H 抓手 (空格+拖曳) | Z 縮放 (Alt+滾輪)\n\n顏色: D 恢復黑白 | X 切換前景/背景 | [ / ] 調整筆刷大小\n編輯: Ctrl+Z 復原 | Shift+Ctrl+Z 重做 | Ctrl+T 自由變換\n選取: Ctrl+A 全選 | Ctrl+D 取消選取 | Shift+Ctrl+I 反向選取\n檔案: Ctrl+N 新增 | Ctrl+O 開啟 | Ctrl+V 貼上 | Ctrl+S 儲存並嵌入"
+
+#: src/image_editor_window.cpp:1209
+msgid "Keyboard Shortcuts"
+msgstr "鍵盤快速鍵"
+
+#: src/image_editor_window.cpp:1229
+msgid "Edit(E)"
+msgstr "編輯(E)"
+
+#: src/image_editor_window.cpp:1229
+msgid "File(F)"
+msgstr "檔案(F)"
+
+#: src/image_editor_window.cpp:1229
+msgid "Image(I)"
+msgstr "影像(I)"
+
+#: src/image_editor_window.cpp:1229
+msgid "Layer(L)"
+msgstr "圖層(L)"
+
+#: src/image_editor_window.cpp:1229
+msgid "Type(T)"
+msgstr "文字(T)"
+
+#: src/image_editor_window.cpp:1230
+msgid "Filter(T)"
+msgstr "濾鏡(T)"
+
+#: src/image_editor_window.cpp:1230
+msgid "Help(H)"
+msgstr "說明(H)"
+
+#: src/image_editor_window.cpp:1230
+msgid "Plugins"
+msgstr "增效模組"
+
+#: src/image_editor_window.cpp:1230
+msgid "Select(S)"
+msgstr "選取(S)"
+
+#: src/image_editor_window.cpp:1230
+msgid "View(V)"
+msgstr "檢視(V)"
+
+#: src/image_editor_window.cpp:1230
+msgid "Window(W)"
+msgstr "視窗(W)"
+
+#: src/image_editor_window.cpp:1252
+msgid "Minimize"
+msgstr "最小化"
+
+#: src/image_editor_window.cpp:1254
+msgid "Maximize"
+msgstr "最大化"
+
+#: src/image_editor_window.cpp:1278
+msgid "Back to Editor"
+msgstr "返回編輯器"
+
+#: src/image_editor_window.cpp:1294
+msgid "Search Recent Files"
+msgstr "搜尋最近使用項目"
+
+#: src/image_editor_window.cpp:1301
+msgid "Paste from Clipboard"
+msgstr "從剪貼簿貼上"
+
+#: src/image_editor_window.cpp:1304
+msgid "Use Current Video Frame"
+msgstr "使用目前視訊影格"
+
+#: src/image_editor_window.cpp:1315
+msgctxt "image_editor"
+msgid "New File"
+msgstr "新增檔案"
+
+#: src/image_editor_window.cpp:1352
+msgid "Learn"
+msgstr "學習"
+
+#: src/image_editor_window.cpp:1358
+msgid "Drag & drop an image file here, click to browse, or press Ctrl+V to paste"
+msgstr "將圖片拖放到這裡、按一下瀏覽，或按 Ctrl+V 貼上"
+
+#: src/image_editor_window.cpp:1373
+msgid "Welcome to Photoshop"
+msgstr "歡迎使用 Photoshop"
+
+#: src/image_editor_window.cpp:1425
+msgid "Clipboard Image"
+msgstr "剪貼簿圖片"
+
+#: src/image_editor_window.cpp:1426
+msgid "Current Video Frame"
+msgstr "目前視訊影格"
+
+#: src/image_editor_window.cpp:1427
+#, c-format
+msgid "Script Canvas (%dx%d)"
+msgstr "指令碼畫布 (%dx%d)"
+
+#: src/image_editor_window.cpp:1524
+msgid "Add"
+msgstr "新增"
+
+#: src/image_editor_window.cpp:1524
+msgid "Intersect"
+msgstr "交叉"
+
+#: src/image_editor_window.cpp:1524 src/image_editor_window.cpp:2327
+msgctxt "image_editor"
+msgid "New"
+msgstr "新增"
+
+#: src/image_editor_window.cpp:1547
+msgid "Auto-Select"
+msgstr "自動選取"
+
+#: src/image_editor_window.cpp:1548
+msgid "Show Transform Controls"
+msgstr "顯示變換控制項"
+
+#: src/image_editor_window.cpp:1554
+msgid "Free Transform (Ctrl+T)"
+msgstr "自由變換 (Ctrl+T)"
+
+#: src/image_editor_window.cpp:1558
+msgid "Feather:"
+msgstr "羽化:"
+
+#: src/image_editor_window.cpp:1562 src/image_editor_window.cpp:1602 src/image_editor_window.cpp:1635
+msgid "Anti-alias"
+msgstr "消除鋸齒"
+
+#: src/image_editor_window.cpp:1569
+msgid "Fixed Ratio"
+msgstr "固定比例"
+
+#: src/image_editor_window.cpp:1570
+msgid "Fixed Size"
+msgstr "固定大小"
+
+#: src/image_editor_window.cpp:1586
+msgid "Swap Width and Height"
+msgstr "交換寬度與高度"
+
+#: src/image_editor_window.cpp:1600 src/image_editor_window.cpp:1633
+msgid "Tolerance:"
+msgstr "容差:"
+
+#: src/image_editor_window.cpp:1603 src/image_editor_window.cpp:1636
+msgid "Contiguous"
+msgstr "連續"
+
+#: src/image_editor_window.cpp:1604
+msgid "Sample All Layers"
+msgstr "對所有圖層取樣"
+
+#: src/image_editor_window.cpp:1607
+msgid "Delete Cropped Pixels"
+msgstr "刪除裁切的像素"
+
+#: src/image_editor_window.cpp:1608
+msgid "Crop (Enter)"
+msgstr "裁切 (Enter)"
+
+#: src/image_editor_window.cpp:1609
+msgid "Cancel (Esc)"
+msgstr "取消 (Esc)"
+
+#: src/image_editor_window.cpp:1612
+msgid "Point Sample"
+msgstr "取樣點"
+
+#: src/image_editor_window.cpp:1617 src/image_editor_window.cpp:1638
+msgid "All Layers"
+msgstr "所有圖層"
+
+#: src/image_editor_window.cpp:1621 src/image_editor_window.cpp:1679
+msgid "Size:"
+msgstr "大小:"
+
+#: src/image_editor_window.cpp:1623
+msgid "Hardness:"
+msgstr "硬度:"
+
+#: src/image_editor_window.cpp:1625 src/image_editor_window.cpp:1639 src/image_editor_window.cpp:1657 src/image_editor_window.cpp:2598
+msgid "Opacity:"
+msgstr "不透明度:"
+
+#: src/image_editor_window.cpp:1627
+msgid "Flow:"
+msgstr "流量:"
+
+#: src/image_editor_window.cpp:1630
+msgid "(Alt+Click to pick source)"
+msgstr "(按住 Alt 按一下取樣源)"
+
+#: src/image_editor_window.cpp:1651
+msgid "Black to White"
+msgstr "黑、白"
+
+#: src/image_editor_window.cpp:1651
+msgid "FG to BG"
+msgstr "前景色到背景色"
+
+#: src/image_editor_window.cpp:1651
+msgid "FG to Transparent"
+msgstr "前景色到透明"
+
+#: src/image_editor_window.cpp:1670
+msgid "Increase Contrast"
+msgstr "增強對比"
+
+#: src/image_editor_window.cpp:1681
+msgid "Strength:"
+msgstr "強度:"
+
+#: src/image_editor_window.cpp:1699
+msgctxt "image_editor"
+msgid "Selection"
+msgstr "選取範圍"
+
+#: src/image_editor_window.cpp:1705
+msgid "Fill Path"
+msgstr "填色路徑"
+
+#: src/image_editor_window.cpp:1711
+msgid "Stroke Path"
+msgstr "描邊路徑"
+
+#: src/image_editor_window.cpp:1717 src/image_editor_window.cpp:1721
+msgid "Clear Path"
+msgstr "清除路徑"
+
+#: src/image_editor_window.cpp:1728
+msgid "Fill (FG)"
+msgstr "填色 (前景色)"
+
+#: src/image_editor_window.cpp:1729
+msgid "Stroke (BG)"
+msgstr "描邊 (背景色)"
+
+#: src/image_editor_window.cpp:1730
+msgid "Stroke:"
+msgstr "描邊:"
+
+#: src/image_editor_window.cpp:1733
+msgid "Radius:"
+msgstr "圓角:"
+
+#: src/image_editor_window.cpp:1737
+msgid "Sides:"
+msgstr "邊數:"
+
+#: src/image_editor_window.cpp:1743 src/image_editor_window.cpp:3039
+msgid "Fit Screen"
+msgstr "符合螢幕大小"
+
+#: src/image_editor_window.cpp:1890
+msgid "Quick Mask Mode"
+msgstr "快速遮色片模式"
+
+#: src/image_editor_window.cpp:1892
+msgid "Toggle Panels"
+msgstr "切換面板顯示"
+
+#: src/image_editor_window.cpp:1951 src/image_editor_window.cpp:2453 src/image_editor_window.cpp:2462
+msgid "Color Picker (Foreground Color)"
+msgstr "檢色器 (前景色)"
+
+#: src/image_editor_window.cpp:2356
+msgid "New Document from Current State"
+msgstr "從目前狀態建立新文件"
+
+#: src/image_editor_window.cpp:2362 src/image_editor_window.cpp:2364
+msgid "Snapshot"
+msgstr "快照"
+
+#: src/image_editor_window.cpp:2366
+msgid "Delete Current State"
+msgstr "刪除目前狀態"
+
+#: src/image_editor_window.cpp:2389
+msgid "Flip H"
+msgstr "水平翻轉"
+
+#: src/image_editor_window.cpp:2390
+msgid "Flip V"
+msgstr "垂直翻轉"
+
+#: src/image_editor_window.cpp:2391
+msgid "Trim"
+msgstr "裁切"
+
+#: src/image_editor_window.cpp:2404
+msgid "Color Compression:"
+msgstr "色彩壓縮容差:"
+
+#: src/image_editor_window.cpp:2408
+msgid "1 = pixel-exact lossless; 15-40 reduces ASS line length smoothly."
+msgstr "1 表示逐像素無損；15~40 可平滑減少 ASS 行長度。"
+
+#: src/image_editor_window.cpp:2415
+msgid "Fold Name:"
+msgstr "摺疊名稱:"
+
+#: src/image_editor_window.cpp:2425
+msgid "Fit to Script Resolution"
+msgstr "符合指令碼解析度"
+
+#: src/image_editor_window.cpp:2430
+msgid "Keep editable layers on this computer"
+msgstr "在這部電腦上保留可編輯的圖層"
+
+#: src/image_editor_window.cpp:2432
+msgid "Save a layered revision locally when embedding. Use Save Image Project to take it to another computer."
+msgstr "嵌入時在本機儲存分層版本。若要移至其他電腦，請使用「儲存圖片專案」。"
+
+#: src/image_editor_window.cpp:2436
+msgid "Show Video Frame Reference"
+msgstr "顯示視訊參考影格"
+
+#: src/image_editor_window.cpp:2459
+msgid "Color Picker..."
+msgstr "檢色器..."
+
+#: src/image_editor_window.cpp:2535
+msgid "Kind"
+msgstr "類型"
+
+#: src/image_editor_window.cpp:2540
+msgid "Layer Groups"
+msgstr "圖層群組"
+
+#: src/image_editor_window.cpp:2601
+msgid "Lock:"
+msgstr "鎖定:"
+
+#: src/image_editor_window.cpp:2612
+msgid "Lock Layer"
+msgstr "鎖定圖層"
+
+#: src/image_editor_window.cpp:2618
+msgid "Lock Transparent Pixels"
+msgstr "鎖定透明像素"
+
+#: src/image_editor_window.cpp:2619
+msgid "Lock Image Pixels"
+msgstr "鎖定影像像素"
+
+#: src/image_editor_window.cpp:2620
+msgid "Lock Position"
+msgstr "鎖定位置"
+
+#: src/image_editor_window.cpp:2621
+msgid "Lock All"
+msgstr "鎖定全部"
+
+#: src/image_editor_window.cpp:2623
+msgid "Fill:"
+msgstr "填色:"
+
+#: src/image_editor_window.cpp:2738
+msgid "Layer Visibility"
+msgstr "圖層可見度"
+
+#: src/image_editor_window.cpp:2826
+msgid "Edit Contents..."
+msgstr "編輯內容..."
+
+#: src/image_editor_window.cpp:2865
+msgid "Bring layer forward"
+msgstr "上移圖層"
+
+#: src/image_editor_window.cpp:2866
+msgid "Send layer backward"
+msgstr "下移圖層"
+
+#: src/image_editor_window.cpp:2868
+msgid "Add a layer style"
+msgstr "新增圖層樣式"
+
+#: src/image_editor_window.cpp:2872
+msgid "Add layer mask"
+msgstr "新增圖層遮色片"
+
+#: src/image_editor_window.cpp:2880
+msgid "Create a new group"
+msgstr "建立新群組"
+
+#: src/image_editor_window.cpp:2881
+msgid "Create a new layer"
+msgstr "建立新圖層"
+
+#: src/image_editor_window.cpp:2882
+msgid "Delete layer"
+msgstr "刪除圖層"
+
+#: src/image_editor_window.cpp:2960
+msgid "Use Pen Tool (P) to create a work path."
+msgstr "使用鋼筆工具 (P) 在畫布上建立工作路徑。"
+
+#: src/image_editor_window.cpp:3041
+msgid "Save & Embed (Ctrl+S)"
+msgstr "儲存並嵌入 (Ctrl+S)"
+
+#: src/image_editor_window.cpp:3135
+msgid "Click to fit on screen"
+msgstr "按一下符合螢幕"
+
+#: src/image_editor_window.cpp:3216
+#, c-format
+msgid "Layer: %s\nPos: (%d, %d)   Size: %d x %d px"
+msgstr "圖層: %s\n位置: (%d, %d)   尺寸: %d x %d 像素"
+
+#: src/image_editor_window.cpp:3224
+#, c-format
+msgid "%d px x %d px (%d ppi)"
+msgstr "%d 像素 x %d 像素 (%d ppi)"
+
+#: src/image_editor_window.cpp:3434
+msgid "Image Embed - Photoshop Editor"
+msgstr "圖片嵌入 - Photoshop 編輯器"
+
+#: src/image_editor_window.cpp:3518
+msgid "Background"
+msgstr "背景"
+
+#: src/image_editor_window.cpp:3524
+msgid "Open Embedded Image"
+msgstr "開啟已嵌入圖片"
+
+#: src/image_editor_window.cpp
+msgid "Image Embed — Photoshop Editor"
+msgstr "圖片嵌入 — Photoshop 編輯器"
+
+#: src/image_editor_window.cpp
+msgid "Photoshop — Aegisub Image Embed"
+msgstr "Photoshop — Aegisub 圖片嵌入"
+
+#: src/image_editor_window.cpp
+msgid "New File"
+msgstr "新增檔案"
+
+#: src/image_editor_window.cpp
+msgid "  Home"
+msgstr "  首頁"
+
+#: src/image_editor_window.cpp
+msgid "Supports PNG, JPEG, BMP, GIF, WebP  |  Output automatically folded using native Aegisub folds"
+msgstr "支援 PNG、JPEG、BMP、GIF、WebP  |  儲存後使用 Aegisub 原生摺疊預設收合"
+
+#: src/image_editor_window.cpp
+msgid "Quick Start & Recent"
+msgstr "快速開始與最近使用項"
+
+#: src/image_editor_window.cpp
+msgid "%d x %d px (Click to Edit)"
+msgstr "%d x %d 像素 (按一下編輯)"
+
+#: src/image_editor_window.cpp
+msgid "Transparent @ 72 ppi"
+msgstr "透明 @ 72 ppi"
+
+#: src/image_editor_window.cpp
+msgid "Untitled-1"
+msgstr "未命名-1"
+
+#: src/image_editor_window.cpp
+msgid "RGB Color   8 bit"
+msgstr "RGB 顏色   8 位"
+
+#: src/image_editor_window.cpp
+msgid "Free Transform:"
+msgstr "自由變換:"
+
+#: src/image_editor_window.cpp
+msgid "Rotate 90° Counter Clockwise"
+msgstr "逆時針旋轉 90°"
+
+#: src/image_editor_window.cpp
+msgid "90° CW"
+msgstr "順時針90°"
+
+#: src/image_editor_window.cpp
+msgid "90° CCW"
+msgstr "逆時針90°"
+
+#: src/image_editor_window.cpp
+msgid "✓ Commit (Enter)"
+msgstr "✓ 提交 (Enter)"
+
+#: src/image_editor_window.cpp
+msgid "✕ Cancel (Esc)"
+msgstr "✕ 取消 (Esc)"
+
+#: src/image_editor_window.cpp
+msgid "✓ Crop (Enter)"
+msgstr "✓ 裁切 (Enter)"
+
+#: src/image_editor_window.cpp
+msgid "180°"
+msgstr "180°"
+
+#: src/image_editor_window.cpp
+msgid "Distance:"
+msgstr "距離:"
+
+#: src/image_editor_window.cpp
+msgid "Stroke Size:"
+msgstr "描邊大小:"
+
+#: src/image_editor_window.cpp
+msgid "Stroke Opacity:"
+msgstr "描邊不透明度:"
+
+#: src/image_editor_window.cpp
+msgid "Overlay Opacity:"
+msgstr "疊加不透明度:"
+
+#: src/image_editor_window.cpp
+msgid "Glow Size:"
+msgstr "發光大小:"
+
+#: src/image_editor_window.cpp
+msgid "Glow Opacity:"
+msgstr "發光不透明度:"
+
+#: src/image_editor_window.cpp
+msgid "Angle (deg):"
+msgstr "角度 (度):"
+
+#: src/image_editor_window.cpp
+msgid "Amount:"
+msgstr "數量:"
+
+#: src/image_editor_window.cpp
+msgid "Amount (%):"
+msgstr "數量 (%):"
+
+#: src/image_editor_window.cpp
+msgid "Cell Size (px):"
+msgstr "單元格大小 (像素):"
+
+#: src/image_editor_window.cpp
+msgid "Space+Drag: Pan  |  Alt+Wheel: Zoom  |  Ctrl+S: Save & Embed"
+msgstr "空格+拖曳: 平移  |  Alt+滾輪: 縮放  |  Ctrl+S: 儲存並嵌入"
+
+#: src/image_editor_window.cpp
+msgid "Inserting and folding lines..."
+msgstr "正在插入並使用原生摺疊收合..."
+
+#: src/image_editor_window.cpp
+msgid "90° Clockwise"
+msgstr "90 度(順時針)"
+
+#: src/image_editor_window.cpp
+msgid "90° Counter Clockwise"
+msgstr "90 度(逆時針)"
+
+#: src/image_editor_dialogs.cpp
+msgid "Threshold:"
+msgstr "臨界值:"
+
+#: src/image_editor_window.cpp
+msgid "Photoshop - Aegisub Image Embed"
+msgstr "Photoshop - Aegisub 圖片嵌入"
+
+#: src/image_editor_window.cpp
+msgid "90 CW"
+msgstr "順時針 90 度"
+
+#: src/image_editor_window.cpp
+msgid "90 CCW"
+msgstr "逆時針 90 度"
+
+#: src/image_editor_window.cpp
+msgid "Commit (Enter)"
+msgstr "提交 (Enter)"
+
+#: src/image_editor_window.cpp
+msgid "Video Frame Reference"
+msgstr "影片影格參考"
+
+#: src/image_editor_view.cpp
+msgid "Reset View"
+msgstr "重設檢視"
+
+#: src/image_editor_align.cpp
+msgid "Distribute Layers"
+msgstr "分佈圖層"
+
+#: src/image_editor_align.cpp
+msgid "Align Layers"
+msgstr "對齊圖層"
+
+#: src/image_editor_align.cpp
+msgid "Automatic Alignment Reference"
+msgstr "自動選擇對齊基準"
+
+#: src/image_editor_align.cpp
+msgid "Align To Selected Layers"
+msgstr "對齊所選圖層"
+
+#: src/image_editor_align.cpp
+msgid "Align To Selection"
+msgstr "對齊選取範圍"
+
+#: src/image_editor_align.cpp
+msgid "Align To Canvas"
+msgstr "對齊畫布"
+
+#: src/image_editor_align.cpp
+msgid "Center on Both Axes"
+msgstr "水平與垂直置中"
+
+#: src/image_editor_align.cpp
+msgid "Distribute Left Edges"
+msgstr "依左邊緣分佈"
+
+#: src/image_editor_align.cpp
+msgid "Distribute Horizontal Centers"
+msgstr "水平置中分佈"
+
+#: src/image_editor_align.cpp
+msgid "Distribute Right Edges"
+msgstr "依右邊緣分佈"
+
+#: src/image_editor_align.cpp
+msgid "Distribute Top Edges"
+msgstr "依頂端分佈"
+
+#: src/image_editor_align.cpp
+msgid "Distribute Vertical Centers"
+msgstr "垂直置中分佈"
+
+#: src/image_editor_align.cpp
+msgid "Distribute Bottom Edges"
+msgstr "依底端分佈"
+
+#: src/image_editor_align.cpp
+msgid "Align Left Edges"
+msgstr "靠左對齊"
+
+#: src/image_editor_align.cpp
+msgid "Align Horizontal Centers"
+msgstr "水平置中對齊"
+
+#: src/image_editor_align.cpp
+msgid "Align Right Edges"
+msgstr "靠右對齊"
+
+#: src/image_editor_align.cpp
+msgid "Align Top Edges"
+msgstr "靠上對齊"
+
+#: src/image_editor_align.cpp
+msgid "Align Vertical Centers"
+msgstr "垂直置中對齊"
+
+#: src/image_editor_align.cpp
+msgid "Align Bottom Edges"
+msgstr "靠下對齊"
+
+#: src/image_editor_align.cpp
+msgid "Distribute Horizontal Spacing"
+msgstr "水平等距分佈"
+
+#: src/image_editor_align.cpp
+msgid "Distribute Vertical Spacing"
+msgstr "垂直等距分佈"
+
+#: src/image_editor_align.cpp
+msgid "Alignment and Distribution Options"
+msgstr "對齊與分佈選項"
+
+#: src/image_editor_brush.cpp
+msgid "Soft Round"
+msgstr "柔邊圓形"
+
+#: src/image_editor_brush.cpp
+msgid "Hard Round"
+msgstr "硬邊圓形"
+
+#: src/image_editor_brush.cpp
+msgid "Soft Round Low Flow"
+msgstr "柔邊圓形（低流量）"
+
+#: src/image_editor_brush.cpp
+msgid "Fine Liner"
+msgstr "勾線筆"
+
+#: src/image_editor_brush.cpp
+msgid "Flat Fan"
+msgstr "扁平扇形"
+
+#: src/image_editor_brush.cpp
+msgid "Calligraphy"
+msgstr "書法筆"
+
+#: src/image_editor_brush.cpp
+msgid "Chisel Tip"
+msgstr "斜切筆尖"
+
+#: src/image_editor_brush.cpp
+msgid "Highlighter"
+msgstr "螢光筆"
+
+#: src/image_editor_brush.cpp
+msgid "Dotted Line"
+msgstr "點線"
+
+#: src/image_editor_brush.cpp
+msgid "New Brush Preset"
+msgstr "新增筆刷預設集"
+
+#: src/image_editor_brush.cpp
+msgid "Update Brush Preset"
+msgstr "更新筆刷預設集"
+
+#: src/image_editor_brush.cpp
+msgid "Rename Brush"
+msgstr "重新命名筆刷"
+
+#: src/image_editor_brush.cpp
+msgid "Brush %d"
+msgstr "筆刷 %d"
+
+#: src/image_editor_brush.cpp
+msgid "A brush with this name already exists."
+msgstr "已有同名筆刷。"
+
+#: src/image_editor_brush.cpp
+msgid "Delete brush “%s”?"
+msgstr "刪除筆刷「%s」？"
+
+#: src/image_editor_brush.cpp
+msgid "Brush Presets"
+msgstr "筆刷預設集"
+
+#: src/image_editor_brush.cpp
+msgid "Delete Brush"
+msgstr "刪除筆刷"
+
+#: src/image_editor_brush.cpp
+msgid "Brush presets are read-only."
+msgstr "筆刷預設集為唯讀。"
+
+#: src/image_editor_brush.cpp
+msgid "Brush Tip Shape"
+msgstr "筆刷筆尖形狀"
+
+#: src/image_editor_brush.cpp
+msgid "Hardness"
+msgstr "硬度"
+
+#: src/image_editor_brush.cpp
+msgid "Roundness"
+msgstr "圓度"
+
+#: src/image_editor_brush.cpp
+msgid "Drag to rotate the tip. Drag a square handle to change roundness."
+msgstr "拖曳旋轉筆尖，拖曳方形控制點調整圓度。"
+
+#: src/image_editor_brush.cpp
+msgid "Spacing"
+msgstr "間距"
+
+#: src/image_editor_brush.cpp
+msgid "Mode"
+msgstr "模式"
+
+#: src/image_editor_brush.cpp
+msgid "Flow"
+msgstr "流量"
+
+#: src/image_editor_brush.cpp
+msgid "Brush Settings"
+msgstr "筆刷設定"
+
+#: src/image_editor_brush.cpp
+msgid "Could not save the brush presets."
+msgstr "無法儲存筆刷預設集。"
+
+#: src/image_editor_channels.cpp
+msgid "Duplicate Channel"
+msgstr "複製色版"
+
+#: src/image_editor_channels.cpp
+msgid "Rename Channel"
+msgstr "重新命名色版"
+
+#: src/image_editor_channels.cpp
+msgid "New Channel..."
+msgstr "新增色版..."
+
+#: src/image_editor_channels.cpp
+msgid "Duplicate Channel..."
+msgstr "複製色版..."
+
+#: src/image_editor_channels.cpp
+msgid "Rename Channel..."
+msgstr "重新命名色版..."
+
+#: src/image_editor_channels.cpp
+msgid "Delete Channel"
+msgstr "刪除色版"
+
+#: src/image_editor_channels.cpp
+msgid "Invert Channel"
+msgstr "反轉色版"
+
+#: src/image_editor_channels.cpp
+msgid "Replace Channel with Selection"
+msgstr "以選取範圍取代色版"
+
+#: src/image_editor_channels.cpp
+msgid "Load Channel as Selection"
+msgstr "將色版載入為選取範圍"
+
+#: src/image_editor_channels.cpp
+msgid "Toggle channel visibility"
+msgstr "切換色版可見性"
+
+#: src/image_editor_channels.cpp
+msgid "Ctrl-click to load, Shift to add, Alt to subtract, Shift+Alt to intersect."
+msgstr "按住 Ctrl 按一下以載入選取範圍，同時按 Shift 增加、Alt 減去、Shift+Alt 取交集。"
+
+#: src/image_editor_channels.cpp
+msgid "Save Selection as Channel"
+msgstr "將選取範圍儲存為色版"
+
+#: src/image_editor_channels.cpp
+msgid "Create a new channel"
+msgstr "建立新色版"
+
+#: src/image_editor_inpaint.cpp
+msgid "Content-Aware Fill"
+msgstr "內容感知填色"
+
+#: src/image_editor_inpaint.cpp
+msgid "Content-Aware Fill..."
+msgstr "內容感知填色..."
+
+#: src/image_editor_inpaint.cpp
+msgid "Select the area you want to fill first."
+msgstr "請先選取要填色的範圍。"
+
+#: src/image_editor_inpaint.cpp
+msgid "Unlock the layer mask before filling it."
+msgstr "請先解除圖層遮色片的鎖定。"
+
+#: src/image_editor_inpaint.cpp
+msgid "Computing fill..."
+msgstr "正在計算填色效果..."
+
+#: src/image_editor_inpaint.cpp
+msgid "Computing fill... %d%%"
+msgstr "正在計算填色效果... %d%%"
+
+#: src/image_editor_inpaint.cpp
+msgid "Unable to compute the fill. Try a smaller selection."
+msgstr "無法完成填色，請縮小選取範圍後重試。"
+
+#: src/image_editor_inpaint.cpp
+msgid "Add more unselected pixels to the sampling area."
+msgstr "請將選取範圍外的可見像素加入取樣區域。"
+
+#: src/image_editor_inpaint.cpp
+msgid "Drag to paint samples. Alt reverses the brush. Scroll to zoom."
+msgstr "拖曳塗繪取樣區域，按住 Alt 切換增減，滾輪縮放。"
+
+#: src/image_editor_inpaint.cpp
+msgid "Sampling Brush Tool"
+msgstr "取樣筆刷工具"
+
+#: src/image_editor_inpaint.cpp
+msgid "Sampling Area"
+msgstr "取樣區域"
+
+#: src/image_editor_inpaint.cpp
+msgid "Sampling Area Options"
+msgstr "取樣區域選項"
+
+#: src/image_editor_inpaint.cpp
+msgid "Show Sampling Area"
+msgstr "顯示取樣區域"
+
+#: src/image_editor_inpaint.cpp
+msgid "Reset Sampling Area"
+msgstr "重設取樣區域"
+
+#: src/image_editor_inpaint.cpp
+msgid "Entire Image"
+msgstr "整張影像"
+
+#: src/image_editor_inpaint.cpp
+msgid "Fill Settings"
+msgstr "填色設定"
+
+#: src/image_editor_inpaint.cpp
+msgid "Color Adaptation"
+msgstr "顏色調整"
+
+#: src/image_editor_inpaint.cpp
+msgid "Show Original"
+msgstr "顯示原圖"
+
+#: src/image_editor_inpaint.cpp
+msgid "Fit Selection"
+msgstr "縮放至選取範圍"
+
+#: src/image_editor_inpaint.cpp
+msgid "Current Layer"
+msgstr "目前圖層"
+
+#: src/image_editor_inpaint.cpp
+msgid "Mirror"
+msgstr "鏡射"
+
+#: src/image_editor_inpaint.cpp
+msgid "Auto"
+msgstr "自動"
+
+#: src/image_editor_inpaint.cpp
+msgid "Custom"
+msgstr "自訂"
+
+#: src/image_editor_inpaint.cpp
+msgid "Default"
+msgstr "預設"
+
+#: src/image_editor_inpaint.cpp
+msgid "Low"
+msgstr "低"
+
+#: src/image_editor_inpaint.cpp
+msgid "High"
+msgstr "高"
+
+#: src/image_editor_paths.cpp
+msgid "New Path"
+msgstr "新增路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Rename Path"
+msgstr "重新命名路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Rename Path..."
+msgstr "重新命名路徑..."
+
+#: src/image_editor_paths.cpp
+msgid "Duplicate Path"
+msgstr "複製路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Delete Path"
+msgstr "刪除路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Open Path"
+msgstr "開放路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Fill Path..."
+msgstr "填滿路徑..."
+
+#: src/image_editor_paths.cpp
+msgid "Fill Path with Foreground Color"
+msgstr "以前景色填滿路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Stroke Path with Brush"
+msgstr "以筆刷為路徑加上筆畫"
+
+#: src/image_editor_paths.cpp
+msgid "Make Work Path"
+msgstr "建立工作路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Make Work Path..."
+msgstr "建立工作路徑..."
+
+#: src/image_editor_paths.cpp
+msgid "Make Work Path from Selection"
+msgstr "從選取範圍建立工作路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Tolerance (px)"
+msgstr "容許度（像素）"
+
+#: src/image_editor_paths.cpp
+msgid "The selection is too complex. Smooth it or select a smaller region."
+msgstr "選取範圍過於複雜。請平滑選取範圍或縮小範圍。"
+
+#: src/image_editor_paths.cpp
+msgid "Paths Panel Menu"
+msgstr "路徑面板選單"
+
+#: src/image_editor_window.cpp
+msgid "Before Photoshop"
+msgstr "送往 Photoshop 前的圖層"
+
+#: src/image_editor_window.cpp
+msgid "Update Canvas from Photoshop"
+msgstr "以 Photoshop 結果更新目前畫布"
+
+#: src/image_editor_window.cpp
+msgid "Open Layers from Photoshop"
+msgstr "從 Photoshop 開啟分層文件"
+
+#: src/image_editor_window.cpp
+msgid "Aegisub has closed. Save the image project with Ctrl+Shift+S, then reopen it from Image Embed."
+msgstr "Aegisub 已關閉。請用 Ctrl+Shift+S 另存圖片專案，再從「圖片嵌入」開啟。"
+
+#: src/image_editor_doc.cpp
+msgid "Update from Photoshop"
+msgstr "從 Photoshop 更新"
+
+#: src/image_editor_view.cpp
+msgid "Edit Alpha Channel"
+msgstr "編輯 Alpha 色版"
+
+#: src/image_editor_dialogs.cpp
+msgid "Content-Aware"
+msgstr "內容感知"
+
+#: src/image_editor_window.cpp
+msgid "Aligned"
+msgstr "對齊"
+
+#: src/image_editor_window.cpp
+msgid "Update Canvas and Embed Photoshop Source"
+msgstr "更新畫布並嵌入 Photoshop 原稿"
+
+#: src/image_editor_window.cpp
+msgid "Open from Photoshop with Embedded Source"
+msgstr "從 Photoshop 開啟並嵌入原稿"
+
+#: src/image_editor_window.cpp
+msgid "Edit a Copy of the Source in Photoshop..."
+msgstr "在 Photoshop 中編輯原稿副本…"
+
+#: src/image_editor_window.cpp
+msgid "Export Embedded Photoshop Source"
+msgstr "匯出內嵌的 Photoshop 原稿"
+
+#: src/image_editor_window.cpp
+msgid "Remove Embedded Photoshop Source"
+msgstr "移除內嵌的 Photoshop 原稿"
+
+#: src/image_editor_window.cpp
+msgid "Embedded Photoshop Source"
+msgstr "內嵌的 Photoshop 原稿"
+
+#: src/image_editor_window.cpp
+msgid "Open Recent"
+msgstr "開啟最近使用的檔案"
+
+#: src/image_editor_window.cpp
+msgid "Remove from Recent"
+msgstr "從最近使用中移除"
+
+#: src/image_editor_window.cpp
+msgid "Clear Recent File List"
+msgstr "清除最近使用的檔案清單"
+
+#: src/image_editor_photoshop.cpp
+msgid "Cannot read the Photoshop source. The PSD copy must be 512 MiB or smaller."
+msgstr "無法讀取 Photoshop 原稿。PSD 副本大小上限為 512 MiB。"
+
+#: src/image_editor_files.cpp
+msgid "Save and open a copy of the embedded Photoshop source"
+msgstr "儲存並開啟內嵌的 Photoshop 原稿副本"
+
+#: src/image_editor_window.cpp
+msgid "Discover"
+msgstr "探索"
+
+#: src/image_editor_window.cpp
+msgid "Search tools and commands"
+msgstr "搜尋工具和指令"
+
+#: src/image_editor_window.cpp
+msgid "No results"
+msgstr "沒有符合的結果"
+
+#: src/image_editor_window.cpp
+msgid "Tools"
+msgstr "工具"
+
+#: src/image_editor_window.cpp
+msgid "Enable Layer Mask"
+msgstr "啟用圖層遮色片"
+
+#: src/image_editor_window.cpp
+msgid "Disable Layer Mask"
+msgstr "停用圖層遮色片"
+
+#: po/image-editor/messages.h
+msgid "Some Photoshop gradient fills were imported as pixel layers."
+msgstr "部分 Photoshop 漸層填色已讀入為像素圖層。"
+
+#: po/image-editor/messages.h
+msgid "New Frame"
+msgstr "新增框架"
+
+#: po/image-editor/messages.h
+msgid "Move Frame"
+msgstr "移動框架"
+
+#: po/image-editor/messages.h
+msgid "Resize Frame"
+msgstr "調整框架大小"
+
+#: po/image-editor/messages.h
+msgid "Place in Frame"
+msgstr "置入框架"
+
+#: po/image-editor/messages.h
+msgid "Move Frame Contents"
+msgstr "移動框架內容"
+
+#: po/image-editor/messages.h
+msgid "Quick Selection Tool"
+msgstr "快速選取工具"
+
+#: po/image-editor/messages.h
+msgid "Selection Brush"
+msgstr "選取範圍筆刷"
+
+#: po/image-editor/messages.h
+msgid "Selection Brush Tool"
+msgstr "選取範圍筆刷工具"
+
+#: src/image_editor_actions.cpp src/image_editor_fade.cpp
+msgid "Fade"
+msgstr "淡化"
+
+#: src/image_editor_actions.cpp src/image_editor_layer_commands.cpp
+msgid "Bring to Front"
+msgstr "移至最前"
+
+#: src/image_editor_actions.cpp src/image_editor_layer_commands.cpp
+msgid "Send to Back"
+msgstr "移至最後"
+
+#: src/image_editor_adjustments.cpp
+msgid "Gradient Fill"
+msgstr "漸層填色"
+
+#: src/image_editor_brush.cpp
+msgid "Hard Round Low Flow"
+msgstr "硬邊圓形（低流量）"
+
+#: src/image_editor_brush.cpp
+msgid "Soft Pastel"
+msgstr "軟粉彩"
+
+#: src/image_editor_brush.cpp
+msgid "Soft Wash"
+msgstr "柔和暈染"
+
+#: src/image_editor_brush.cpp
+msgid "Dashed Line"
+msgstr "虛線"
+
+#: src/image_editor_brush.cpp
+msgid "Dry Media Brushes"
+msgstr "乾式媒材筆刷"
+
+#: src/image_editor_brush.cpp
+msgid "General Brushes"
+msgstr "一般筆刷"
+
+#: src/image_editor_brush.cpp
+msgid "Wet Media Brushes"
+msgstr "濕式媒材筆刷"
+
+#: src/image_editor_brush.cpp
+msgid "Custom Brushes"
+msgstr "自訂筆刷"
+
+#: src/image_editor_brush.cpp
+msgid "Special Effects Brushes"
+msgstr "特殊效果筆刷"
+
+#: src/image_editor_brush.cpp
+msgid "Drag the arrow to rotate the tip or the dots to adjust roundness."
+msgstr "拖曳箭頭旋轉筆尖，拖曳圓點調整圓度。"
+
+#: src/image_editor_brush.cpp
+msgid "Recent Brushes"
+msgstr "最近使用的筆刷"
+
+#: src/image_editor_brush.cpp
+msgid "Search Brushes"
+msgstr "搜尋筆刷"
+
+#: src/image_editor_brush.cpp src/image_editor_magnetic.cpp
+msgid " px"
+msgstr " 像素"
+
+#: src/image_editor_brush.cpp
+msgid "Brush Preview Size"
+msgstr "筆刷預覽大小"
+
+#: src/image_editor_brush.cpp
+msgid "Brush Preset Options"
+msgstr "筆刷預設集選項"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Diameter: %d px"
+msgstr "直徑：%d 像素"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Hardness: %d%%"
+msgstr "硬度：%d%%"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Opacity: %d%%"
+msgstr "不透明度：%d%%"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Pulled String Mode"
+msgstr "拉繩模式"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Stroke Catch-up"
+msgstr "筆畫跟隨"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Catch-up on Stroke End"
+msgstr "筆畫結束時跟上"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Adjust for Zoom"
+msgstr "依縮放比例調整"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Symmetry Off"
+msgstr "關閉對稱"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Vertical Symmetry"
+msgstr "垂直對稱"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Horizontal Symmetry"
+msgstr "水平對稱"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Dual Axis Symmetry"
+msgstr "雙軸對稱"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Diagonal Symmetry"
+msgstr "對角線對稱"
+
+#: src/image_editor_brush_tools.cpp src/image_editor_paint.cpp
+msgid "Mode:"
+msgstr "模式："
+
+#: src/image_editor_brush_tools.cpp
+msgid "Use Pen Pressure for Opacity"
+msgstr "使用筆壓控制不透明度"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Enable Airbrush-Style Build-Up"
+msgstr "啟用噴槍疊加效果"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Smoothing:"
+msgstr "平滑："
+
+#: src/image_editor_brush_tools.cpp
+msgid "Smoothing Options"
+msgstr "平滑選項"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Use Pen Pressure for Size"
+msgstr "使用筆壓控制大小"
+
+#: src/image_editor_brush_tools.cpp
+msgid "Paint Symmetry"
+msgstr "對稱繪圖"
+
+#: src/image_editor_brush_tools.cpp src/image_editor_paint.cpp
+msgid "Alt+Click to pick source"
+msgstr "按住 Alt 並按一下以選取取樣來源"
+
+#: src/image_editor_canvas.cpp
+msgid "Single Row Marquee"
+msgstr "單列選取畫面"
+
+#: src/image_editor_canvas.cpp
+msgid "Single Column Marquee"
+msgstr "單欄選取畫面"
+
+#: src/image_editor_canvas_gradient.cpp
+msgid "Gradient Editor..."
+msgstr "漸層編輯器..."
+
+#: src/image_editor_canvas_gradient.cpp
+msgid "New Gradient Fill Layer..."
+msgstr "新增漸層填色圖層..."
+
+#: src/image_editor_canvas_gradient.cpp
+msgid "Edit Gradient Fill..."
+msgstr "編輯漸層填色..."
+
+#: src/image_editor_canvas_gradient.cpp
+msgid "Classic Gradient"
+msgstr "傳統漸層"
+
+#: src/image_editor_canvas_gradient.cpp
+msgid "Dither"
+msgstr "混色"
+
+#: src/image_editor_canvas_gradient.cpp src/image_editor_gradient.cpp
+msgid "Gradient Editor"
+msgstr "漸層編輯器"
+
+#: src/image_editor_canvas_gradient.cpp src/image_editor_gradient.cpp
+msgid "Presets"
+msgstr "預設集"
+
+#: src/image_editor_canvas_gradient.cpp src/image_editor_gradient.cpp
+msgid "Method:"
+msgstr "方法:"
+
+#: src/image_editor_canvas_gradient.cpp src/image_editor_gradient.cpp
+msgid "Classic"
+msgstr "傳統"
+
+#: src/image_editor_canvas_gradient.cpp src/image_editor_gradient.cpp
+msgid "Perceptual"
+msgstr "感知"
+
+#: src/image_editor_canvas_gradient.cpp
+msgid "Gradient Fill..."
+msgstr "漸層填色..."
+
+#: src/image_editor_canvas_menu.cpp
+msgid "Group: %s"
+msgstr "群組：%s"
+
+#: src/image_editor_canvas_menu.cpp
+msgid "New Layer..."
+msgstr "新增圖層..."
+
+#: src/image_editor_canvas_menu.cpp
+msgid "Blending Options..."
+msgstr "混合選項..."
+
+#: src/image_editor_canvas_menu.cpp src/image_editor_inspect.cpp
+msgid "3 by 3 Average"
+msgstr "3 × 3 平均"
+
+#: src/image_editor_canvas_menu.cpp src/image_editor_inspect.cpp
+msgid "5 by 5 Average"
+msgstr "5 × 5 平均"
+
+#: src/image_editor_canvas_menu.cpp src/image_editor_inspect.cpp
+msgid "Set Foreground Color"
+msgstr "設定前景色"
+
+#: src/image_editor_canvas_menu.cpp src/image_editor_inspect.cpp
+msgid "Set Background Color"
+msgstr "設定背景色"
+
+#: src/image_editor_canvas_menu.cpp src/image_editor_inspect.cpp
+msgid "Copy Color's Hex Code"
+msgstr "拷貝顏色的十六進位代碼"
+
+#: src/image_editor_canvas_menu.cpp src/image_editor_inspect.cpp
+msgid "Copy Color as HTML"
+msgstr "將顏色拷貝為 HTML"
+
+#: src/image_editor_canvas_menu.cpp src/image_editor_inspect.cpp
+msgid "Copy Color as RGB"
+msgstr "將顏色拷貝為 RGB"
+
+#: src/image_editor_canvas_menu.cpp
+msgid "Foreground Color..."
+msgstr "前景色..."
+
+#: src/image_editor_canvas_menu.cpp
+msgid "Background Color..."
+msgstr "背景色..."
+
+#: src/image_editor_canvas_menu.cpp
+msgid "Swap Foreground and Background Colors"
+msgstr "交換前景色和背景色"
+
+#: src/image_editor_canvas_menu.cpp
+msgid "Stroke Width..."
+msgstr "筆畫寬度..."
+
+#: src/image_editor_canvas_menu.cpp
+msgid "Corner Radius..."
+msgstr "圓角半徑..."
+
+#: src/image_editor_canvas_menu.cpp
+msgid "Number of Sides..."
+msgstr "邊數..."
+
+#: src/image_editor_canvas_menu.cpp
+msgid "Tolerance..."
+msgstr "容許度..."
+
+#: src/image_editor_canvas_menu.cpp
+msgid "Opacity..."
+msgstr "不透明度..."
+
+#: src/image_editor_canvas_menu.cpp src/image_editor_selection.cpp
+msgid "Fill..."
+msgstr "填滿..."
+
+#: src/image_editor_canvas_menu.cpp src/image_editor_selection.cpp
+msgid "Stroke..."
+msgstr "筆畫..."
+
+#: src/image_editor_canvas_menu.cpp
+msgid "New Type Layer Here..."
+msgstr "在此新增文字圖層..."
+
+#: src/image_editor_canvas_menu.cpp src/image_editor_inspect.cpp
+msgid "Could not copy the sampled color to the clipboard."
+msgstr "無法將取樣顏色拷貝到剪貼簿。"
+
+#: src/image_editor_crop.cpp
+msgid "Ratio"
+msgstr "比例"
+
+#: src/image_editor_crop.cpp
+msgid "W x H (px)"
+msgstr "寬 x 高（像素）"
+
+#: src/image_editor_crop.cpp
+msgid "Original Ratio"
+msgstr "原始比例"
+
+#: src/image_editor_crop.cpp
+msgid "Crop Grid"
+msgstr "格線"
+
+#: src/image_editor_crop.cpp
+msgid "Diagonal"
+msgstr "對角線"
+
+#: src/image_editor_crop.cpp
+msgid "Rule of Thirds"
+msgstr "三等分"
+
+#: src/image_editor_crop.cpp
+msgid "Triangle"
+msgstr "三角形"
+
+#: src/image_editor_crop.cpp
+msgid "Golden Ratio"
+msgstr "黃金比例"
+
+#: src/image_editor_crop.cpp
+msgid "Golden Spiral"
+msgstr "黃金螺旋"
+
+#: src/image_editor_crop.cpp
+msgid "Always Show Overlay"
+msgstr "永遠顯示覆疊"
+
+#: src/image_editor_crop.cpp
+msgid "Auto Show Overlay"
+msgstr "自動顯示覆疊"
+
+#: src/image_editor_crop.cpp
+msgid "Never Show Overlay"
+msgstr "永不顯示覆疊"
+
+#: src/image_editor_crop.cpp
+msgid "Cycle Overlay"
+msgstr "循環切換覆疊"
+
+#: src/image_editor_crop.cpp
+msgid "Cycle Orientation"
+msgstr "循環切換方向"
+
+#: src/image_editor_crop.cpp
+msgid "Middle Left"
+msgstr "左側置中"
+
+#: src/image_editor_crop.cpp
+msgid "Top Center"
+msgstr "上方置中"
+
+#: src/image_editor_crop.cpp
+msgid "Top Left"
+msgstr "左上"
+
+#: src/image_editor_crop.cpp
+msgid "Top Right"
+msgstr "右上"
+
+#: src/image_editor_crop.cpp
+msgid "Bottom Center"
+msgstr "下方置中"
+
+#: src/image_editor_crop.cpp
+msgid "Bottom Left"
+msgstr "左下"
+
+#: src/image_editor_crop.cpp
+msgid "Bottom Right"
+msgstr "右下"
+
+#: src/image_editor_crop.cpp
+msgid "Middle Right"
+msgstr "右側置中"
+
+#: src/image_editor_crop.cpp
+msgid "The output image or a retained layer is too large. Reduce the output dimensions or increase the crop area."
+msgstr "輸出影像或保留的圖層過大。請縮小輸出尺寸或擴大裁切區域。"
+
+#: src/image_editor_crop.cpp
+msgid "Crop and Straighten"
+msgstr "裁切並拉直"
+
+#: src/image_editor_crop.cpp
+msgid "Not enough memory to crop this image."
+msgstr "記憶體不足，無法裁切此影像。"
+
+#: src/image_editor_crop.cpp
+msgid "Straighten"
+msgstr "拉直"
+
+#: src/image_editor_crop.cpp
+msgid "Drag along a line that should be horizontal or vertical."
+msgstr "沿著應為水平或垂直的線條拖曳。"
+
+#: src/image_editor_crop.cpp
+msgid "Crop Overlay"
+msgstr "裁切覆疊"
+
+#: src/image_editor_crop.cpp
+msgid "Align Crop to Canvas"
+msgstr "將裁切框與畫布對齊"
+
+#: src/image_editor_crop.cpp
+msgid "Crop Shield Opacity"
+msgstr "裁切遮色不透明度"
+
+#: src/image_editor_crop.cpp
+msgid "Reset Crop"
+msgstr "重設裁切"
+
+#: src/image_editor_crop.cpp
+msgid "Cancel Crop"
+msgstr "取消裁切"
+
+#: src/image_editor_crop.cpp
+msgid "Apply Crop"
+msgstr "套用裁切"
+
+#: src/image_editor_crop.cpp
+msgid "Crop Preset"
+msgstr "裁切預設集"
+
+#: src/image_editor_crop.cpp
+msgid "Reset Straightening"
+msgstr "重設拉直角度"
+
+#: src/image_editor_crop.cpp
+msgid "Fit Crop Inside Image"
+msgstr "將裁切框調整到影像有效區域"
+
+#: src/image_editor_crop.cpp
+msgid "Set Crop to Selection"
+msgstr "將裁切框設為選取範圍"
+
+#: src/image_editor_crop.cpp
+msgid "Set Crop to Layer Bounds"
+msgstr "將裁切框設為圖層邊界"
+
+#: src/image_editor_dialogs.cpp
+msgid "cm"
+msgstr "公分"
+
+#: src/image_editor_dialogs.cpp
+msgid "in"
+msgstr "英吋"
+
+#: src/image_editor_dialogs.cpp
+msgid "mm"
+msgstr "公釐"
+
+#: src/image_editor_dialogs.cpp
+msgid "pc"
+msgstr "派卡"
+
+#: src/image_editor_dialogs.cpp
+msgid "pt"
+msgstr "點"
+
+#: src/image_editor_dialogs.cpp
+msgid "%s x %s %s @ %d ppi"
+msgstr "%s x %s %s @ %d ppi"
+
+#: src/image_editor_dialogs.cpp
+msgid "Could not save document presets."
+msgstr "無法儲存文件預設集。"
+
+#: src/image_editor_dialogs.cpp
+msgid "Preset Name"
+msgstr "預設集名稱"
+
+#: src/image_editor_dialogs.cpp
+msgid "Replace preset “%s”?"
+msgstr "要取代預設集「%s」嗎？"
+
+#: src/image_editor_dialogs.cpp
+msgid "Delete preset “%s”?"
+msgstr "要刪除預設集「%s」嗎？"
+
+#: src/image_editor_dialogs.cpp
+msgid "Delete Preset"
+msgstr "刪除預設集"
+
+#: src/image_editor_dialogs.cpp src/image_editor_view.cpp
+msgid "Picas"
+msgstr "派卡"
+
+#: src/image_editor_dialogs.cpp src/image_editor_view.cpp
+msgid "Points"
+msgstr "點"
+
+#: src/image_editor_dialogs.cpp
+msgid "Lock Ratio"
+msgstr "鎖定比例"
+
+#: src/image_editor_dialogs.cpp
+msgid "Square"
+msgstr "正方形"
+
+#: src/image_editor_dialogs.cpp
+msgid "Legal"
+msgstr "美國法律用紙"
+
+#: src/image_editor_dialogs.cpp
+msgid "Letter"
+msgstr "美國信紙"
+
+#: src/image_editor_dialogs.cpp
+msgid "Tabloid"
+msgstr "小報"
+
+#: src/image_editor_dialogs.cpp
+msgid "Poster"
+msgstr "海報"
+
+#: src/image_editor_dialogs.cpp
+msgid "Web Large"
+msgstr "大型網頁"
+
+#: src/image_editor_dialogs.cpp
+msgid "Web Medium"
+msgstr "中型網頁"
+
+#: src/image_editor_dialogs.cpp
+msgid "Banner"
+msgstr "橫幅"
+
+#: src/image_editor_dialogs.cpp
+msgid "Icon"
+msgstr "圖示"
+
+#: src/image_editor_dialogs.cpp
+msgid "Favicon"
+msgstr "網站圖示"
+
+#: src/image_editor_dialogs.cpp
+msgid "Thumbnail"
+msgstr "縮圖"
+
+#: src/image_editor_dialogs.cpp
+msgid "Could not save recent document settings."
+msgstr "無法儲存最近使用的文件設定。"
+
+#: src/image_editor_fade.cpp
+msgid "Fade %s"
+msgstr "淡化 %s"
+
+#: src/image_editor_frame.cpp
+msgid "The layer mask is completely black. Reveal part of the mask to create a frame."
+msgstr "圖層遮色片為全黑。請先在遮色片中顯示部分區域，再建立框架。"
+
+#: src/image_editor_frame.cpp src/image_editor_shape.cpp
+msgid "The layer limit has been reached."
+msgstr "已達到圖層數量上限。"
+
+#: src/image_editor_frame.cpp
+msgid "Frame %d"
+msgstr "框架 %d"
+
+#: src/image_editor_frame.cpp
+msgid "Replace Frame Contents"
+msgstr "取代框架內容"
+
+#: src/image_editor_frame.cpp
+msgid "Place..."
+msgstr "置入..."
+
+#: src/image_editor_frame.cpp
+msgid "Replace..."
+msgstr "取代..."
+
+#: src/image_editor_frame.cpp
+msgid "Rectangular Frame"
+msgstr "矩形框架"
+
+#: src/image_editor_frame.cpp
+msgid "Elliptical Frame"
+msgstr "橢圓框架"
+
+#: src/image_editor_frame.cpp
+msgid "Use Current Layer"
+msgstr "使用目前圖層"
+
+#: src/image_editor_frame.cpp
+msgid "Draw over an unlocked image to frame it. Clear this to create an empty frame."
+msgstr "在未鎖定的影像上繪製框架。取消勾選可建立空框架。"
+
+#: src/image_editor_frame.cpp
+msgid "Convert to Frame"
+msgstr "轉換為框架"
+
+#: src/image_editor_frame.cpp
+msgid "From Layer"
+msgstr "從圖層建立"
+
+#: src/image_editor_frame.cpp
+msgid "Frame from Selection"
+msgstr "從選取範圍建立框架"
+
+#: src/image_editor_frame.cpp
+msgid "From Selection"
+msgstr "從選取範圍建立"
+
+#: src/image_editor_frame.cpp
+msgid "Place or Replace Frame Contents"
+msgstr "置入或取代框架內容"
+
+#: src/image_editor_frame.cpp
+msgid "Fit"
+msgstr "符合"
+
+#: src/image_editor_frame.cpp
+msgid "Fit Content Proportionally"
+msgstr "依比例符合框架"
+
+#: src/image_editor_frame.cpp
+msgid "Fill Frame Proportionally"
+msgstr "依比例填滿框架"
+
+#: src/image_editor_frame.cpp
+msgid "Center Frame Contents"
+msgstr "將框架內容置中"
+
+#: src/image_editor_frame.cpp
+msgid "Flip Frame Contents Horizontal"
+msgstr "水平翻轉框架內容"
+
+#: src/image_editor_frame.cpp
+msgid "Flip Frame Contents Vertical"
+msgstr "垂直翻轉框架內容"
+
+#: src/image_editor_frame.cpp
+msgid "Clear Frame Contents"
+msgstr "清除框架內容"
+
+#: src/image_editor_frame.cpp
+msgid "Place in Frame..."
+msgstr "置入框架..."
+
+#: src/image_editor_frame.cpp
+msgid "Replace Frame Contents..."
+msgstr "取代框架內容..."
+
+#: src/image_editor_frame.cpp
+msgid "Actual Size"
+msgstr "實際大小"
+
+#: src/image_editor_gradient.cpp
+msgid "Start to End"
+msgstr "起始色至結束色"
+
+#: src/image_editor_gradient.cpp
+msgid "Start to Transparent"
+msgstr "起始色至透明"
+
+#: src/image_editor_gradient.cpp
+msgid "Black, White"
+msgstr "黑色、白色"
+
+#: src/image_editor_gradient.cpp
+msgid "Pink"
+msgstr "粉紅色"
+
+#: src/image_editor_gradient.cpp
+msgid "Violet"
+msgstr "紫羅蘭色"
+
+#: src/image_editor_gradient.cpp
+msgid "Sunset"
+msgstr "日落"
+
+#: src/image_editor_gradient.cpp
+msgid "Gold"
+msgstr "金色"
+
+#: src/image_editor_gradient.cpp
+msgid "Spectrum"
+msgstr "光譜"
+
+#: src/image_editor_gradient.cpp
+msgid "Select Stop Color"
+msgstr "選取色標顏色"
+
+#: src/image_editor_gradient.cpp
+msgid "Color:"
+msgstr "顏色:"
+
+#: src/image_editor_gradient.cpp
+msgid "Location:"
+msgstr "位置:"
+
+#: src/image_editor_gradient.cpp
+msgid "Delete"
+msgstr "刪除"
+
+#: src/image_editor_gradient.cpp
+msgid "Smoothness:"
+msgstr "平滑度:"
+
+#: src/image_editor_gradient.cpp
+msgid "Stops"
+msgstr "色標"
+
+#: src/image_editor_gradient.cpp
+msgid "Click above to add opacity stops or below to add color stops. Drag a diamond to adjust the midpoint."
+msgstr "按一下漸層上方可新增不透明度色標，按一下下方可新增顏色色標。拖曳菱形可調整中點。"
+
+#: src/image_editor_gradient.cpp
+msgid "degrees"
+msgstr "度"
+
+#: src/image_editor_gradient.cpp
+msgid "Gradient:"
+msgstr "漸層:"
+
+#: src/image_editor_gradient.cpp
+msgid "S&tyle:"
+msgstr "樣式(&T):"
+
+#: src/image_editor_gradient.cpp
+msgid "&Angle:"
+msgstr "角度(&A):"
+
+#: src/image_editor_gradient.cpp
+msgid "&Scale:"
+msgstr "縮放(&S):"
+
+#: src/image_editor_gradient.cpp
+msgid "&Reverse"
+msgstr "反轉(&R)"
+
+#: src/image_editor_gradient.cpp
+msgid "&Dither"
+msgstr "擴散(&D)"
+
+#: src/image_editor_gradient.cpp
+msgid "Align with &Layer"
+msgstr "與圖層對齊(&L)"
+
+#: src/image_editor_gradient.cpp
+msgid "Reset Alignment"
+msgstr "重設對齊"
+
+#: src/image_editor_gradient.cpp
+msgid "Fit to Document"
+msgstr "符合文件大小"
+
+#: src/image_editor_inpaint.cpp
+msgid "Delete and Fill Selection"
+msgstr "刪除並填滿選取範圍"
+
+#: src/image_editor_inpaint.cpp
+msgid "Choose an unlocked pixel layer or mask."
+msgstr "請選擇未鎖定的像素圖層或遮色片。"
+
+#: src/image_editor_inpaint.cpp
+msgid "No unselected source pixels are available on the current layer."
+msgstr "目前圖層的選取範圍外沒有可用於填滿的像素。"
+
+#: src/image_editor_inspect.cpp
+msgid "Alpha"
+msgstr "Alpha"
+
+#: src/image_editor_inspect.cpp
+msgid "11 by 11 Average"
+msgstr "11 × 11 平均"
+
+#: src/image_editor_inspect.cpp
+msgid "Sample Size"
+msgstr "取樣大小"
+
+#: src/image_editor_inspect.cpp
+msgid "Drag to pan. Ctrl-drag to zoom into an area. Double-click to fit."
+msgstr "拖曳平移檢視，按住 Ctrl 拖曳放大局部，按兩下以符合螢幕大小。"
+
+#: src/image_editor_inspect.cpp
+msgid "Drag across levels to measure a range. Right-click to reset."
+msgstr "拖曳選取色階範圍並檢視統計資料，按右鍵重設。"
+
+#: src/image_editor_inspect.cpp
+msgid "Click to use or copy the sampled color."
+msgstr "按一下以使用或複製取樣顏色。"
+
+#: src/image_editor_inspect.cpp
+msgid "No selection"
+msgstr "未建立選取範圍"
+
+#: src/image_editor_inspect.cpp
+msgid "Mean"
+msgstr "平均值"
+
+#: src/image_editor_inspect.cpp
+msgid "Std Dev"
+msgstr "標準差"
+
+#: src/image_editor_inspect.cpp
+msgid "Count"
+msgstr "數量"
+
+#: src/image_editor_inspect.cpp
+msgid "Share"
+msgstr "比例"
+
+#: src/image_editor_inspect.cpp
+msgid "Gray"
+msgstr "灰階"
+
+#: src/image_editor_inspect.cpp src/image_editor_window.cpp
+msgid "Info"
+msgstr "資訊"
+
+#: src/image_editor_layer_commands.cpp
+msgid "&Fill with %s-neutral color (white)"
+msgstr "填滿%s中性色(白色)(&F)"
+
+#: src/image_editor_layer_commands.cpp
+msgid "&Fill with %s-neutral color (black)"
+msgstr "填滿%s中性色(黑色)(&F)"
+
+#: src/image_editor_layer_commands.cpp
+msgid "&Fill with %s-neutral color (50%% gray)"
+msgstr "填滿%s中性色(50%% 灰)(&F)"
+
+#: src/image_editor_layer_commands.cpp
+msgid "(No neutral color exists for %s mode.)"
+msgstr "(%s模式沒有中性色。)"
+
+#: src/image_editor_layer_commands.cpp
+msgid "&Name:"
+msgstr "名稱(&N):"
+
+#: src/image_editor_layer_commands.cpp
+msgid "Use &Previous Layer to Create Clipping Mask"
+msgstr "使用前一個圖層建立剪裁遮色片(&P)"
+
+#: src/image_editor_layer_commands.cpp
+msgid "&Mode:"
+msgstr "模式(&M):"
+
+#: src/image_editor_layer_commands.cpp
+msgid "&Opacity:"
+msgstr "不透明度(&O):"
+
+#: src/image_editor_layer_commands.cpp
+msgid "Arrange"
+msgstr "排列"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Layer Mask from Transparency"
+msgstr "從透明度建立圖層遮色片"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Lock Layers"
+msgstr "鎖定圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Unlock Layers"
+msgstr "解除圖層鎖定"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Delete Selected Layers"
+msgstr "刪除選取的圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Delete Empty Layers"
+msgstr "刪除空白圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Delete Hidden Layers"
+msgstr "刪除隱藏圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "No empty layers can be deleted."
+msgstr "沒有可刪除的空白圖層。"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Delete the following layers and groups (%d)?"
+msgstr "要刪除下列圖層和群組（共 %d 項）嗎？"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "\n... and %d more"
+msgstr "\n……另有 %d 項"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Select All Layers at This Level"
+msgstr "選取所有同層級圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Select Visible Layers at This Level"
+msgstr "選取同層級的可見圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Select Clipping Group"
+msgstr "選取剪裁群組"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Select Active Layer Only"
+msgstr "僅選取目前圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Select Parent Group"
+msgstr "選取上層群組"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Select Group Contents"
+msgstr "選取群組內圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Group with Clipping Masks"
+msgstr "連同剪裁遮色片建立群組"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Expand All Groups"
+msgstr "展開所有圖層群組"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Collapse All Groups"
+msgstr "收合所有圖層群組"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Layer Selection and Groups"
+msgstr "圖層選取與群組"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Show Selected Layers"
+msgstr "顯示選取的圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Hide Selected Layers"
+msgstr "隱藏選取的圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Show Only Selected Layers"
+msgstr "僅顯示選取的圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Show All Layers at This Level"
+msgstr "顯示所有同層級圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Hide All Layers at This Level"
+msgstr "隱藏所有同層級圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Show Only Selected Layers at This Level"
+msgstr "在同層級中僅顯示選取的圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Show All Layers"
+msgstr "顯示所有圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Hide All Layers"
+msgstr "隱藏所有圖層"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Unlock Selected Layers"
+msgstr "解除選取圖層的鎖定"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Unlock All Layers"
+msgstr "解除所有圖層的鎖定"
+
+#: src/image_editor_layer_utilities.cpp
+msgid "Delete Layers"
+msgstr "刪除圖層"
+
+#: src/image_editor_magnetic.cpp
+msgid "Magnetic Lasso"
+msgstr "磁性套索"
+
+#: src/image_editor_magnetic.cpp src/image_editor_shape.cpp
+msgid "Width:"
+msgstr "寬度："
+
+#: src/image_editor_magnetic.cpp
+msgid "Frequency:"
+msgstr "頻率："
+
+#: src/image_editor_more_filters.cpp
+msgid "Applying..."
+msgstr "套用中..."
+
+#: src/image_editor_more_filters.cpp
+msgid "Effects"
+msgstr "效果"
+
+#: src/image_editor_more_filters.cpp
+msgid "Move Effect Up"
+msgstr "上移效果"
+
+#: src/image_editor_more_filters.cpp
+msgid "Move Effect Down"
+msgstr "下移效果"
+
+#: src/image_editor_more_filters.cpp
+msgid "New Effect Layer"
+msgstr "新增效果圖層"
+
+#: src/image_editor_more_filters.cpp
+msgid "Delete Effect Layer"
+msgstr "刪除效果圖層"
+
+#: src/image_editor_paint.cpp
+msgid "Alt-click an area of the image to set the healing source."
+msgstr "請先按住 Alt 鍵並按一下影像中的區域，設定修復筆刷的取樣來源。"
+
+#: src/image_editor_paint.cpp
+msgid "Healing Brush"
+msgstr "修復筆刷"
+
+#: src/image_editor_paint.cpp
+msgid "Background Swatch"
+msgstr "背景色票"
+
+#: src/image_editor_paint.cpp
+msgid "Continuous"
+msgstr "連續"
+
+#: src/image_editor_paint.cpp
+msgid "Once"
+msgstr "一次"
+
+#: src/image_editor_paint.cpp
+msgid "Sampling:"
+msgstr "取樣："
+
+#: src/image_editor_paint.cpp
+msgid "Protect Foreground Color"
+msgstr "保護前景色"
+
+#: src/image_editor_paint.cpp
+msgid "Load Brush After Each Stroke"
+msgstr "每次筆畫後載入筆刷"
+
+#: src/image_editor_paint.cpp
+msgid "Clean Brush After Each Stroke"
+msgstr "每次筆畫後清潔筆刷"
+
+#: src/image_editor_paint.cpp
+msgid "Wet:"
+msgstr "濕度："
+
+#: src/image_editor_paint.cpp
+msgid "Load:"
+msgstr "載入："
+
+#: src/image_editor_paint.cpp
+msgid "Mix:"
+msgstr "混合："
+
+#: src/image_editor_paint.cpp
+msgid "Diffusion:"
+msgstr "擴散："
+
+#: src/image_editor_paths.cpp
+msgid "Make Selection"
+msgstr "建立選取範圍"
+
+#: src/image_editor_paths.cpp
+msgid "Feather Radius"
+msgstr "羽化半徑"
+
+#: src/image_editor_paths.cpp
+msgid "Anti-aliased"
+msgstr "消除鋸齒"
+
+#: src/image_editor_paths.cpp
+msgid "Brush"
+msgstr "筆刷"
+
+#: src/image_editor_paths.cpp
+msgid "Pencil"
+msgstr "鉛筆"
+
+#: src/image_editor_paths.cpp
+msgid "Tool"
+msgstr "工具"
+
+#: src/image_editor_paths.cpp
+msgid "Transform Path"
+msgstr "變形路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Horizontal (px)"
+msgstr "水平（像素）"
+
+#: src/image_editor_paths.cpp
+msgid "Vertical (px)"
+msgstr "垂直（像素）"
+
+#: src/image_editor_paths.cpp
+msgid "Angle (°)"
+msgstr "角度 (°)"
+
+#: src/image_editor_paths.cpp
+msgid "Use a nonzero scale and keep the path within the supported coordinate range."
+msgstr "縮放比例必須大於或小於零，變形後的路徑座標須在支援範圍內。"
+
+#: src/image_editor_paths.cpp
+msgid "Reverse Path Direction"
+msgstr "反轉路徑方向"
+
+#: src/image_editor_paths.cpp
+msgid "Move Path..."
+msgstr "移動路徑..."
+
+#: src/image_editor_paths.cpp
+msgid "Transform Path..."
+msgstr "變形路徑..."
+
+#: src/image_editor_paths.cpp
+msgid "Flip Path Horizontal"
+msgstr "水平翻轉路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Flip Path Vertical"
+msgstr "垂直翻轉路徑"
+
+#: src/image_editor_paths.cpp
+msgid "Make Selection..."
+msgstr "建立選取範圍..."
+
+#: src/image_editor_paths.cpp
+msgid "Stroke Path..."
+msgstr "筆畫路徑..."
+
+#: src/image_editor_paths.cpp
+msgid "Move Anchor Point"
+msgstr "移動錨點"
+
+#: src/image_editor_paths.cpp src/image_editor_pen.cpp
+msgid "Move Direction Point"
+msgstr "移動方向點"
+
+#: src/image_editor_paths.cpp
+msgid "X (px)"
+msgstr "X（像素）"
+
+#: src/image_editor_paths.cpp
+msgid "Y (px)"
+msgstr "Y（像素）"
+
+#: src/image_editor_paths.cpp
+msgid "Add Anchor Point"
+msgstr "新增錨點"
+
+#: src/image_editor_paths.cpp
+msgid "Delete Segment"
+msgstr "刪除路徑區段"
+
+#: src/image_editor_paths.cpp
+msgid "Delete Anchor Point"
+msgstr "刪除錨點"
+
+#: src/image_editor_paths.cpp
+msgid "Convert to Corner Point"
+msgstr "轉換為角點"
+
+#: src/image_editor_paths.cpp
+msgid "Convert to Smooth Point"
+msgstr "轉換為平滑點"
+
+#: src/image_editor_paths.cpp
+msgid "Move Anchor Point..."
+msgstr "移動錨點..."
+
+#: src/image_editor_paths.cpp
+msgid "Set as First Anchor Point"
+msgstr "設為起始錨點"
+
+#: src/image_editor_paths.cpp
+msgid "Move Direction Point..."
+msgstr "移動方向點..."
+
+#: src/image_editor_paths.cpp
+msgid "Delete Direction Point"
+msgstr "刪除方向點"
+
+#: src/image_editor_paths.cpp
+msgid "This edit would move a direction point outside the supported coordinate range."
+msgstr "此編輯會使方向點座標超出支援範圍。"
+
+#: src/image_editor_paths.cpp src/image_editor_pen.cpp
+msgid "Convert Point"
+msgstr "轉換錨點"
+
+#: src/image_editor_pen.cpp
+msgid "The path is too complex or extends beyond the supported coordinates."
+msgstr "路徑過於複雜或超出支援的座標範圍。"
+
+#: src/image_editor_pen.cpp
+msgid "Freeform Pen"
+msgstr "任意鋼筆"
+
+#: src/image_editor_photoshop.cpp
+msgid "Adaptive Wide Angle"
+msgstr "自動調整廣角"
+
+#: src/image_editor_photoshop.cpp
+msgid "Camera Raw Filter"
+msgstr "Camera Raw 濾鏡"
+
+#: src/image_editor_photoshop.cpp
+msgid "Vanishing Point"
+msgstr "消失點"
+
+#: src/image_editor_photoshop.cpp
+msgid "Oil Paint"
+msgstr "油畫"
+
+#: src/image_editor_photoshop.cpp
+msgid "Select Subject"
+msgstr "選取主體"
+
+#: src/image_editor_photoshop.cpp
+msgid "Select Sky"
+msgstr "選取天空"
+
+#: src/image_editor_photoshop.cpp
+msgid "Remove Background"
+msgstr "移除背景"
+
+#: src/image_editor_photoshop.cpp
+msgid "Sky Replacement"
+msgstr "天空取代"
+
+#: src/image_editor_photoshop.cpp
+msgid "Photoshop could not run this command. You can continue editing the open copy in Photoshop."
+msgstr "Photoshop 無法執行此命令。你可以在 Photoshop 中繼續編輯已開啟的副本。"
+
+#: src/image_editor_photoshop.cpp
+msgid "The Photoshop document for this edit was closed. Start a new edit to try again."
+msgstr "本次編輯的 Photoshop 文件已關閉。請重新開始編輯。"
+
+#: src/image_editor_photoshop.cpp
+msgid "Make a selection in the Photoshop document, then try again."
+msgstr "請在 Photoshop 文件中建立選取範圍後再試一次。"
+
+#: src/image_editor_photoshop.cpp
+msgid "To import just the selection, the Photoshop canvas must match the editor's canvas size."
+msgstr "僅取回選取範圍時，Photoshop 畫布尺寸須與編輯器中的畫布一致。"
+
+#: src/image_editor_photoshop.cpp src/image_editor_window.cpp
+msgid "Edit in Photoshop"
+msgstr "完整 Photoshop 編輯"
+
+#: src/image_editor_photoshop.cpp
+msgid "Switch to Photoshop"
+msgstr "切換至 Photoshop"
+
+#: src/image_editor_photoshop.cpp
+msgid "Import Edits and Keep Source"
+msgstr "取回編輯結果並保留原稿"
+
+#: src/image_editor_photoshop.cpp
+msgid "Import Selection Only"
+msgstr "僅取回選取範圍"
+
+#: src/image_editor_photoshop.cpp
+msgid "Keep the selection active in Photoshop to import it onto the current layers. To bring back layer edits or masks, import the full document."
+msgstr "請在 Photoshop 中保留作用中的選取範圍，選擇「僅取回選取範圍」即可在目前的圖層上使用。若要同時取回圖層編輯或遮色片，請選擇「取回編輯結果並保留原稿」。"
+
+#: src/image_editor_photoshop.cpp
+msgid "Use any Photoshop tool or plug-in. Keep this document open, then return here to import your edits."
+msgstr "你可以使用 Photoshop 的所有工具和外掛程式。\n編輯完成後，請保持這份文件開啟，回到此視窗取回結果。"
+
+#: src/image_editor_photoshop.cpp
+msgid "Switching to Photoshop..."
+msgstr "正在切換至 Photoshop…"
+
+#: src/image_editor_photoshop.cpp
+msgid "Importing edits from Photoshop..."
+msgstr "正在從 Photoshop 取回編輯結果…"
+
+#: src/image_editor_photoshop.cpp
+msgid "Importing the selection from Photoshop..."
+msgstr "正在從 Photoshop 取回選取範圍…"
+
+#: src/image_editor_photoshop.cpp
+msgid "Complete the command in Photoshop..."
+msgstr "請在 Photoshop 中完成操作…"
+
+#: src/image_editor_quick_select.cpp
+msgid "Quick Selection"
+msgstr "快速選取"
+
+#: src/image_editor_quick_select.cpp
+msgid "Enhance Edge"
+msgstr "加強邊緣"
+
+#: src/image_editor_selection.cpp
+msgid "Select Stroke Color"
+msgstr "選擇筆畫顏色"
+
+#: src/image_editor_selection.cpp
+msgid "Location"
+msgstr "位置"
+
+#: src/image_editor_selection.cpp
+msgid "Preserve Transparency"
+msgstr "保留透明區域"
+
+#: src/image_editor_selection.cpp
+msgid "Select the area you want to stroke first."
+msgstr "請先選取要加上筆畫的區域。"
+
+#: src/image_editor_selection.cpp
+msgid "The stroke would exceed the maximum layer size."
+msgstr "加上筆畫後會超出圖層尺寸上限。"
+
+#: src/image_editor_selection.cpp
+msgid "Select Inverse"
+msgstr "選取反轉"
+
+#: src/image_editor_selection.cpp
+msgid "Feather..."
+msgstr "羽化..."
+
+#: src/image_editor_selection.cpp
+msgid "Last Filter Operation"
+msgstr "上次濾鏡操作"
+
+#: src/image_editor_selection.cpp src/image_editor_window.cpp
+msgid "Fade..."
+msgstr "淡化..."
+
+#: src/image_editor_shape.cpp
+msgid "Rounded Rectangle"
+msgstr "圓角矩形"
+
+#: src/image_editor_shape.cpp
+msgid "Ellipse"
+msgstr "橢圓"
+
+#: src/image_editor_shape.cpp
+msgid "Polygon"
+msgstr "多邊形"
+
+#: src/image_editor_shape.cpp
+msgid "Line"
+msgstr "直線"
+
+#: src/image_editor_shape.cpp
+msgid "Rectangle"
+msgstr "矩形"
+
+#: src/image_editor_shape.cpp
+msgid "Create %s"
+msgstr "建立%s"
+
+#: src/image_editor_shape.cpp
+msgid "Length:"
+msgstr "長度："
+
+#: src/image_editor_shape.cpp
+msgid "Angle:"
+msgstr "角度："
+
+#: src/image_editor_shape.cpp
+msgid "Height:"
+msgstr "高度："
+
+#: src/image_editor_shape.cpp
+msgid "From Center"
+msgstr "從中心"
+
+#: src/image_editor_shape.cpp
+msgid "Path"
+msgstr "路徑"
+
+#: src/image_editor_shape.cpp
+msgid "Shape Mode"
+msgstr "形狀模式"
+
+#: src/image_editor_shape.cpp
+msgid "Stroke Width"
+msgstr "筆畫寬度"
+
+#: src/image_editor_shape.cpp
+msgid "Hold Alt to toggle drawing from the center."
+msgstr "按住 Alt 可切換是否從中心繪製。"
+
+#: src/image_editor_shape.cpp
+msgid "Select an unlocked pixel layer or a layer mask to paint a shape."
+msgstr "請選取未鎖定的像素圖層或圖層遮色片以繪製形狀。"
+
+#: src/image_editor_shape.cpp
+msgid "Expanding this layer to the canvas would exceed the layer size limit."
+msgstr "將此圖層擴展至畫布範圍會超過圖層大小限制。"
+
+#: src/image_editor_shape.cpp
+msgid "This shape would exceed the path limit."
+msgstr "此形狀會超過路徑限制。"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Unassigned"
+msgstr "未指定"
+
+#: src/image_editor_shortcuts.cpp
+msgid "A command unavailable in this document"
+msgstr "目前文件中無法使用的命令"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Reassign %s to %s and remove the shortcut from the following commands?"
+msgstr "要將 %s 指定給「%s」，並從下列指令移除此快速鍵嗎？"
+
+#: src/image_editor_shortcuts.cpp
+msgid "This key is reserved. Press another shortcut."
+msgstr "此按鍵已保留，請按其他快速鍵。"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Currently assigned to %s"
+msgstr "目前指定給 %s"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Could not save the keyboard shortcuts."
+msgstr "無法儲存鍵盤快速鍵。"
+
+#: src/image_editor_shortcuts.cpp
+msgid "All Menus and Tools"
+msgstr "所有選單與工具"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Search commands or shortcuts"
+msgstr "搜尋指令或快速鍵"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Modified Only"
+msgstr "僅顯示已修改項目"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Command"
+msgstr "指令"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Shortcut"
+msgstr "快速鍵"
+
+#: src/image_editor_shortcuts.cpp
+msgid "New Shortcut"
+msgstr "新增快速鍵"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Press a shortcut"
+msgstr "按下快速鍵"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Accept"
+msgstr "接受"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Delete Shortcut"
+msgstr "刪除快速鍵"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Use Default"
+msgstr "使用預設值"
+
+#: src/image_editor_shortcuts.cpp
+msgid "Restore Defaults"
+msgstr "還原預設值"
+
+#: src/image_editor_type.cpp
+msgid "Punctuation"
+msgstr "標點符號"
+
+#: src/image_editor_type.cpp
+msgid "CJK Punctuation"
+msgstr "中日韓標點"
+
+#: src/image_editor_type.cpp
+msgid "Symbols"
+msgstr "符號"
+
+#: src/image_editor_type.cpp
+msgid "Arrows"
+msgstr "箭頭"
+
+#: src/image_editor_type.cpp
+msgid "Math Symbols"
+msgstr "數學符號"
+
+#: src/image_editor_type.cpp
+msgid "Currency Symbols"
+msgstr "貨幣符號"
+
+#: src/image_editor_type.cpp
+msgid "Insert Special Character"
+msgstr "插入特殊字元"
+
+#: src/image_editor_type.cpp
+msgid "The text search failed."
+msgstr "文字搜尋失敗。"
+
+#: src/image_editor_type.cpp
+msgid "No matching text found."
+msgstr "找不到符合的文字。"
+
+#: src/image_editor_type.cpp
+msgid "Search complete."
+msgstr "尋找完畢。"
+
+#: src/image_editor_type.cpp
+msgid "The replacement would leave a type layer empty."
+msgstr "取代後文字圖層將變成空白。"
+
+#: src/image_editor_type.cpp
+msgid "Updated type layers: %d"
+msgstr "已更新 %d 個文字圖層"
+
+#: src/image_editor_type.cpp
+msgid "Find and Replace Text"
+msgstr "尋找和取代文字"
+
+#: src/image_editor_type.cpp
+msgid "Replace Fonts"
+msgstr "取代字型"
+
+#: src/image_editor_type.cpp
+msgid "Font in Document"
+msgstr "文件中的字型"
+
+#: src/image_editor_type.cpp
+msgid "Replace With"
+msgstr "取代為"
+
+#: src/image_editor_type.cpp
+msgid "Find What"
+msgstr "尋找內容"
+
+#: src/image_editor_type.cpp
+msgid "Match"
+msgstr "符合的文字"
+
+#: src/image_editor_type.cpp
+msgid "Match Case"
+msgstr "區分大小寫"
+
+#: src/image_editor_type.cpp
+msgid "Editable Type Layers"
+msgstr "可編輯的文字圖層"
+
+#: src/image_editor_type.cpp
+msgid "Find Next"
+msgstr "尋找下一個"
+
+#: src/image_editor_type.cpp
+msgid "Replace"
+msgstr "取代"
+
+#: src/image_editor_type.cpp
+msgid "Replace All"
+msgstr "全部取代"
+
+#: src/image_editor_type.cpp
+msgid "The type layer has no visible pixels on the canvas."
+msgstr "畫布內沒有此文字圖層的可見像素。"
+
+#: src/image_editor_type.cpp
+msgid "Find and Replace Text..."
+msgstr "尋找和取代文字..."
+
+#: src/image_editor_type.cpp
+msgid "Replace Fonts..."
+msgstr "取代字型..."
+
+#: src/image_editor_type.cpp
+msgid "Load Type as Selection"
+msgstr "將文字載入為選取範圍"
+
+#: src/image_editor_type.cpp
+msgid "Create Work Path from Type..."
+msgstr "從文字建立工作路徑..."
+
+#: src/image_editor_type.cpp
+msgid "No editable type layers found."
+msgstr "找不到可編輯的文字圖層。"
+
+#: src/image_editor_ui_theme.h
+msgid "Magnetic Lasso Tool (L)"
+msgstr "磁性套索工具 (L)"
+
+#: src/image_editor_ui_theme.h
+msgid "Background Eraser Tool (E)"
+msgstr "背景橡皮擦工具 (E)"
+
+#: src/image_editor_ui_theme.h
+msgid "Color Replacement Tool (B)"
+msgstr "顏色取代工具 (B)"
+
+#: src/image_editor_ui_theme.h
+msgid "Mixer Brush Tool (B)"
+msgstr "混合器筆刷工具 (B)"
+
+#: src/image_editor_ui_theme.h
+msgid "Healing Brush Tool (J)"
+msgstr "修復筆刷工具 (J)"
+
+#: src/image_editor_ui_theme.h
+msgid "Quick Selection Tool (W)"
+msgstr "快速選取工具 (W)"
+
+#: src/image_editor_ui_theme.h
+msgid "Selection Brush Tool (L)"
+msgstr "選取範圍筆刷工具 (L)"
+
+#: src/image_editor_ui_theme.h
+msgid "Single Row Marquee Tool"
+msgstr "單列選取畫面工具"
+
+#: src/image_editor_ui_theme.h
+msgid "Single Column Marquee Tool"
+msgstr "單欄選取畫面工具"
+
+#: src/image_editor_ui_theme.h
+msgid "Direct Selection Tool (A)"
+msgstr "直接選取工具 (A)"
+
+#: src/image_editor_ui_theme.h
+msgid "Freeform Pen Tool (P)"
+msgstr "任意鋼筆工具 (P)"
+
+#: src/image_editor_ui_theme.h
+msgid "Add Anchor Point Tool (+)"
+msgstr "新增錨點工具 (+)"
+
+#: src/image_editor_ui_theme.h
+msgid "Delete Anchor Point Tool (-)"
+msgstr "刪除錨點工具 (-)"
+
+#: src/image_editor_ui_theme.h
+msgid "Convert Point Tool"
+msgstr "轉換錨點工具"
+
+#: src/image_editor_view.cpp
+msgid "Edit Guide"
+msgstr "編輯參考線"
+
+#: src/image_editor_view.cpp
+msgid "Guide Options..."
+msgstr "參考線選項..."
+
+#: src/image_editor_view.cpp
+msgid "Guide Options"
+msgstr "參考線選項"
+
+#: src/image_editor_view.cpp
+msgid "Guide Color"
+msgstr "參考線顏色"
+
+#: src/image_editor_view.cpp
+msgid "Smart Guide Color"
+msgstr "智慧型參考線顏色"
+
+#: src/image_editor_view.cpp
+msgid "Dashed Lines"
+msgstr "虛線"
+
+#: src/image_editor_view.cpp
+msgid "Lines"
+msgstr "實線"
+
+#: src/image_editor_view.cpp
+msgid "Move Selection"
+msgstr "移動選取範圍"
+
+#: src/image_editor_view.cpp
+msgid "Edit Guide..."
+msgstr "編輯參考線..."
+
+#: src/image_editor_view.cpp
+msgid "Make Horizontal"
+msgstr "改為水平參考線"
+
+#: src/image_editor_view.cpp
+msgid "Make Vertical"
+msgstr "改為垂直參考線"
+
+#: src/image_editor_view.cpp
+msgid "Clear Horizontal Guides"
+msgstr "清除水平參考線"
+
+#: src/image_editor_view.cpp
+msgid "Clear Vertical Guides"
+msgstr "清除垂直參考線"
+
+#: src/image_editor_window.cpp
+msgid "Photoshop Tools"
+msgstr "Photoshop 原生工具"
+
+#: src/image_editor_window.cpp
+msgid "Continue Editing Source in Photoshop..."
+msgstr "在 Photoshop 中繼續編輯原稿..."
+
+#: src/image_editor_window.cpp
+msgid "Restore Hidden Quick Items"
+msgstr "還原隱藏的快速項目"
+
+#: src/image_editor_window.cpp
+msgid "Navigator"
+msgstr "導覽器"
+
+#: src/image_editor_window.cpp
+msgid "Histogram"
+msgstr "色階分佈圖"
+
+#: src/image_editor_window.cpp
+msgid "Restore"
+msgstr "還原"
+
+#: src/image_editor_actions.cpp:122 src/image_editor_canvas_menu.cpp:95 src/image_editor_doc.cpp:1396 src/image_editor_window.cpp:967 src/image_editor_window.cpp:3379
+msgid "Duplicate Layers"
+msgstr "複製圖層"
+
+#: src/image_editor_actions.cpp:138 src/image_editor_doc.cpp:1598 src/image_editor_layer_commands.cpp:304
+msgid "Merge Layers"
+msgstr "合併圖層"
+
+#: src/image_editor_export.cpp:384
+msgid "Empty after trimming"
+msgstr "裁切後影像為空"
+
+#: src/image_editor_export.cpp:384
+msgid "No layers to export"
+msgstr "沒有可匯出的圖層"
+
+#: src/image_editor_export.cpp:499
+msgid "Choose an export folder"
+msgstr "選取匯出資料夾"
+
+#: src/image_editor_export.cpp:509
+msgid "Choose an existing export folder."
+msgstr "請選取已有的匯出資料夾。"
+
+#: src/image_editor_export.cpp:538
+msgid "Export cancelled."
+msgstr "已取消匯出。"
+
+#: src/image_editor_export.cpp:540
+#, c-format
+msgid "Exported %d of %d files."
+msgstr "已匯出 %d 個檔案，共 %d 個。"
+
+#: src/image_editor_export.cpp:541
+#, c-format
+msgid "Skipped %d empty images."
+msgstr "已跳過 %d 張空白影像。"
+
+#: src/image_editor_export.cpp:573
+msgid "Selected Layers"
+msgstr "選取的圖層"
+
+#: src/image_editor_export.cpp:573
+msgid "Visible Layers Only"
+msgstr "僅可見圖層"
+
+#: src/image_editor_export.cpp:575
+msgid "Export each top-level group as one image"
+msgstr "將每個頂層群組匯出為一張影像"
+
+#: src/image_editor_export.cpp:584
+msgid "File name prefix"
+msgstr "檔名字首"
+
+#: src/image_editor_export.cpp:588
+msgid "Choose on export"
+msgstr "匯出時選取"
+
+#: src/image_editor_export.cpp:589
+msgid "Browse..."
+msgstr "瀏覽..."
+
+#: src/image_editor_export.cpp:591
+msgid "Destination Folder"
+msgstr "目標資料夾"
+
+#: src/image_editor_export.cpp:601
+msgid "Lossless"
+msgstr "無損"
+
+#: src/image_editor_export.cpp:602
+msgid "Format"
+msgstr "格式"
+
+#: src/image_editor_export.cpp:607
+msgid "Quality"
+msgstr "品質"
+
+#: src/image_editor_export.cpp:609
+msgid "Compression"
+msgstr "壓縮級別"
+
+#: src/image_editor_export.cpp:679
+msgid "Actual pixels (100%)"
+msgstr "實際像素 (100%)"
+
+#: src/image_editor_export.cpp:690
+msgid "Clipped layers export with their base.\nGroups include visible layers and adjustments.\nTrimming skips empty images."
+msgstr "剪貼圖層隨基底圖層一起匯出。\n匯出圖層群組時包含群組內的可見圖層及調整效果。\n裁切透明像素時會跳過空白影像。"
+
+#: src/image_editor_export.cpp:700
+msgid "Layers to Files"
+msgstr "圖層到檔案"
+
+#: src/image_editor_export.cpp:719
+msgid "Export"
+msgstr "匯出"
+
+#: src/image_editor_fill.cpp:167
+msgid "Enter a valid pattern name without file path characters."
+msgstr "請輸入有效的圖樣名稱，名稱中不能包含路徑字元。"
+
+#: src/image_editor_fill.cpp:169
+msgid "A pattern with that name already exists."
+msgstr "已存在同名圖樣。"
+
+#: src/image_editor_fill.cpp:567
+msgid "Could not load the selected pattern."
+msgstr "無法載入所選圖樣。"
+
+#: src/image_editor_fill.cpp:568
+msgid "The fill would exceed the maximum layer size."
+msgstr "填色後圖層將超過最大尺寸。"
+
+#: src/image_editor_fill.cpp:616 src/image_editor_fill.cpp:704
+msgid "Rename Pattern"
+msgstr "重新命名圖樣"
+
+#: src/image_editor_fill.cpp:625
+msgid "Could not rename the pattern."
+msgstr "無法重新命名圖樣。"
+
+#: src/image_editor_fill.cpp:638 src/image_editor_fill.cpp:705
+msgid "Delete Pattern"
+msgstr "刪除圖樣"
+
+#: src/image_editor_fill.cpp:638
+#, c-format
+msgid "Delete pattern “%s”?"
+msgstr "要刪除圖樣「%s」嗎？"
+
+#: src/image_editor_fill.cpp:646
+msgid "Could not delete the pattern."
+msgstr "無法刪除圖樣。"
+
+#: src/image_editor_fill.cpp:690 src/image_editor_fill.cpp:700
+msgid "Custom Pattern"
+msgstr "自定圖樣"
+
+#: src/image_editor_fill.cpp:692 src/image_editor_fill.cpp:693
+msgid "Choose Pattern"
+msgstr "選取圖樣"
+
+#: src/image_editor_fill.cpp:867 src/image_editor_fill.cpp:882
+msgid "Define Pattern"
+msgstr "定義圖樣"
+
+#: src/image_editor_fill.cpp:867
+msgid "Select an area with visible pixels to define a pattern."
+msgstr "請選取有可見像素的區域來定義圖樣。"
+
+#: src/image_editor_fill.cpp:873
+#, c-format
+msgid "Pattern %d"
+msgstr "圖樣 %d"
+
+#: src/image_editor_fill.cpp:875
+msgid "Pattern Name"
+msgstr "圖樣名稱"
+
+#: src/image_editor_fill.cpp:882
+msgid "Could not save the pattern."
+msgstr "無法儲存圖樣。"
+
+#: src/image_editor_gradient.cpp:113
+msgid "Basics"
+msgstr "基礎"
+
+#: src/image_editor_gradient.cpp:131
+msgid "Spotlight"
+msgstr "聚光燈"
+
+#: src/image_editor_gradient.cpp:132
+msgid "Edge Shadow"
+msgstr "邊緣陰影"
+
+#: src/image_editor_gradient.cpp:134
+msgid "Cool Colors"
+msgstr "冷色"
+
+#: src/image_editor_gradient.cpp:138
+msgid "Lagoon"
+msgstr "潟湖"
+
+#: src/image_editor_gradient.cpp:139
+msgid "Northern Lights"
+msgstr "北極光"
+
+#: src/image_editor_gradient.cpp:140
+msgid "Lilac Mist"
+msgstr "丁香薄霧"
+
+#: src/image_editor_gradient.cpp:141
+msgid "Warm Colors"
+msgstr "暖色"
+
+#: src/image_editor_gradient.cpp:144
+msgid "Coral"
+msgstr "珊瑚色"
+
+#: src/image_editor_gradient.cpp:145
+msgid "Amber"
+msgstr "琥珀色"
+
+#: src/image_editor_gradient.cpp:146
+msgid "Peach"
+msgstr "蜜桃色"
+
+#: src/image_editor_gradient.cpp:147
+msgid "Embers"
+msgstr "餘燼"
+
+#: src/image_editor_gradient.cpp:148
+msgid "Metals"
+msgstr "金屬"
+
+#: src/image_editor_gradient.cpp:150
+msgid "Silver"
+msgstr "銀色"
+
+#: src/image_editor_gradient.cpp:151
+msgid "Copper"
+msgstr "銅色"
+
+#: src/image_editor_gradient.cpp:152
+msgid "Rose Gold"
+msgstr "玫瑰金"
+
+#: src/image_editor_gradient.cpp:153
+msgid "Steel"
+msgstr "鋼色"
+
+#: src/image_editor_gradient.cpp:154
+msgid "Chrome"
+msgstr "鉻色"
+
+#: src/image_editor_gradient.cpp:189 src/image_editor_gradient.cpp:339
+msgid "Custom Gradients"
+msgstr "自訂漸層"
+
+#: src/image_editor_gradient.cpp:313 src/image_editor_gradient.cpp:418 src/image_editor_gradient.cpp:602 src/image_editor_gradient.cpp:1500
+msgid "Gradient Presets"
+msgstr "漸層預設"
+
+#: src/image_editor_gradient.cpp:455
+msgid "Could not save the gradient presets. Reopen the preset list and try again."
+msgstr "無法儲存漸層預設。請重新開啟預設清單後重試。"
+
+#: src/image_editor_gradient.cpp:468 src/image_editor_gradient.cpp:562
+#, c-format
+msgid "The library can hold up to %d custom gradients."
+msgstr "漸層庫最多可容納 %d 個自訂漸層。"
+
+#: src/image_editor_gradient.cpp:470 src/image_editor_gradient.cpp:688
+msgid "New Gradient Preset"
+msgstr "新增漸層預設"
+
+#: src/image_editor_gradient.cpp:470
+msgid "Rename Gradient"
+msgstr "重新命名漸層"
+
+#: src/image_editor_gradient.cpp:477
+#, c-format
+msgid "Gradient %d"
+msgstr "漸層 %d"
+
+#: src/image_editor_gradient.cpp:480 src/image_editor_gradient.cpp:482
+msgid "Name:"
+msgstr "名稱:"
+
+#: src/image_editor_gradient.cpp:496 src/image_editor_gradient.cpp:498
+msgid "Group:"
+msgstr "群組:"
+
+#: src/image_editor_gradient.cpp:497
+msgid "Choose a group or type a new group name."
+msgstr "選取一個群組，或輸入新群組名。"
+
+#: src/image_editor_gradient.cpp:525
+msgid "Group names can contain up to 128 characters."
+msgstr "群組名最多可包含 128 個字元。"
+
+#: src/image_editor_gradient.cpp:535
+msgid "A gradient with this name already exists in the group."
+msgstr "該群組中已有同名漸層。"
+
+#: src/image_editor_gradient.cpp:553 src/image_editor_gradient.cpp:566
+msgid "Import Gradients"
+msgstr "匯入漸層"
+
+#: src/image_editor_gradient.cpp:553 src/image_editor_gradient.cpp:590
+msgid "Photoshop Gradients (*.grd)|*.grd"
+msgstr "Photoshop 漸層 (*.grd)|*.grd"
+
+#: src/image_editor_gradient.cpp:557
+msgid "Could not read the gradient file."
+msgstr "無法讀取漸層檔案。"
+
+#: src/image_editor_gradient.cpp:559
+msgid "This file is not a supported Photoshop GRD v5 gradient library."
+msgstr "該檔案的格式不受支援，請選取 Photoshop GRD 第 5 版漸層庫。"
+
+#: src/image_editor_gradient.cpp:560
+msgid "The file contains no solid gradients."
+msgstr "該檔案中沒有實底漸層。"
+
+#: src/image_editor_gradient.cpp:564
+#, c-format
+msgid "Import %d solid gradients and skip %d unsupported noise gradients?"
+msgstr "要匯入 %d 個實底漸層並跳過 %d 個不支援的雜訊漸層嗎？"
+
+#: src/image_editor_gradient.cpp:589 src/image_editor_gradient.cpp:594
+msgid "Could not save the gradient file."
+msgstr "無法儲存漸層檔案。"
+
+#: src/image_editor_gradient.cpp:590
+msgid "Export Gradients"
+msgstr "匯出漸層"
+
+#: src/image_editor_gradient.cpp:601
+#, c-format
+msgid "Delete gradient “%s”?"
+msgstr "要刪除漸層「%s」嗎？"
+
+#: src/image_editor_gradient.cpp:621
+msgid "Thumbnails"
+msgstr "縮圖"
+
+#: src/image_editor_gradient.cpp:622
+msgid "List"
+msgstr "清單"
+
+#: src/image_editor_gradient.cpp:625
+msgid "New Gradient Preset..."
+msgstr "新增漸層預設..."
+
+#: src/image_editor_gradient.cpp:626
+msgid "Update Gradient Preset"
+msgstr "更新漸層預設"
+
+#: src/image_editor_gradient.cpp:627
+msgid "Rename Gradient..."
+msgstr "重新命名漸層..."
+
+#: src/image_editor_gradient.cpp:628 src/image_editor_gradient.cpp:692
+msgid "Delete Gradient"
+msgstr "刪除漸層"
+
+#: src/image_editor_gradient.cpp:630
+msgid "Import Gradients..."
+msgstr "匯入漸層..."
+
+#: src/image_editor_gradient.cpp:631
+msgid "Export Selected Gradient..."
+msgstr "匯出所選漸層..."
+
+#: src/image_editor_gradient.cpp:632
+msgid "Export Custom Gradients..."
+msgstr "匯出自訂漸層..."
+
+#: src/image_editor_gradient.cpp:685 src/image_editor_gradient.cpp:686
+msgid "Search Gradients"
+msgstr "搜尋漸層"
+
+#: src/image_editor_gradient.cpp:690
+msgid "Gradient presets are read-only."
+msgstr "漸層預設為唯讀。"
+
+#: src/image_editor_gradient.cpp:695
+msgid "Gradient Preset Options"
+msgstr "漸層預設選項"
+
+#: src/image_editor_inpaint.cpp:936 src/image_editor_patch.cpp:407 src/image_editor_patch.cpp:599
+msgid "Patch Tool"
+msgstr "修補工具"
+
+#: src/image_editor_measure.cpp:164
+msgid "Drag to measure. Hold Shift for 45 degree steps. Alt-drag an endpoint for a second arm."
+msgstr "拖曳測量，按住 Shift 以 45° 為增量。按住 Alt 拖曳端點可測量夾角。"
+
+#: src/image_editor_measure.cpp:205
+msgid "Copy"
+msgstr "複製"
+
+#: src/image_editor_measure.cpp:205
+msgid "Could not copy measurements to the clipboard."
+msgstr "無法將測量資料複製到剪貼簿。"
+
+#: src/image_editor_measure.cpp:209 src/image_editor_measure.cpp:801
+#, c-format
+msgid "Count Group %d"
+msgstr "計數群組 %d"
+
+#: src/image_editor_measure.cpp:327 src/image_editor_measure.cpp:538
+msgid "Color Sampler"
+msgstr "顏色取樣器"
+
+#: src/image_editor_measure.cpp:342 src/image_editor_measure.cpp:715
+msgid "Copy All Samples"
+msgstr "複製全部取樣值"
+
+#: src/image_editor_measure.cpp:343 src/image_editor_measure.cpp:718
+msgid "Clear All"
+msgstr "全部清除"
+
+#: src/image_editor_measure.cpp:358 src/image_editor_measure.cpp:703
+msgid "Copy Measurement"
+msgstr "複製測量結果"
+
+#: src/image_editor_measure.cpp:360
+msgid "Preview straightening in the Crop tool using the first line."
+msgstr "使用第一條測量線，在裁切工具中預覽拉直效果。"
+
+#: src/image_editor_measure.cpp:365
+msgid "Count Group"
+msgstr "計數群組"
+
+#: src/image_editor_measure.cpp:368 src/image_editor_measure.cpp:729
+msgid "Show Count Group"
+msgstr "顯示計數群組"
+
+#: src/image_editor_measure.cpp:370 src/image_editor_measure.cpp:726
+msgid "New Count Group..."
+msgstr "新增計數群組..."
+
+#: src/image_editor_measure.cpp:372 src/image_editor_measure.cpp:728
+msgid "Delete Count Group"
+msgstr "刪除計數群組"
+
+#: src/image_editor_measure.cpp:374 src/image_editor_measure.cpp:733
+msgid "Clear Count Group"
+msgstr "清除目前群組的計數"
+
+#: src/image_editor_measure.cpp:375 src/image_editor_measure.cpp:797
+msgid "Count Color"
+msgstr "計數顏色"
+
+#: src/image_editor_measure.cpp:390
+msgid "Marker Size"
+msgstr "標記大小"
+
+#: src/image_editor_measure.cpp:391
+msgid "Label Size"
+msgstr "標籤大小"
+
+#: src/image_editor_measure.cpp:444
+msgid "Click to add up to 10 samplers. Alt-click to remove."
+msgstr "按一下新增取樣點，最多 10 個。按住 Alt 按一下可移除。"
+
+#: src/image_editor_measure.cpp:467
+#, c-format
+msgid "Count: %d   Total: %d"
+msgstr "計數：%d   總計：%d"
+
+#: src/image_editor_measure.cpp:537
+msgid "You can place up to 10 color samplers. Alt-click a sampler to remove it."
+msgstr "最多可放置 10 個顏色取樣點。按住 Alt 按一下取樣點可將其移除。"
+
+#: src/image_editor_measure.cpp:706
+msgid "Remove Second Arm"
+msgstr "移除第二條測量線"
+
+#: src/image_editor_measure.cpp:707
+msgid "Clear Measurement"
+msgstr "清除測量線"
+
+#: src/image_editor_measure.cpp:717
+msgid "Delete Sampler"
+msgstr "刪除取樣點"
+
+#: src/image_editor_measure.cpp:727
+msgid "Rename Count Group..."
+msgstr "重新命名計數群組..."
+
+#: src/image_editor_measure.cpp:730
+msgid "Count Color..."
+msgstr "計數顏色..."
+
+#: src/image_editor_measure.cpp:732
+msgid "Remove Count Marker"
+msgstr "移除計數標記"
+
+#: src/image_editor_measure.cpp:735
+msgid "Clear All Counts"
+msgstr "清除所有計數"
+
+#: src/image_editor_measure.cpp:801
+msgid "New Count Group"
+msgstr "新增計數群組"
+
+#: src/image_editor_measure.cpp:818
+msgid "Rename Count Group"
+msgstr "重新命名計數群組"
+
+#: src/image_editor_more_filters.cpp:203 src/image_editor_more_filters.cpp:1982 src/image_editor_more_filters.cpp:2100
+msgid "Blur Gallery"
+msgstr "模糊畫廊"
+
+#: src/image_editor_more_filters.cpp:204
+msgid "Texture"
+msgstr "紋理"
+
+#: src/image_editor_more_filters.cpp:219
+msgid "Transition (%)"
+msgstr "過渡範圍 (%)"
+
+#: src/image_editor_more_filters.cpp:252
+msgid "Shear"
+msgstr "切變"
+
+#: src/image_editor_more_filters.cpp:252
+msgid "Top Offset (%)"
+msgstr "頂部位移 (%)"
+
+#: src/image_editor_more_filters.cpp:253
+msgid "Bottom Offset (%)"
+msgstr "底部位移 (%)"
+
+#: src/image_editor_more_filters.cpp:253
+msgid "Middle Offset (%)"
+msgstr "中部位移 (%)"
+
+#: src/image_editor_more_filters.cpp:255
+msgid "Ocean Ripple"
+msgstr "海洋波紋"
+
+#: src/image_editor_more_filters.cpp:256
+msgid "Ripple Magnitude"
+msgstr "波紋幅度"
+
+#: src/image_editor_more_filters.cpp:256
+msgid "Ripple Size"
+msgstr "波紋大小"
+
+#: src/image_editor_more_filters.cpp:257
+msgid "Diffuse Glow"
+msgstr "擴散亮光"
+
+#: src/image_editor_more_filters.cpp:257
+msgid "Graininess"
+msgstr "粒度"
+
+#: src/image_editor_more_filters.cpp:258
+msgid "Clear Amount"
+msgstr "清晰程度"
+
+#: src/image_editor_more_filters.cpp:258
+msgid "Glow Amount"
+msgstr "發光量"
+
+#: src/image_editor_more_filters.cpp:271
+msgid "Grain Size"
+msgstr "顆粒大小"
+
+#: src/image_editor_more_filters.cpp:271
+msgid "Mezzotint"
+msgstr "銅版雕刻"
+
+#: src/image_editor_more_filters.cpp:272 src/image_editor_more_filters.cpp:292
+msgid "Stroke Length"
+msgstr "描邊長度"
+
+#: src/image_editor_more_filters.cpp:279
+msgid "Stylization"
+msgstr "樣式化"
+
+#: src/image_editor_more_filters.cpp:280
+msgid "Bristle Detail"
+msgstr "筆刷細節"
+
+#: src/image_editor_more_filters.cpp:280
+msgid "Cleanliness"
+msgstr "清潔度"
+
+#: src/image_editor_more_filters.cpp:281
+msgid "Shine"
+msgstr "閃亮"
+
+#: src/image_editor_more_filters.cpp:291
+msgid "Darkness"
+msgstr "暗度"
+
+#: src/image_editor_more_filters.cpp:291
+msgid "Detail"
+msgstr "細節"
+
+#: src/image_editor_more_filters.cpp:291
+msgid "Photocopy"
+msgstr "影印"
+
+#: src/image_editor_more_filters.cpp:292
+msgid "Brush Strokes"
+msgstr "筆刷描邊"
+
+#: src/image_editor_more_filters.cpp:292
+msgid "Crosshatch"
+msgstr "陰影線"
+
+#: src/image_editor_more_filters.cpp:293
+msgid "Sharpness"
+msgstr "銳利化程度"
+
+#: src/image_editor_more_filters.cpp:294
+msgid "Mosaic Tiles"
+msgstr "馬賽克拼貼"
+
+#: src/image_editor_more_filters.cpp:294
+msgid "Tile Size"
+msgstr "拼貼大小"
+
+#: src/image_editor_more_filters.cpp:295
+msgid "Grout Width"
+msgstr "填縫寬度"
+
+#: src/image_editor_more_filters.cpp:295
+msgid "Relief"
+msgstr "浮雕深度"
+
+#: src/image_editor_more_filters.cpp:296
+msgid "Border Thickness"
+msgstr "邊框粗細"
+
+#: src/image_editor_more_filters.cpp:296
+msgid "Stained Glass"
+msgstr "染色玻璃"
+
+#: src/image_editor_more_filters.cpp:297
+msgid "Light Intensity"
+msgstr "光照強度"
+
+#: src/image_editor_more_filters.cpp:300
+msgid "Iris Blades"
+msgstr "光圈葉片數"
+
+#: src/image_editor_more_filters.cpp:300
+msgid "Lens Blur"
+msgstr "鏡頭模糊"
+
+#: src/image_editor_more_filters.cpp:301
+msgid "Specular Brightness"
+msgstr "鏡面亮部亮度"
+
+#: src/image_editor_more_filters.cpp:302
+msgid "Field Blur"
+msgstr "場景模糊"
+
+#: src/image_editor_more_filters.cpp:303
+msgid "Iris Blur"
+msgstr "光圈模糊"
+
+#: src/image_editor_more_filters.cpp:304
+msgid "Focus Size (%)"
+msgstr "焦點大小 (%)"
+
+#: src/image_editor_more_filters.cpp:304 src/image_editor_more_filters.cpp:307
+msgid "Invert Focus"
+msgstr "反轉焦點"
+
+#: src/image_editor_more_filters.cpp:305
+msgid "Tilt-Shift"
+msgstr "移軸模糊"
+
+#: src/image_editor_more_filters.cpp:306
+msgid "Focus Position (%)"
+msgstr "焦點位置 (%)"
+
+#: src/image_editor_more_filters.cpp:306
+msgid "Focus Width (%)"
+msgstr "清晰區域寬度 (%)"
+
+#: src/image_editor_more_filters.cpp:308
+msgid "Path Blur"
+msgstr "路徑模糊"
+
+#: src/image_editor_more_filters.cpp:309
+msgid "Centered Blur"
+msgstr "置中模糊"
+
+#: src/image_editor_more_filters.cpp:309
+msgid "Curvature"
+msgstr "曲率"
+
+#: src/image_editor_more_filters.cpp:309
+msgid "Taper"
+msgstr "錐度"
+
+#: src/image_editor_more_filters.cpp:310
+msgid "Blur Angle"
+msgstr "模糊角度"
+
+#: src/image_editor_more_filters.cpp:310
+msgid "Spin Blur"
+msgstr "旋轉模糊"
+
+#: src/image_editor_more_filters.cpp:311
+msgid "Feather (%)"
+msgstr "羽化 (%)"
+
+#: src/image_editor_more_filters.cpp:311
+msgid "Radius (%)"
+msgstr "半徑 (%)"
+
+#: src/image_editor_more_filters.cpp:314
+msgid "Sharpen Edges"
+msgstr "銳利化邊緣"
+
+#: src/image_editor_more_filters.cpp:318
+msgid "Preserve Details"
+msgstr "保留細節"
+
+#: src/image_editor_more_filters.cpp:318
+msgid "Reduce Color Noise"
+msgstr "減少彩色雜訊"
+
+#: src/image_editor_more_filters.cpp:319
+msgid "Sharpen Details"
+msgstr "銳利化細節"
+
+#: src/image_editor_more_filters.cpp:320
+msgid "Dust and Scratches"
+msgstr "蒙塵與劃痕"
+
+#: src/image_editor_more_filters.cpp:1419
+msgid "Blur Pin"
+msgstr "模糊圖釘"
+
+#: src/image_editor_more_filters.cpp:1420
+#, c-format
+msgid "Pin %d"
+msgstr "圖釘 %d"
+
+#: src/image_editor_more_filters.cpp:1452
+msgid "Ink Color"
+msgstr "油墨顏色"
+
+#: src/image_editor_more_filters.cpp:1452
+msgid "Paper Color"
+msgstr "紙張顏色"
+
+#: src/image_editor_more_filters.cpp:1453
+msgid "Glow Color"
+msgstr "發光顏色"
+
+#: src/image_editor_more_filters.cpp:1454
+msgid "Grout Color"
+msgstr "填縫顏色"
+
+#: src/image_editor_more_filters.cpp:1455
+msgid "Border Color"
+msgstr "邊框顏色"
+
+#: src/image_editor_more_filters.cpp:1768
+msgid "Drag a pin to move it. Click elsewhere to place the selected pin. Scroll to zoom, hold the right button to see the original."
+msgstr "拖曳圖釘可移動位置，按一下其他位置可放置選中的圖釘。滾輪縮放，按住右鍵檢視原圖。"
+
+#: src/image_editor_more_filters.cpp:1770
+msgid "Click to set the center or Ctrl-drag to move it. Drag to pan, scroll to zoom, hold the right button to see the original."
+msgstr "按一下設定中心，按住 Ctrl 拖曳可移動中心。拖曳平移，滾輪縮放，按住右鍵檢視原圖。"
+
+#: src/image_editor_more_filters.cpp:1998 src/image_editor_more_filters.cpp:1999
+msgid "Search filters or categories"
+msgstr "搜尋濾鏡或類別"
+
+#: src/image_editor_object_select.cpp:399 src/image_editor_object_select.cpp:435 src/image_editor_object_select.cpp:446 src/image_editor_object_select.cpp:453 src/image_editor_object_select.cpp:550
+msgid "Object Selection"
+msgstr "物件選取"
+
+#: src/image_editor_object_select.cpp:406
+msgid "Finding object edges..."
+msgstr "正在尋找物件邊緣…"
+
+#: src/image_editor_object_select.cpp:435
+msgid "Select a pixel layer or mask, or enable Sample All Layers."
+msgstr "請選取像素圖層或遮色片，或啟用「對所有圖層取樣」。"
+
+#: src/image_editor_object_select.cpp:446
+msgid "Could not complete the object selection."
+msgstr "無法完成物件選取。"
+
+#: src/image_editor_object_select.cpp:452
+msgid "No object was found. Try enclosing the object with some of its background."
+msgstr "未找到物件。請嘗試框選物件及其周圍的一部分背景。"
+
+#: src/image_editor_patch.cpp:414 src/image_editor_patch.cpp:599
+msgid "Red Eye Tool"
+msgstr "紅眼工具"
+
+#: src/image_editor_patch.cpp:598
+msgid "Unable to process this area. Try a smaller selection."
+msgstr "無法處理此區域。請縮小選取範圍再試。"
+
+#: src/image_editor_patch.cpp:682
+msgid "Pupil Size:"
+msgstr "瞳孔大小："
+
+#: src/image_editor_patch.cpp:683
+msgid "Darken Amount:"
+msgstr "變暗量："
+
+#: src/image_editor_patch.cpp:698 src/image_editor_patch.cpp:701
+msgid "Patch:"
+msgstr "修補："
+
+#: src/image_editor_patch.cpp:709
+msgid "Destination"
+msgstr "目標"
+
+#: src/image_editor_patch.cpp:721
+msgid "Structure:"
+msgstr "結構："
+
+#: src/image_editor_swatches.cpp:88
+msgid "Grayscale"
+msgstr "灰階"
+
+#: src/image_editor_swatches.cpp:88
+msgid "Pastels"
+msgstr "柔和色"
+
+#: src/image_editor_swatches.cpp:92
+#, c-format
+msgid "%d%% Gray"
+msgstr "%d%% 灰色"
+
+#: src/image_editor_swatches.cpp:301 src/image_editor_swatches.cpp:320 src/image_editor_swatches.cpp:659
+msgid "My Swatches"
+msgstr "我的色票"
+
+#: src/image_editor_swatches.cpp:460
+msgid "Click for foreground, Ctrl-click for background."
+msgstr "按一下設為前景色，按住 Ctrl 按一下設為背景色。"
+
+#: src/image_editor_swatches.cpp:538 src/image_editor_swatches.cpp:651 src/image_editor_swatches.cpp:797 src/image_editor_swatches.cpp:820 src/image_editor_window.cpp:1081 src/image_editor_window.cpp:2816
+msgid "Swatches"
+msgstr "色票"
+
+#: src/image_editor_swatches.cpp:675
+msgid "Could not read the personal swatch library."
+msgstr "無法讀取個人色票庫。"
+
+#: src/image_editor_swatches.cpp:677
+msgid "The swatch library is full."
+msgstr "色票庫已滿。"
+
+#: src/image_editor_swatches.cpp:679
+msgid "Could not save the personal swatch library."
+msgstr "無法儲存個人色票庫。"
+
+#: src/image_editor_swatches.cpp:683
+msgid "The swatch library changed on disk. Check the reloaded swatches and try again."
+msgstr "色票庫已被其他視窗修改。請檢查重新載入的色票後重試。"
+
+#: src/image_editor_swatches.cpp:695
+msgid "Rename Group"
+msgstr "重新命名群組"
+
+#: src/image_editor_swatches.cpp:696
+msgid "Edit Swatch"
+msgstr "編輯色票"
+
+#: src/image_editor_swatches.cpp:696 src/image_editor_swatches.cpp:969
+msgid "New Swatch"
+msgstr "新增色票"
+
+#: src/image_editor_swatches.cpp:738
+msgid "Swatch Group"
+msgstr "色票群組"
+
+#: src/image_editor_swatches.cpp:762
+msgid "A swatch group with this name already exists."
+msgstr "已存在同名色票群組。"
+
+#: src/image_editor_swatches.cpp:795
+#, c-format
+msgid "Delete the group “%s” and its swatches?"
+msgstr "要刪除群組「%s」及其全部色票嗎？"
+
+#: src/image_editor_swatches.cpp:796
+#, c-format
+msgid "Delete swatch “%s”?"
+msgstr "要刪除色票「%s」嗎？"
+
+#: src/image_editor_swatches.cpp:812
+msgid "Import Swatches"
+msgstr "匯入色票"
+
+#: src/image_editor_swatches.cpp:812 src/image_editor_swatches.cpp:833
+msgid "Photoshop Swatches (*.aco)|*.aco"
+msgstr "Photoshop 色票 (*.aco)|*.aco"
+
+#: src/image_editor_swatches.cpp:815
+msgid "Could not read the swatch file."
+msgstr "無法讀取色票檔案。"
+
+#: src/image_editor_swatches.cpp:818
+msgid "Invalid or unsupported Photoshop swatch file."
+msgstr "Photoshop 色票檔案無效或其格式不受支援。"
+
+#: src/image_editor_swatches.cpp:833
+msgid "Export Swatch Group"
+msgstr "匯出色票群組"
+
+#: src/image_editor_swatches.cpp:838
+msgid "Could not export the swatch group."
+msgstr "無法匯出色票群組。"
+
+#: src/image_editor_swatches.cpp:882
+msgid "New Swatch..."
+msgstr "新增色票..."
+
+#: src/image_editor_swatches.cpp:883
+msgid "New Swatch Group..."
+msgstr "新增色票群組..."
+
+#: src/image_editor_swatches.cpp:884
+msgid "Copy Swatch to Group..."
+msgstr "將色票複製到群組..."
+
+#: src/image_editor_swatches.cpp:884
+msgid "Edit Swatch..."
+msgstr "編輯色票..."
+
+#: src/image_editor_swatches.cpp:885
+msgid "Rename Group..."
+msgstr "重新命名群組..."
+
+#: src/image_editor_swatches.cpp:886
+msgid "Delete Swatch"
+msgstr "刪除色票"
+
+#: src/image_editor_swatches.cpp:886
+msgid "Delete Swatch Group"
+msgstr "刪除色票群組"
+
+#: src/image_editor_swatches.cpp:888
+msgid "Import Swatches..."
+msgstr "匯入色票..."
+
+#: src/image_editor_swatches.cpp:889
+msgid "Export Swatch Group..."
+msgstr "匯出色票群組..."
+
+#: src/image_editor_swatches.cpp:891
+msgid "Small Thumbnail"
+msgstr "小縮圖"
+
+#: src/image_editor_swatches.cpp:892
+msgid "Large Thumbnail"
+msgstr "大縮圖"
+
+#: src/image_editor_swatches.cpp:893
+msgid "Swatch List"
+msgstr "色票清單"
+
+#: src/image_editor_swatches.cpp:916 src/image_editor_swatches.cpp:917
+msgid "Search Swatches"
+msgstr "搜尋色票"
+
+#: src/image_editor_swatches.cpp:920
+msgid "Swatches Panel Menu"
+msgstr "色票面板選單"
+
+#: src/image_editor_swatches.cpp:967
+msgid "Toggle Swatch List"
+msgstr "切換色票清單"
+
+#: src/image_editor_swatches.cpp:968
+msgid "New Swatch Group"
+msgstr "新增色票群組"
+
+#: src/image_editor_ui_theme.h:197
+msgid "Object Selection Tool (W)"
+msgstr "物件選取工具 (W)"
+
+#: src/image_editor_ui_theme.h:202
+msgid "Color Sampler Tool (I)"
+msgstr "顏色取樣器工具 (I)"
+
+#: src/image_editor_ui_theme.h:203
+msgid "Ruler Tool (I)"
+msgstr "標尺工具 (I)"
+
+#: src/image_editor_ui_theme.h:204
+msgid "Count Tool (I)"
+msgstr "計數工具 (I)"
+
+#: src/image_editor_ui_theme.h:206
+msgid "Patch Tool (J)"
+msgstr "修補工具 (J)"
+
+#: src/image_editor_ui_theme.h:207
+msgid "Red Eye Tool (J)"
+msgstr "紅眼工具 (J)"
+
+#: src/image_editor_window.cpp:868
+msgid "Layers to Files..."
+msgstr "圖層到檔案..."
+
+#: src/image_editor_window.cpp:917
+msgid "Define Pattern..."
+msgstr "定義圖樣..."
+
+#: src/image_editor_window.cpp:1009
+msgid "Subject"
+msgstr "主體"
+
+#: src/image_editor_window.cpp:2035
+msgid "Group"
+msgstr "群組"
+
+#: src/image_editor_window.cpp:2035
+msgid "Layer"
+msgstr "圖層"
+
+#: src/image_editor_window.cpp:1999
+msgid "Click and drag to reposition the gradient."
+msgstr "按一下並拖曳可調整漸層位置。"
+
+#: src/image_editor_actions.cpp:121 src/image_editor_dialogs.cpp:2691
+msgid "Rotate Canvas"
+msgstr "旋轉畫布"
+
+#: src/image_editor_actions.cpp:410 src/image_editor_dialogs.cpp:2506 src/image_editor_dialogs.cpp:2658
+msgid "Canvas Extension"
+msgstr "畫布擴展"
+
+#: src/image_editor_dialogs.cpp:2335 src/image_editor_window.cpp:619 src/image_editor_window.cpp:1274
+msgid "The image or a retained layer is too large."
+msgstr "影像或保留的圖層尺寸過大。"
+
+#: src/image_editor_dialogs.cpp:2392
+msgid "Enter a resolution from 1 to 1200 ppi."
+msgstr "請輸入每英吋 1 至 1200 像素的解析度。"
+
+#: src/image_editor_dialogs.cpp:2392 src/image_editor_dialogs.cpp:2733
+msgid "Enter a size from 1 to 8192 pixels."
+msgstr "請輸入 1 到 8192 像素的尺寸。"
+
+#: src/image_editor_dialogs.cpp:2474
+msgid "Resample"
+msgstr "重新取樣"
+
+#: src/image_editor_dialogs.cpp:2480
+msgid "Scale Styles"
+msgstr "縮放樣式"
+
+#: src/image_editor_dialogs.cpp:2534
+msgid "Relative"
+msgstr "相對"
+
+#: src/image_editor_dialogs.cpp:2550
+msgid "Center Left"
+msgstr "中左"
+
+#: src/image_editor_dialogs.cpp:2551
+msgid "Center Right"
+msgstr "中右"
+
+#: src/image_editor_dialogs.cpp:2624
+#, c-format
+msgid "Fit to Script (%d x %d)"
+msgstr "符合指令碼解析度 (%d x %d)"
+
+#: src/image_editor_dialogs.cpp:2708
+msgid "Clockwise"
+msgstr "順時針"
+
+#: src/image_editor_dialogs.cpp:2708
+msgid "Counterclockwise"
+msgstr "逆時針"
+
+#: src/image_editor_dialogs.cpp:2710
+msgid "Expand Canvas"
+msgstr "擴張畫布"
+
+#: src/image_editor_dialogs.cpp:2724
+msgid "Enter an angle from 0 to 360 degrees."
+msgstr "請輸入 0 到 360 度的角度。"
+
+#: src/image_editor_dialogs.cpp:2759
+msgid "Based On"
+msgstr "基於"
+
+#: src/image_editor_dialogs.cpp:2760
+msgid "Top Left Pixel Color"
+msgstr "左上角像素顏色"
+
+#: src/image_editor_dialogs.cpp:2760
+msgid "Transparent Pixels"
+msgstr "透明像素"
+
+#: src/image_editor_dialogs.cpp:2761
+msgid "Bottom Right Pixel Color"
+msgstr "右下角像素顏色"
+
+#: src/image_editor_dialogs.cpp:2763
+msgid "Trim Away"
+msgstr "裁掉"
+
+#: src/image_editor_dialogs.cpp:2766
+msgid "Bottom"
+msgstr "底部"
+
+#: src/image_editor_dialogs.cpp:2766
+msgid "Left"
+msgstr "左側"
+
+#: src/image_editor_dialogs.cpp:2766
+msgid "Right"
+msgstr "右側"
+
+#: src/image_editor_dialogs.cpp:2766
+msgid "Top"
+msgstr "頂部"
+
+#: src/image_editor_window.cpp:952
+msgid "Arbitrary..."
+msgstr "任意角度..."
+
+#: src/image_editor_window.cpp:958
+msgid "Trim..."
+msgstr "裁切..."

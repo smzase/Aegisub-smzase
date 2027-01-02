@@ -40,7 +40,7 @@ if ! test -f "${BUILD_DIR}/osx-bundle.sed"; then
 fi
 
 # used by osx-bundle.sed
-find "${SRC_DIR}/po" -name '*.po' | sed 's/.*\/\(.*\)\.po/        <string>\1<\/string>/; s/RS/YU/' > "${BUILD_DIR}/languages"
+find "${SRC_DIR}/po" -maxdepth 1 -name '*.po' | sed 's/.*\/\(.*\)\.po/        <string>\1<\/string>/; s/RS/YU/' > "${BUILD_DIR}/languages"
 
 #find "${SKEL_DIR}" -type f -not -regex ".*.svn.*"
 cp -v "${SKEL_DIR}"/Contents/Resources/*.icns "${PKG_DIR}/Contents/Resources"
@@ -104,6 +104,7 @@ mkdir -vp "${PKG_DIR}/Contents/Resources/en.lproj"
 echo
 echo "---- Fixing libraries ----"
 python3 "${SRC_DIR}/tools/osx-fix-libs.py" "${PKG_DIR}/Contents/MacOS/aegisub"
+python3 "${SRC_DIR}/tools/osx-fix-libs.py" "${PKG_DIR}/Contents/MacOS/aegisub-image-editor"
 
 echo
 echo "---- Verifying deployment target ----"

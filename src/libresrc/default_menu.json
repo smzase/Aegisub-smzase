@@ -122,7 +122,8 @@
         { "command" : "video/aspect/custom" }
     ],
     "main/typesetting" : [
-        { "command" : "video/tool/transform" }
+        { "command" : "video/tool/transform" },
+        { "command" : "typesetting/image_embed" }
     ],
     "main/audio" : [
         { "command" : "audio/open" },

@@ -24,7 +24,7 @@ if [ -z "$version" ]; then
   exit 1
 fi
 
-find ../src ../src/command -name '*.cpp' -o -name '*.h' \
+find ../src \( -name '*.cpp' -o -name '*.h' \) ! -name 'image_editor_*' \
   | xgettext --files-from=- -o - --c++ --sort-by-file \
              -k_ -kwxTRANSLATE -kwxGETTEXT_IN_CONTEXT:1c,2 -kSTR_MENU -kSTR_DISP -kSTR_HELP -kCOMMAND_GROUP:5 \
              -kfmt_tl -kfmt_plural:2,3 \
@@ -66,3 +66,9 @@ xgettext ../packages/desktop/aegisub.desktop.in.in \
 
 xgettext ../packages/desktop/aegisub.metainfo.xml.in.in \
   --language=AppData --join-existing --omit-header -o aegisub.pot
+
+# The editor runs in a separate process with its own translation catalog.
+xgettext -D .. --files-from=image-editor/POTFILES --c++ --from-code=UTF-8 \
+  --package-name=aegisub-image-editor --package-version="$version" --sort-by-file \
+  -k_ -kwxTRANSLATE -kwxGETTEXT_IN_CONTEXT:1c,2 -kPushHistory -kApplyWithSelection:2 \
+  -o image-editor/aegisub-image-editor.pot

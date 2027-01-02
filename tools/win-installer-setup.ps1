@@ -142,7 +142,7 @@ if (!(Test-Path $LangsDir)) {
 
 # Aegisub localization
 if (!$NoBuild) {
-	meson compile -C $BuildRoot aegisub-gmo
+	meson compile -C $BuildRoot aegisub-gmo aegisub-image-editor-gmo aegisub-image-editor
 	if(!$?) { Exit $LASTEXITCODE }
 	python "$SourceRoot\tools\win-wx-translations.py" $BuildRoot "$DepsDir\wxlocale"
 	if(!$?) { Exit $LASTEXITCODE }

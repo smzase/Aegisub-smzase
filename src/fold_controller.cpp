@@ -124,6 +124,10 @@ bool FoldController::AddFold(AssDialogue& start, AssDialogue& end, bool collapse
 	return true;
 }
 
+void FoldController::PrepareFold(AssDialogue& start, AssDialogue& end, bool collapsed, std::string const& name) {
+	RawAddFold(start, end, collapsed, name);
+}
+
 void FoldController::CollapseSelection() {
 	// Don't leave hidden rows selected when the fold is later expanded.
 	auto visible = [](AssDialogue *line) {

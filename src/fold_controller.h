@@ -150,6 +150,8 @@ public:
 	/// Calling this method should only cause a commit if the fold was
 	/// successfully added.
 	bool AddFold(AssDialogue& start, AssDialogue& end, bool collapsed, std::string const& name = {});
+	/// Set fold extradata on a newly inserted contiguous range before a single combined commit.
+	void PrepareFold(AssDialogue& start, AssDialogue& end, bool collapsed, std::string const& name = {});
 	std::string GetName(AssDialogue const& start) const;
 
 	/// Transfer only complete folds, using relative rows rather than file-local IDs.

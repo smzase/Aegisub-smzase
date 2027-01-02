@@ -7772,3 +7772,27 @@ msgstr "無法從字型中讀取文字輪廓。"
 #: ../src/text_to_shape.cpp
 msgid "The text is wider than the margins allow, so the renderer would break it into rows this cannot work out yet."
 msgstr "文字超出可用寬度，請先手動換行再變形。"
+
+#: ../src/command/vis_tool.cpp
+msgid "Image Embed"
+msgstr "圖片嵌入"
+
+#: ../src/command/vis_tool.cpp
+msgid "Open the Photoshop-style image editor and embed the result into subtitles"
+msgstr "開啟仿 Photoshop 圖片編輯器並將結果嵌入字幕"
+
+#: ../src/dialog_image_embed.cpp
+msgid "embed image"
+msgstr "嵌入圖片"
+
+#: ../src/dialog_image_embed.cpp
+msgid "The original subtitle or its style has changed. Insert the image as a new fold after the current selection?"
+msgstr "原字幕或其樣式已變更。要將圖片以新摺疊群組插入目前選取的字幕行之後嗎？"
+
+#: ../src/dialog_image_embed.cpp
+msgid "Could not receive the image editor result."
+msgstr "無法接收圖片編輯器傳回的結果。"
+
+#: ../src/dialog_image_embed.cpp
+msgid "Could not start the image editor. Check that aegisub-image-editor is installed alongside Aegisub."
+msgstr "無法啟動圖片編輯器。請檢查 aegisub-image-editor 是否已安裝在 Aegisub 所在的資料夾中。"

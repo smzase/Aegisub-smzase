@@ -14,3 +14,5 @@ i18n.gettext('aegisub',
                 '--sort-by-file'
              ],
              install_dir: localedir)
+
+subdir('image-editor')

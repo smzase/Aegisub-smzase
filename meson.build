@@ -602,6 +602,26 @@ if host_machine.system() == 'windows'
     link_depends += manifest_file
 endif
 
+# The image editor owns its event loop, image codecs and Photoshop automation.
+# Build it alongside the host without adding a runtime dependency to Aegisub.
+image_editor_deps = deps
+if host_machine.system() == 'windows'
+    foreach library : ['ole32', 'oleaut32', 'uuid', 'windowscodecs']
+        image_editor_deps += cc.find_library(library)
+    endforeach
+endif
+image_editor = executable('aegisub-image-editor', image_editor_src, aegisub_order_dep,
+                          cpp_args: aegisub_defines,
+                          link_with: libaegisub,
+                          link_args: link_args,
+                          link_depends: link_depends,
+                          include_directories: [libaegisub_inc, version_inc, include_directories('src')],
+                          cpp_pch: aegisub_cpp_pch,
+                          install: true,
+                          install_dir: bindir,
+                          dependencies: image_editor_deps,
+                          win_subsystem: 'windows')
+
 aegisub = executable('aegisub', aegisub_src, version_h, libresrc_headers, aegisub_order_dep,
                      c_args: aegisub_defines,
                      cpp_args: aegisub_defines,
