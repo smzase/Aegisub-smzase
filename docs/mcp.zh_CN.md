@@ -27,7 +27,7 @@
 
 ```toml
 [mcp_servers.aegisub]
-command = 'D:\Aegisub\aegisub.exe'
+command = 'D:\Aegisub smzase\aegisub smzase.exe'
 args = ["--mcp-headless"]
 env = { AEGISUB_MCP_TOKEN = "替换为首选项中的访问令牌" }
 ```

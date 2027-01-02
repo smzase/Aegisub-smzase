@@ -39,6 +39,7 @@
 #include <wx/timer.h>
 
 class AudioPlayer;
+class PlaybackAudioProvider;
 class AudioTimingController;
 class TimeRange;
 namespace agi { class AudioProvider; }
@@ -68,7 +69,8 @@ class AudioController final : public wxEvtHandler, private agi::signal::Connecti
 	/// A new audio player was created
 	agi::signal::Signal<> AnnounceAudioPlayerOpened;
 
-	/// The audio output object
+	/// The player must be destroyed before its provider.
+	std::unique_ptr<PlaybackAudioProvider> playback_provider;
 	std::unique_ptr<AudioPlayer> player;
 
 	/// The current timing mode, if any; owned by the audio controller
@@ -93,6 +95,7 @@ class AudioController final : public wxEvtHandler, private agi::signal::Connecti
 	agi::signal::Connection provider_connection;
 
 	void OnAudioProvider(agi::AudioProvider *new_provider);
+	void StartPlayback(int start_ms, int64_t end_sample, double speed, PlaybackMode mode);
 
 	/// Event handler for the playback timer
 	void OnPlaybackTimer(wxTimerEvent &event);
@@ -136,7 +139,7 @@ public:
 	///
 	/// The end of the played back range may be requested changed, but is not
 	/// changed automatically from any other operations.
-	void PlayRange(const TimeRange &range);
+	void PlayRange(const TimeRange &range, double speed = 1.);
 
 	/// @brief Start or restart audio playback, playing the primary playback range
 	///

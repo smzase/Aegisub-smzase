@@ -6845,6 +6845,19 @@ msgstr ""
 msgid "Seek video"
 msgstr ""
 
+#: ../src/command/video.cpp
+msgid "Show/hide subtitles"
+msgstr ""
+
+#: ../src/video_box.cpp
+#, c-format
+msgid "Subtitle visibility: %d%% (right-click to reset)"
+msgstr ""
+
+#: ../src/video_box.cpp
+msgid "Video playback speed (right-click to reset)"
+msgstr ""
+
 #: ../src/video_box.cpp:62
 msgid "Current frame time and number"
 msgstr ""

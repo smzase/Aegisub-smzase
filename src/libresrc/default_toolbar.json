@@ -69,7 +69,8 @@
         "video/play",
         "video/play/line",
         "video/stop",
-        "video/opt/autoscroll"
+        "video/opt/autoscroll",
+        "video/opt/subtitles"
     ],
     "visual_tools" : [
         "video/tool/cross",

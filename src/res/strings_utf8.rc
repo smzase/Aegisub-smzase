@@ -6,7 +6,7 @@
 LANGUAGE LANG_DANISH, SUBLANG_DEFAULT
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Opret og rediger smarte undertekster med Aegisub."
 	10101 "Aegisub undertekstfil"
 	10102 "Aegisub Advanced SSA undertekster"
@@ -24,7 +24,7 @@ END
 LANGUAGE LANG_SPANISH, SUBLANG_SPANISH_MODERN
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Crea y edita subtítulos estilizados con Aegisub."
 	10101 "Archivo de subtítulos de Aegisub"
 	10102 "Subtítulos Advanced SSA de Aegisub"
@@ -42,7 +42,7 @@ END
 LANGUAGE LANG_FRENCH, SUBLANG_FRENCH
 STRINGTABLE
 BEGIN
-       10000 "Aegisub"
+       10000 AEGISUB_FRIENDLY_NAME
        10001 "Créer et éditer des sous-titres stylés avec Aegisub."
        10101 "Fichiers sous-titres Aegisub"
        10102 "Aegisub sous-titres Advanced SSA"
@@ -60,7 +60,7 @@ END
 LANGUAGE LANG_GREEK, SUBLANG_GREEK_GREECE
 STRINGTABLE
 BEGIN
-        10000 "Aegisub"
+        10000 AEGISUB_FRIENDLY_NAME
         10001 "Δημιουργία και επεξεργασία υποτίτλων με το Aegisub."
         10101 "Αρχείο υποτίτλων Aegisub"
         10102 "Αρχείο υποτίτλων Aegisub Advanced SSA"
@@ -78,7 +78,7 @@ END
 LANGUAGE LANG_GERMAN, SUBLANG_NEUTRAL
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Erzeuge und bearbeite Untertitel mit Aegisub."
 	10101 "Aegisub Untertitel Datei"
 	10102 "Aegisub Advanced SSA Untertitel"
@@ -96,7 +96,7 @@ END
 LANGUAGE LANG_PORTUGUESE, SUBLANG_PORTUGUESE_BRAZILIAN
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Crie e edite legendas estilizadas com o Aegisub."
 	10101 "Arquivo de legendas do Aegisub"
 	10102 "Legendas Advanced SSA do Aegisub"
@@ -114,7 +114,7 @@ END
 LANGUAGE LANG_PORTUGUESE, SUBLANG_PORTUGUESE
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Criar e editar legendas estilizadas com Aegisub."
 	10101 "Ficheiro de legendas do Aegisub"
 	10102 "Ficheiro de legendas ASS do Aegisub"
@@ -132,7 +132,7 @@ END
 LANGUAGE LANG_RUSSIAN, SUBLANG_DEFAULT
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Aegisub позволяет создавать и редактировать стилизированные субтитры."
 	10101 "Файл субтитров Aegisub"
 	10102 "Субтитры Advanced SSA Aegisub"
@@ -150,6 +150,7 @@ END
 LANGUAGE LANG_ITALIAN, SUBLANG_NEUTRAL
 STRINGTABLE
 BEGIN
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Crea e modifica sottotitoli styled con Aegisub."
 	10101 "File sottotitolo Aegisub"
 	10102 "Sottotitoli Advanced SSA Aegisub"
@@ -167,7 +168,7 @@ END
 LANGUAGE LANG_HUNGARIAN, SUBLANG_HUNGARIAN_HUNGARY
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Formázott feliratok létrehozása és szerkesztése az Aegisub nevű programmal."
 	10101 "Aegisub feliratfájl"
 	10102 "Aegisub Advanced SSA felirat"
@@ -185,7 +186,7 @@ END
 LANGUAGE LANG_CZECH, SUBLANG_CZECH_CZECH_REPUBLIC
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Aegisub umožňuje tvorbu a úpravy stylovaných titulků."
 	10101 "Aegisub - titulky"
 	10102 "Aegisub - titulky Advanced SSA"
@@ -203,7 +204,7 @@ END
 LANGUAGE LANG_FINNISH, SUBLANG_FINNISH_FINLAND
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Aegisubin avulla voit luoda ja muokata tyylitettyjä tekstitystiedostoja."
 	10101 "Aegisub-tekstitystiedosto"
 	10102 "Advanced SSA Aegisub -tekstitystiedosto"
@@ -221,7 +222,7 @@ END
 LANGUAGE LANG_JAPANESE, SUBLANG_JAPANESE_JAPAN
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Aegisub でスタイルでカスタマイズできる字幕の作成・編集が可能になります。"
 	10101 "Aegisub 字幕ファイル"
 	10102 "Aegisub Advanced SSA 字幕ファイル"
@@ -239,7 +240,7 @@ END
 LANGUAGE LANG_VIETNAMESE, SUBLANG_VIETNAMESE_VIETNAM
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Tạo và chỉnh sửa phụ đề kèm kiểu dáng với Aegisub."
 	10101 "Tập tin phụ đề Aegisub"
 	10102 "Phụ đề Aegisub Advanced SSA"
@@ -257,7 +258,7 @@ END
 LANGUAGE LANG_POLISH, SUBLANG_POLISH_POLAND
 STRINGTABLE 
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Tworzenie i edycja stylizowanych napisów programem Aegisub"
 	10101 "Aegisub plik napisów "
 	10102 "Aegisub napisy Advanced SSA"
@@ -275,7 +276,7 @@ END
 LANGUAGE LANG_CHINESE_SIMPLIFIED, SUBLANG_CHINESE_SIMPLIFIED
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "用Aegisub建立和编辑样式了的字幕。"
 	10101 "Aegisub字幕档"
 	10102 "Aegisub Advanced SSA字幕"
@@ -293,7 +294,7 @@ END
 LANGUAGE LANG_CHINESE_TRADITIONAL, SUBLANG_CHINESE_TRADITIONAL
 STRINGTABLE 
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "用Aegisub建立和編輯樣式了的字幕。"
 	10101 "Aegisub字幕檔"
 	10102 "Aegisub Advanced SSA字幕"
@@ -311,7 +312,7 @@ END
 LANGUAGE LANG_SERBIAN, SUBLANG_SERBIAN_LATIN
 STRINGTABLE 
 BEGIN
-	10000 "Idžisab"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Idžisab je uređivač složenih titlova koji podržava mnoge formate, uključujući i ASS/SSA."
 	10101 "Svi titlovi"
 	10102 "Napredni ASS titlovi"
@@ -329,7 +330,7 @@ END
 LANGUAGE LANG_SERBIAN, SUBLANG_SERBIAN_CYRILLIC
 STRINGTABLE 
 BEGIN
-	10000 "Иџисаб"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Иџисаб је уређивач сложених титлова који подржава многе формате, укључујући и ASS/SSA."
 	10101 "Сви титлови"
 	10102 "Напредни ASS титлови"
@@ -347,7 +348,7 @@ END
 LANGUAGE LANG_INDONESIAN, SUBLANG_INDONESIAN_INDONESIA
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Membuat dan mengedit gaya takarir dengan Aegisub."
 	10101 "Berkas takarir-takarir Aegisub"
 	10102 "Takarir Advanced SSA Aegisub"
@@ -365,7 +366,7 @@ END
 LANGUAGE LANG_TURKISH, SUBLANG_DEFAULT
 STRINGTABLE
 BEGIN
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	10001 "Aegisub ile biçimlendirilmiş altyazılar oluştur ve düzenle."
 	10101 "Aegisub altyazı dosyası"
 	10102 "Aegisub Advanced SSA altyazısı"

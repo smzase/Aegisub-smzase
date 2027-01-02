@@ -1,8 +1,8 @@
 #!/bin/sh
-# Check that the version in meson.build has an entry in the metainfo release
-# list and, if a tag is given, that the tag names the same version.
+# Check the numeric base version against metainfo. Release tags may name
+# that version or a weekly smzase build.
 #
-# Usage: tools/check-release-version.sh [vX.Y.Z]
+# Usage: tools/check-release-version.sh [vX.Y.Z | v27w01a]
 set -eu
 
 srcdir=$(cd "$(dirname "$0")/.." && pwd)
@@ -22,7 +22,7 @@ if [ "$latest" != "$version" ]; then
   status=1
 fi
 
-if [ $# -gt 0 ] && [ "$1" != "v$version" ]; then
+if [ $# -gt 0 ] && [ "$1" != "v$version" ] && ! printf '%s\n' "$1" | grep -Eq '^v[0-9]{2}w(0[1-9]|[1-4][0-9]|5[0-4])[a-z]+$'; then
   echo "Tag $1 does not match the meson.build version $version" >&2
   status=1
 fi

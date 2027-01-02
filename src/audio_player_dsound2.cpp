@@ -44,6 +44,7 @@
 #include <libaegisub/scoped_ptr.h>
 #include <libaegisub/log.h>
 
+#include <atomic>
 #include <mmsystem.h>
 #include <process.h>
 #include <dsound.h>
@@ -225,7 +226,7 @@ class DirectSoundPlayer2Thread {
 	int64_t start_frame = 0;
 
 	/// Audio frame to end playback at
-	int64_t end_frame = 0;
+	std::atomic<int64_t> end_frame{0};
 
 	/// Desired length in milliseconds to write ahead of the playback cursor
 	int wanted_latency;
@@ -583,7 +584,8 @@ DWORD DirectSoundPlayer2Thread::FillAndUnlockBuffers(void *buf1, DWORD buf1sz, v
 	DWORD buf1szf = buf1sz / bytes_per_frame;
 	DWORD buf2szf = buf2sz / bytes_per_frame;
 
-	if (input_frame >= end_frame)
+	const auto end = end_frame.load();
+	if (input_frame >= end)
 	{
 		// Silence
 
@@ -602,9 +604,9 @@ DWORD DirectSoundPlayer2Thread::FillAndUnlockBuffers(void *buf1, DWORD buf1sz, v
 
 	if (buf1 && buf1sz)
 	{
-		if (buf1szf + input_frame > end_frame)
+		if (buf1szf + input_frame > end)
 		{
-			buf1szf = end_frame - input_frame;
+			buf1szf = end - input_frame;
 			buf1sz = buf1szf * bytes_per_frame;
 			buf2szf = 0;
 			buf2sz = 0;
@@ -617,9 +619,9 @@ DWORD DirectSoundPlayer2Thread::FillAndUnlockBuffers(void *buf1, DWORD buf1sz, v
 
 	if (buf2 && buf2sz)
 	{
-		if (buf2szf + input_frame > end_frame)
+		if (buf2szf + input_frame > end)
 		{
-			buf2szf = end_frame - input_frame;
+			buf2szf = end - input_frame;
 			buf2sz = buf2szf * bytes_per_frame;
 		}
 
@@ -708,9 +710,11 @@ void DirectSoundPlayer2Thread::Play(int64_t start, int64_t count)
 
 	start_frame = start;
 	end_frame = start+count;
+	// A speed change restarts playback while the previous range may still be active.
+	ResetEvent(event_stop_playback);
+	ResetEvent(event_update_end_time);
+	ResetEvent(is_playing);
 	SetEvent(event_start_playback);
-
-	last_playback_restart = GetTickCount();
 
 	// Block until playback actually begins to avoid race conditions with
 	// checking if playback is in progress
@@ -718,6 +722,7 @@ void DirectSoundPlayer2Thread::Play(int64_t start, int64_t count)
 	switch (WaitForMultipleObjects(2, events_to_wait, FALSE, INFINITE))
 	{
 	case WAIT_OBJECT_0+0: // Playing
+		last_playback_restart = GetTickCount();
 		LOG_D("audio/player/dsound") << "Playback begun";
 		break;
 	case WAIT_OBJECT_0+1: // Error

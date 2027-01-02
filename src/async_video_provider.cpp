@@ -28,6 +28,8 @@
 
 #include <boost/gil.hpp>
 
+#include <cstring>
+
 void AsyncVideoProvider::LoadFullTrack() {
 	if (preview_time == SUBS_FILE_ALREADY_LOADED) return;
 	preview_time = NEW_SUBS_FILE;
@@ -36,7 +38,7 @@ void AsyncVideoProvider::LoadFullTrack() {
 	preload_after_preview = false;
 }
 
-std::shared_ptr<VideoFrame> AsyncVideoProvider::ProcFrame(int frame_number, double time, bool raw) {
+std::shared_ptr<VideoFrame> AsyncVideoProvider::ProcFrame(int frame_number, double time, int opacity) {
 	// Find an unused buffer to use or allocate a new one if needed
 	std::shared_ptr<VideoFrame> frame;
 	for (auto& buffer : buffers) {
@@ -56,7 +58,7 @@ std::shared_ptr<VideoFrame> AsyncVideoProvider::ProcFrame(int frame_number, doub
 	}
 	catch (VideoProviderError const& err) { throw VideoProviderErrorEvent(err); }
 
-	if (raw || !subs_provider || !subs) return frame;
+	if (!opacity || !subs_provider || !subs) return frame;
 
 	try {
 		// Repeated edits usually only need the frame at the edit position.
@@ -70,7 +72,19 @@ std::shared_ptr<VideoFrame> AsyncVideoProvider::ProcFrame(int frame_number, doub
 	catch (agi::Exception const& err) { throw SubtitlesProviderErrorEvent(err.GetMessage()); }
 
 	try {
+		// Fade the complete composition, including overlapping outlines and fills.
+		// Only intermediate opacity needs a copy of the original pixels.
+		if (opacity < 100) unrendered = frame->data;
 		subs_provider->DrawSubtitles(*frame, time / 1000.);
+		if (opacity < 100) {
+			for (int y = 0; y < frame->height; ++y) {
+				auto *pixels = frame->data.data() + y * frame->pitch;
+				auto *original = unrendered.data() + y * frame->pitch;
+				if (std::memcmp(pixels, original, frame->pitch) == 0) continue;
+				for (int x = 0; x < frame->pitch; ++x)
+					pixels[x] = (pixels[x] * opacity + original[x] * (100 - opacity) + 50) / 100;
+			}
+		}
 	}
 	catch (agi::UserCancelException const&) { }
 
@@ -228,12 +242,13 @@ void AsyncVideoProvider::SetSubtitlePreview(SubtitlePreview replacements) {
 	});
 }
 
-void AsyncVideoProvider::RequestFrame(int new_frame, double new_time) throw() {
+void AsyncVideoProvider::RequestFrame(int new_frame, double new_time, int opacity) throw() {
 	uint_fast32_t req_version = ++version;
 
 	worker->Async([=, this]{
 		time = new_time;
 		frame_number = new_frame;
+		preview_opacity = opacity;
 		render_pending = true;
 		ProcAsync(req_version);
 	});
@@ -244,7 +259,7 @@ void AsyncVideoProvider::ProcAsync(uint_fast32_t req_version) {
 	if (req_version != version || frame_number < 0 || !render_pending) return;
 
 	try {
-		auto evt = new FrameReadyEvent(ProcFrame(frame_number, time), time);
+		auto evt = new FrameReadyEvent(ProcFrame(frame_number, time, preview_opacity), time);
 		render_pending = false;
 		evt->SetEventType(EVT_FRAME_READY);
 		parent->QueueEvent(evt);
@@ -265,7 +280,7 @@ void AsyncVideoProvider::ProcAsync(uint_fast32_t req_version) {
 
 std::shared_ptr<VideoFrame> AsyncVideoProvider::GetFrame(int frame, double time, bool raw) {
 	std::shared_ptr<VideoFrame> ret;
-	worker->Sync([&]{ ret = ProcFrame(frame, time, raw); });
+	worker->Sync([&]{ ret = ProcFrame(frame, time, raw ? 0 : 100); });
 	return ret;
 }
 

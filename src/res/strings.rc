@@ -3,11 +3,13 @@
 
 #include <winresrc.h>
 
+#define AEGISUB_FRIENDLY_NAME "Aegisub smzase"
+
 LANGUAGE LANG_ENGLISH, SUBLANG_DEFAULT
 STRINGTABLE 
 BEGIN
 	// Application "friendly name"
-	10000 "Aegisub"
+	10000 AEGISUB_FRIENDLY_NAME
 	// Description of application's purpose
 	10001 "Create and edit styled subtitles with Aegisub."
 	// Association name for generic subtitle formats

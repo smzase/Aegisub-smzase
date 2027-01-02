@@ -223,6 +223,7 @@ bool AegisubApp::OnInit() {
 #else
 	SetAppName("aegisub");
 #endif
+	SetAppDisplayName("Aegisub smzase");
 
 	// The logger isn't created on demand on background threads, so force it to
 	// be created now

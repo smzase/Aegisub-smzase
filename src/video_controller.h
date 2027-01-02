@@ -63,6 +63,8 @@ class VideoController final : public wxEvtHandler {
 	agi::signal::Signal<int> Seek;
 	/// Aspect ratio was changed (type, value)
 	agi::signal::Signal<AspectRatio, double> ARChange;
+	agi::signal::Signal<double> PlaybackSpeedChange;
+	agi::signal::Signal<int> SubtitleOpacityChange;
 
 	agi::Context *context;
 
@@ -80,15 +82,14 @@ class VideoController final : public wxEvtHandler {
 	/// Time when playback was last started
 	std::chrono::steady_clock::time_point playback_start_time;
 
-	/// The start time of the first frame of the current playback; undefined if
-	/// video is not currently playing
+	/// Media time at playback_start_time, rebased whenever the rate changes.
 	int start_ms = 0;
+	double playback_speed = 1.;
+	/// Exclusive stop time for both video and line playback, zero when stopped.
+	int end_ms = 0;
 
-	/// The last frame to play if video is currently playing
-	int end_frame = 0;
-
-	/// Exclusive stop time for request-driven playback, zero when stopped.
-	int headless_end_ms = 0;
+	bool subtitles_visible = true;
+	int subtitle_opacity = 100;
 
 	/// The frame number which was last requested from the video provider,
 	/// which may not be the same thing as the currently displayed frame
@@ -114,13 +115,14 @@ class VideoController final : public wxEvtHandler {
 	void OnActiveLineChanged(AssDialogue *line);
 
 	void RequestFrame();
-	void StartHeadlessPlayback(int first_ms, int last_ms);
+	void StartPlayback(int first_ms, int last_ms);
+	int PlaybackPosition() const;
 
 public:
 	VideoController(agi::Context *context);
 
 	/// Is the video currently playing?
-	bool IsPlaying() const { return playback ? playback->IsRunning() : headless_end_ms > 0; }
+	bool IsPlaying() const { return playback ? playback->IsRunning() : end_ms > 0; }
 
 	/// Get the current frame number
 	int GetFrameN() const { return frame_n; }
@@ -163,9 +165,17 @@ public:
 	void Stop();
 	/// Request the frame due on the playback clock, if it has changed.
 	void UpdatePlayback();
+	double GetPlaybackSpeed() const { return playback_speed; }
+	void SetPlaybackSpeed(double speed);
+	bool SubtitlesVisible() const { return subtitles_visible; }
+	void ToggleSubtitles();
+	int GetSubtitleOpacity() const { return subtitle_opacity; }
+	void SetSubtitleOpacity(int percent);
 
 	DEFINE_SIGNAL_ADDERS(Seek, AddSeekListener)
 	DEFINE_SIGNAL_ADDERS(ARChange, AddARChangeListener)
+	DEFINE_SIGNAL_ADDERS(PlaybackSpeedChange, AddPlaybackSpeedListener)
+	DEFINE_SIGNAL_ADDERS(SubtitleOpacityChange, AddSubtitleOpacityListener)
 
 	int TimeAtFrame(int frame, agi::vfr::Time type = agi::vfr::EXACT) const;
 	int FrameAtTime(int time, agi::vfr::Time type = agi::vfr::EXACT) const;

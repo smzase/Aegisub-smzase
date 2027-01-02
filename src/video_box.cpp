@@ -46,11 +46,14 @@
 #include <boost/range/algorithm/binary_search.hpp>
 #include <wx/combobox.h>
 #include <wx/sizer.h>
+#include <wx/slider.h>
 #include <wx/statline.h>
 #include <wx/textctrl.h>
 #include <wx/toolbar.h>
 
 namespace {
+constexpr double playback_speeds[] = {0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3, 4, 5, 6, 8, 10};
+
 // Keep the usual single strip when it fits. On a short video, put the
 // subtools next to the main strip rather than pushing the grid off screen.
 class VisualToolbarSizer final : public wxBoxSizer {
@@ -81,12 +84,38 @@ VideoBox::VideoBox(wxWindow *parent, bool isDetached, agi::Context *context)
 
 	auto mainToolbar = toolbar::GetToolbar(this, "video", context, "Video", false);
 
+	auto controller = context->videoController.get();
+	auto opacity = new wxSlider(this, -1, controller->GetSubtitleOpacity(), 0, 100,
+		wxDefaultPosition, dpi::FromDIP(this, wxSize(100, -1)), wxSL_HORIZONTAL);
+	auto update_opacity = [opacity](int percent) {
+		if (opacity->GetValue() != percent) opacity->SetValue(percent);
+		opacity->SetToolTip(fmt_tl("Subtitle visibility: %d%% (right-click to reset)", percent));
+	};
+	update_opacity(controller->GetSubtitleOpacity());
+	opacity->Bind(wxEVT_SLIDER, [controller](wxCommandEvent &evt) {
+		controller->SetSubtitleOpacity(evt.GetInt());
+	});
+	opacity->Bind(wxEVT_RIGHT_DOWN, [controller](wxMouseEvent &) { controller->SetSubtitleOpacity(100); });
+
 	auto position_size = dpi::FromDIP(this, wxSize(110, -1));
 	VideoPosition = new wxTextCtrl(this, -1, "", wxDefaultPosition, position_size, wxTE_READONLY);
 	VideoPosition->SetToolTip(_("Current frame time and number"));
 
 	VideoSubsPos = new wxTextCtrl(this, -1, "", wxDefaultPosition, position_size, wxTE_READONLY);
 	VideoSubsPos->SetToolTip(_("Time of this frame relative to start and end of current subs"));
+
+	wxArrayString speeds;
+	for (double speed : playback_speeds)
+		speeds.Add(fmt_wx("%gx", speed));
+	auto speedBox = new wxComboBox(this, -1, "", wxDefaultPosition, wxDefaultSize, speeds, wxCB_READONLY);
+	speedBox->SetToolTip(_("Video playback speed (right-click to reset)"));
+	auto update_speed = [speedBox](double speed) { speedBox->SetStringSelection(fmt_wx("%gx", speed)); };
+	update_speed(controller->GetPlaybackSpeed());
+	speedBox->Bind(wxEVT_COMBOBOX, [controller](wxCommandEvent &evt) {
+		if (evt.GetSelection() != wxNOT_FOUND)
+			controller->SetPlaybackSpeed(playback_speeds[evt.GetSelection()]);
+	});
+	speedBox->Bind(wxEVT_RIGHT_DOWN, [controller](wxMouseEvent &) { controller->SetPlaybackSpeed(1.); });
 
 	wxArrayString choices;
 	for (int i = 1; i <= 24; ++i)
@@ -107,8 +136,10 @@ VideoBox::VideoBox(wxWindow *parent, bool isDetached, agi::Context *context)
 
 	auto videoBottomSizer = new wxBoxSizer(wxHORIZONTAL);
 	videoBottomSizer->Add(mainToolbar, wxSizerFlags(0).Center());
+	videoBottomSizer->Add(opacity, wxSizerFlags(0).Center().Border(wxLEFT));
 	videoBottomSizer->Add(VideoPosition, wxSizerFlags(1).Center().Border(wxLEFT));
 	videoBottomSizer->Add(VideoSubsPos, wxSizerFlags(1).Center().Border(wxLEFT));
+	videoBottomSizer->Add(speedBox, wxSizerFlags(0).Center().Border(wxLEFT));
 	videoBottomSizer->Add(zoomBox, wxSizerFlags(0).Center().Border(wxLEFT | wxRIGHT));
 
 	auto VideoSizer = new wxBoxSizer(wxVERTICAL);
@@ -127,6 +158,8 @@ VideoBox::VideoBox(wxWindow *parent, bool isDetached, agi::Context *context)
 		context->project->AddVideoProviderListener(&VideoBox::UpdateTimeBoxes, this),
 		context->selectionController->AddSelectionListener(&VideoBox::UpdateTimeBoxes, this),
 		context->videoController->AddSeekListener(&VideoBox::UpdateTimeBoxes, this),
+		controller->AddPlaybackSpeedListener(update_speed),
+		controller->AddSubtitleOpacityListener(update_opacity),
 	});
 }
 

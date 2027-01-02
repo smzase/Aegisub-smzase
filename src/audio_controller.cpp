@@ -29,6 +29,7 @@
 
 #include "audio_controller.h"
 
+#include "audio_provider_playback.h"
 #include "audio_timing.h"
 #include "include/aegisub/audio_player.h"
 #include "include/aegisub/context.h"
@@ -99,7 +100,8 @@ void AudioController::OnAudioPlayerChanged()
 
 	try
 	{
-		player = AudioPlayerFactory::GetAudioPlayer(provider, context->parent);
+		playback_provider = std::make_unique<PlaybackAudioProvider>(provider);
+		player = AudioPlayerFactory::GetAudioPlayer(playback_provider.get(), context->parent);
 	}
 	catch (...)
 	{
@@ -113,6 +115,7 @@ void AudioController::OnAudioProvider(agi::AudioProvider *new_provider)
 {
 	Stop();
 	player.reset();
+	playback_provider.reset();
 	provider = new_provider;
 	// A background worker can decode and analyze audio without an output device.
 	if (context->headless)
@@ -138,7 +141,20 @@ void AudioController::OnTimingControllerUpdatedPrimaryRange()
 		player->SetEndPosition(SamplesFromMilliseconds(timing_controller->GetPrimaryPlaybackRange().end()));
 }
 
-void AudioController::PlayRange(const TimeRange &range)
+void AudioController::StartPlayback(int start_ms, int64_t end_sample, double speed, PlaybackMode mode)
+{
+	if (!player) return;
+	auto start = SamplesFromMilliseconds(start_ms);
+	end_sample = std::min(end_sample, provider->GetNumSampleFrames());
+	if (start >= end_sample) return Stop();
+	auto count = playback_provider->Prepare(start, end_sample, speed);
+	player->Play(start, count);
+	playback_mode = mode;
+	playback_timer->Start(20);
+	AnnouncePlaybackPosition(start_ms);
+}
+
+void AudioController::PlayRange(const TimeRange &range, double speed)
 {
 	if (context->headless) {
 		if (!provider) return;
@@ -153,13 +169,7 @@ void AudioController::PlayRange(const TimeRange &range)
 		playback_mode = PM_Range;
 		return;
 	}
-	if (!player) return;
-
-	player->Play(SamplesFromMilliseconds(range.begin()), SamplesFromMilliseconds(range.length()));
-	playback_mode = PM_Range;
-	playback_timer->Start(20);
-
-	AnnouncePlaybackPosition(range.begin());
+	StartPlayback(range.begin(), SamplesFromMilliseconds(range.end()), speed, PM_Range);
 }
 
 void AudioController::PlayPrimaryRange()
@@ -179,14 +189,7 @@ void AudioController::PlayToEndOfPrimary(int start_ms)
 void AudioController::PlayToEnd(int start_ms)
 {
 	if (context->headless) return PlayRange({start_ms, std::max(start_ms, GetDuration())});
-	if (!player) return;
-
-	int64_t start_sample = SamplesFromMilliseconds(start_ms);
-	player->Play(start_sample, provider->GetNumSampleFrames()-start_sample);
-	playback_mode = PM_ToEnd;
-	playback_timer->Start(20);
-
-	AnnouncePlaybackPosition(start_ms);
+	if (provider) StartPlayback(start_ms, provider->GetNumSampleFrames(), 1., PM_ToEnd);
 }
 
 void AudioController::Stop()
@@ -244,5 +247,6 @@ int64_t AudioController::SamplesFromMilliseconds(int64_t ms) const
 int64_t AudioController::MillisecondsFromSamples(int64_t samples) const
 {
 	if (!provider) return 0;
+	if (playback_provider) samples = playback_provider->SourcePosition(samples);
 	return samples * 1000 / provider->GetSampleRate();
 }

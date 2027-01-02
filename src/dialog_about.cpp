@@ -31,6 +31,7 @@
 #include "format.h"
 #include "version.h"
 
+#include <wx/app.h>
 #include <wx/button.h>
 #include <wx/dialog.h>
 #include <wx/panel.h>
@@ -48,7 +49,7 @@ void ShowAboutDialog(wxWindow *parent) {
 		translatorCredit.clear();
 
 	// Generate about string
-	wxString aboutString = wxString("Aegisub ") + GetAegisubShortVersionString() + ".\n"
+	wxString aboutString = wxTheApp->GetAppDisplayName() + " " + GetAegisubShortVersionString() + ".\n"
 		"Copyright (c) 2005-2026 Rodrigo Braz Monteiro, Niels Martin Hansen, Thomas Goyne et al.\n\n"
 		"Programmers:\n"
 		"    Alysson Souza e Silva\n"
@@ -116,6 +117,9 @@ void ShowAboutDialog(wxWindow *parent) {
 # endif
 #endif
 		"    libass - Copyright (c) Evgeniy Stepanov, Grigori Goronzy;\n"
+		"    Signalsmith Stretch and Signalsmith Linear (MIT)\n"
+		"    Copyright (c) 2022 Geraint Luff / Signalsmith Audio Ltd.\n"
+		"    Copyright (c) 2025 Signalsmith Audio\n"
 		"    Matroska Parser - Copyright (c) Mike Matsnev;\n"
 		"    Freetype - Copyright (c) David Turner, Robert Wilhelm, Werner Lemberg;\n"
 		"    Fontconfig - Copyright (c) Keith Packard et al;\n"
@@ -132,6 +136,26 @@ void ShowAboutDialog(wxWindow *parent) {
 #ifdef BUILD_CREDIT
 		+ fmt_tl("Built by %s on %s.", GetAegisubBuildCredit(), GetAegisubBuildTime())
 #endif
+		+ R"(
+Signalsmith Stretch and Signalsmith Linear - MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.)"
 		;
 
 	// Replace copyright symbol

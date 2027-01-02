@@ -90,6 +90,7 @@
 		"Wheel Default to Zoom" : false,
 		"Zoom" : {
 			"Horizontal" : 0,
+			"Karaoke Horizontal" : 0,
 			"Vertical" : 50
 		}
 	},

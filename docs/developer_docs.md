@@ -34,9 +34,15 @@ Newly added code should adhere to the following *rough* guidelines, where feasib
   When in doubt, try to find some other part of the code that needs to perform the same operation you are trying to implement, and see what functions are used there.
 
 ## Releasing a new Version
-Follow the following steps to release a new Aegisub version:
+For smzase builds, `tools/version.py` generates a weekly version such as `27w01a`.
+Week 01 contains January 1 and each Monday starts a new week. Tag the release
+commit with `v27w01a` to pin its version. Later commits on that history use
+`27w01b` during the same week. Rebuilding the same commit keeps the same suffix.
+`SOURCE_DATE_EPOCH` selects a reproducible build date in UTC.
 
-- Bump Aegisub's version number in `meson.build`. `po/make_pot.sh` reads it from there, and tagged builds take their version from the tag.
+For a new numeric Aegisub base version:
+
+- Bump Aegisub's version number in `meson.build`. This supplies the numeric Windows resource version and the version used by `po/make_pot.sh`.
 - Make a release candidate build (including a string/feature freeze) and ping translators with a time interval to update the translations
 - For larger updates: Cut a new version of Aegisub's manual on the website and update the link in `src/help_button.cpp`.
 - Add the new version with its release date to `aegisub.metainfo.xml.in.in`

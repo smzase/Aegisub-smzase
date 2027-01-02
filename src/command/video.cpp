@@ -653,6 +653,36 @@ struct video_opt_autoscroll final : public Command {
 	}
 };
 
+struct video_opt_subtitles final : public validator_video_loaded {
+	CMD_NAME("video/opt/subtitles")
+	STR_MENU("Show/hide subtitles")
+	STR_DISP("Show/hide subtitles")
+	STR_HELP("Show/hide subtitles")
+	CMD_TYPE(COMMAND_VALIDATE | COMMAND_TOGGLE)
+
+	wxBitmapBundle Icon(int height, wxLayoutDirection = wxLayout_LeftToRight) const override {
+#ifdef wxHAS_SVG
+		// Keep the blue and cyan of the adjacent video autoscroll tool.
+		return wxBitmapBundle::FromSVG(R"(<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+			<path d="M2 12Q16 -5 30 12Q16 29 2 12Z" fill="white" stroke="black" stroke-width="2"/>
+			<circle cx="16" cy="12" r="7" fill="#00ccff" stroke="#003399" stroke-width="2"/>
+			<circle cx="16" cy="12" r="4" fill="#101050"/><circle cx="14" cy="10" r="2" fill="white"/>
+			<path d="M2 24h11m2 0h15M6 29h20" fill="none" stroke="#1616cc" stroke-width="3"/>
+		</svg>)", wxSize(height, height));
+#else
+		return GETBUNDLE(select_visible_button, height);
+#endif
+	}
+
+	bool IsActive(const agi::Context *c) override {
+		return c->videoController->SubtitlesVisible();
+	}
+
+	void operator()(agi::Context *c) override {
+		c->videoController->ToggleSubtitles();
+	}
+};
+
 struct video_play final : public validator_video_loaded {
 	CMD_NAME("video/play")
 	CMD_ICON(button_play)
@@ -830,6 +860,7 @@ namespace cmd {
 		reg(std::make_unique<video_open>());
 		reg(std::make_unique<video_open_dummy>());
 		reg(std::make_unique<video_opt_autoscroll>());
+		reg(std::make_unique<video_opt_subtitles>());
 		reg(std::make_unique<video_play>());
 		reg(std::make_unique<video_play_line>());
 		reg(std::make_unique<video_reload>());

@@ -52,6 +52,8 @@ class AsyncVideoProvider {
 
 	int frame_number = -1; ///< Last frame number requested
 	double time = -1.; ///< Time of the frame to pass to the subtitle renderer
+	int preview_opacity = 100;
+	std::vector<unsigned char> unrendered;
 
 	/// Copy of the subtitles file to avoid having to touch the project context
 	std::unique_ptr<AssFile> subs;
@@ -69,7 +71,7 @@ class AsyncVideoProvider {
 	/// Carry unrendered edits and seeks across superseded queue entries.
 	bool render_pending = false;
 
-	std::shared_ptr<VideoFrame> ProcFrame(int frame, double time, bool raw = false);
+	std::shared_ptr<VideoFrame> ProcFrame(int frame, double time, int opacity);
 	void LoadFullTrack();
 
 	/// Produce a frame if req_version is still the current version
@@ -105,10 +107,11 @@ public:
 	/// @brief Queue a request for a frame
 	/// @brief frame Frame number
 	/// @brief time  Exact start time of the frame in milliseconds
+	/// @param opacity Opacity of the subtitle layer in the video preview, in percent
 	///
 	/// This merely queues up a request and deletes any pending requests; there
 	/// is no guarantee that the requested frame will ever actually be produced
-	void RequestFrame(int frame, double time) throw();
+	void RequestFrame(int frame, double time, int opacity) throw();
 
 	/// @brief Synchronously get a frame
 	/// @brief frame Frame number

@@ -6927,6 +6927,19 @@ msgstr "這可能需要幾分鐘"
 msgid "Seek video"
 msgstr "視訊定位"
 
+#: ../src/command/video.cpp
+msgid "Show/hide subtitles"
+msgstr "顯示／隱藏字幕"
+
+#: ../src/video_box.cpp
+#, c-format
+msgid "Subtitle visibility: %d%% (right-click to reset)"
+msgstr "字幕可見度：%d%%（按右鍵恢復 100%%）"
+
+#: ../src/video_box.cpp
+msgid "Video playback speed (right-click to reset)"
+msgstr "視訊播放速度（按右鍵恢復 1x）"
+
 #: ../src/video_box.cpp:62
 msgid "Current frame time and number"
 msgstr "目前影格時間和編號"

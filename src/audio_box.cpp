@@ -57,6 +57,10 @@ enum {
 	Audio_Volume
 };
 
+static const char *horizontal_zoom_option(bool karaoke) {
+	return karaoke ? "Audio/Zoom/Karaoke Horizontal" : "Audio/Zoom/Horizontal";
+}
+
 AudioBox::AudioBox(wxWindow *parent, agi::Context *context)
 : wxSashWindow(parent, -1, wxDefaultPosition, wxDefaultSize, wxSW_3D | wxCLIP_CHILDREN)
 , controller(context->audioController.get())
@@ -64,7 +68,7 @@ AudioBox::AudioBox(wxWindow *parent, agi::Context *context)
 , audio_open_connection(context->audioController->AddAudioPlayerOpenListener(&AudioBox::OnAudioOpen, this))
 , panel(new wxPanel(this, -1, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL | (OPT_GET("App/Dark Mode")->GetBool() ? wxBORDER_SIMPLE : wxBORDER_RAISED)))
 , audioDisplay(new AudioDisplay(panel, context->audioController.get(), context))
-, HorizontalZoom(new wxSlider(panel, Audio_Horizontal_Zoom, -OPT_GET("Audio/Zoom/Horizontal")->GetInt(), -50, 30, wxDefaultPosition, wxDefaultSize, wxSL_VERTICAL|wxSL_BOTH))
+, HorizontalZoom(new wxSlider(panel, Audio_Horizontal_Zoom, -OPT_GET(horizontal_zoom_option(false))->GetInt(), -50, 30, wxDefaultPosition, wxDefaultSize, wxSL_VERTICAL|wxSL_BOTH))
 , VerticalZoom(new wxSlider(panel, Audio_Vertical_Zoom, OPT_GET("Audio/Zoom/Vertical")->GetInt(), 0, 100, wxDefaultPosition, wxDefaultSize, wxSL_VERTICAL|wxSL_BOTH|wxSL_INVERSE))
 , VolumeBar(new wxSlider(panel, Audio_Volume, OPT_GET("Audio/Volume")->GetInt(), 0, 100, wxDefaultPosition, wxDefaultSize, wxSL_VERTICAL|wxSL_BOTH|wxSL_INVERSE))
 {
@@ -178,9 +182,10 @@ void AudioBox::OnHorizontalZoom(wxScrollEvent &event) {
 }
 
 void AudioBox::SetHorizontalZoom(int new_zoom) {
+	new_zoom = mid(-HorizontalZoom->GetMax(), new_zoom, -HorizontalZoom->GetMin());
 	audioDisplay->SetZoomLevel(new_zoom);
 	HorizontalZoom->SetValue(-new_zoom);
-	OPT_SET("Audio/Zoom/Horizontal")->SetInt(new_zoom);
+	OPT_SET(horizontal_zoom_option(context->karaoke->IsEnabled()))->SetInt(new_zoom);
 }
 
 void AudioBox::OnVerticalZoom(wxScrollEvent &event) {
@@ -222,6 +227,9 @@ void AudioBox::OnAudioOpen() {
 void AudioBox::ShowKaraokeBar(bool show) {
 	wxSizer *panel_sizer = panel->GetSizer();
 	if (panel_sizer->IsShown(context->karaoke) == show) return;
+
+	mouse_zoom_accum = 0;
+	SetHorizontalZoom(OPT_GET(horizontal_zoom_option(show))->GetInt());
 
 	int new_height = GetSize().GetHeight();
 	int kara_height = context->karaoke->GetSize().GetHeight() + 6;

@@ -68,20 +68,16 @@ endif
 
 if host_machine.system() == 'windows'
     powershell_exe = find_program('powershell')
-    version_sh = [powershell_exe,
-                  '-ExecutionPolicy', 'Bypass',
-                  '-File', meson.current_source_dir() / 'tools' / 'version.ps1']
-else
-    version_sh = find_program('tools/version.sh')
 endif
+version_script = [import('python').find_installation(), meson.current_source_dir() / 'tools/version.py']
 version_inc = include_directories('.')
 version_h = custom_target('git_version.h',
-                          command: [version_sh, meson.current_build_dir(), meson.current_source_dir()],
+                          command: [version_script, meson.current_build_dir(), meson.current_source_dir()],
                           build_by_default: true,
                           build_always_stale: true, # has internal check whether target file will be refreshed
                           output: ['git_version.h'])
 
-meson.add_dist_script(version_sh, meson.current_build_dir(), meson.current_source_dir(), 'dist')
+meson.add_dist_script(version_script, meson.current_build_dir(), meson.current_source_dir(), 'dist')
 
 if host_machine.system() == 'darwin' and get_option('build_osx_bundle')
     prefix = meson.current_build_dir() / 'Aegisub.app' / 'Contents'
@@ -622,7 +618,9 @@ image_editor = executable('aegisub-image-editor', image_editor_src, aegisub_orde
                           dependencies: image_editor_deps,
                           win_subsystem: 'windows')
 
-aegisub = executable('aegisub', aegisub_src, version_h, libresrc_headers, aegisub_order_dep,
+stretch_dep = subproject('signalsmith-stretch').get_variable('stretch_dep')
+app_binary = host_machine.system() == 'windows' ? 'aegisub smzase' : 'aegisub'
+aegisub = executable(app_binary, aegisub_src, version_h, libresrc_headers, aegisub_order_dep,
                      c_args: aegisub_defines,
                      cpp_args: aegisub_defines,
                      link_with: [libresrc, libaegisub],
@@ -633,5 +631,8 @@ aegisub = executable('aegisub', aegisub_src, version_h, libresrc_headers, aegisu
                      c_pch: aegisub_c_pch,
                      install: true,
                      install_dir: bindir,
-                     dependencies: deps,
+                     dependencies: deps + [stretch_dep],
                      win_subsystem: 'windows')
+if host_machine.system() == 'windows'
+    alias_target('aegisub', aegisub)
+endif

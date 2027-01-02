@@ -1,0 +1,6 @@
+[wrap-file]
+directory = linear-0.6.4
+source_url = https://codeload.github.com/Signalsmith-Audio/linear/tar.gz/refs/tags/0.6.4
+source_filename = signalsmith-linear-0.6.4.tar.gz
+source_hash = 2cb10d84b96c626255ab46c4aa4c80f64ae532be487063cff6a08903c1445a56
+patch_directory = signalsmith-linear

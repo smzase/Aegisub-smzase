@@ -7131,6 +7131,19 @@ msgstr "这可能需要几分钟"
 msgid "Seek video"
 msgstr "跳转视频"
 
+#: ../src/command/video.cpp
+msgid "Show/hide subtitles"
+msgstr "显示隐藏字幕"
+
+#: ../src/video_box.cpp
+#, c-format
+msgid "Subtitle visibility: %d%% (right-click to reset)"
+msgstr "字幕可见度：%d%%（右键恢复 100%%）"
+
+#: ../src/video_box.cpp
+msgid "Video playback speed (right-click to reset)"
+msgstr "视频倍速（右键恢复 1x）"
+
 #: ../src/video_box.cpp:62
 msgid "Current frame time and number"
 msgstr "当前帧时间和序号"

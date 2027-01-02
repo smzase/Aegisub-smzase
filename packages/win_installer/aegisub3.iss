@@ -8,8 +8,9 @@
 #include "fragment_strings.iss"
 
 [Setup]
-AppID={{24BC8B57-716C-444F-B46B-A3349B9164C5}
-DefaultDirName={commonpf}\Aegisub
+AppID={{C3E95946-CCB5-4DCD-9F4F-9FFC84FC9D75}
+DefaultDirName={commonpf}\{#APP_NAME}
+ChangesAssociations=yes
 PrivilegesRequired=poweruser
 #ifdef ARM64
 ArchitecturesInstallIn64BitMode=arm64
@@ -31,8 +32,6 @@ ArchitecturesAllowed=x64compatible
 #include "fragment_runtimes.iss"
 
 [Code]
-#include "fragment_shell_code.iss"
-#include "fragment_migrate_code.iss"
 #include "fragment_beautify_code.iss"
 
 procedure InitializeWizard;
@@ -40,17 +39,10 @@ begin
   InitializeWizardBeautify;
 end;
 
-function InitializeSetup: Boolean;
-begin
-  Result := InitializeSetupMigration;
-end;
-
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Updates: String;
 begin
-  CurStepChangedMigration(CurStep);
-
   if CurStep = ssPostInstall then
   begin
     if WizardIsTaskSelected('checkforupdates') then
@@ -66,3 +58,6 @@ begin
       False);
   end;
 end;
+
+[UninstallDelete]
+Type: files; Name: "{app}\installer_config.json"
