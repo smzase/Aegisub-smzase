@@ -608,27 +608,39 @@ void PsCanvasPanel::PaintGrid(wxDC& dc, wxRect const& vp, wxPoint origin, wxSize
 	if (!view_.extras) return;
 	bool pixels = view_.pixel_grid && zoom_ >= 6;
 	if (!show_grid_ && !pixels) return;
-	auto start = ScreenToDoc(vp.GetTopLeft());
-	auto end = ScreenToDoc(vp.GetBottomRight());
-	auto grid = [&](int step, wxPen const& pen) {
+
+	// Limit strokes to the visible image. Use the damage box to select lines,
+	// but keep their starting points fixed so partial repaints align the dots.
+	wxRect visible = vp.Intersect(wxRect(origin, scaled));
+	wxRect dirty;
+	dc.GetClippingBox(dirty);
+	dirty.Intersect(visible);
+	if (dirty.IsEmpty()) return;
+	auto start = ScreenToDoc(dirty.GetTopLeft());
+	auto grid = [&](int step, unsigned char gray, wxPenStyle style = wxPENSTYLE_DOT) {
 		if (step * zoom_ < 3) return;
-		dc.SetPen(pen);
+		// wxMSW's default geometric pen strokes every dot before clipping.
+		// A one-pixel cosmetic pen keeps dense grids fast even at high zoom.
+		wxPenInfo pen(wxColour(gray, gray, gray), 1, style);
+		dc.SetPen(wxPen(pen.LowQuality()));
 		int left = std::max(1, int(start.x / step)) * step;
 		int top = std::max(1, int(start.y / step)) * step;
-		for (int x = left; x < doc_->width && x <= end.x + 1; x += step) {
+		for (int x = left; x < doc_->width; x += step) {
 			int sx = DocToScreen({float(x), 0.f}).x;
-			dc.DrawLine(sx, origin.y, sx, origin.y + scaled.y);
+			if (sx > dirty.GetRight()) break;
+			if (sx >= dirty.x) dc.DrawLine(sx, visible.y, sx, visible.GetBottom() + 1);
 		}
-		for (int y = top; y < doc_->height && y <= end.y + 1; y += step) {
+		for (int y = top; y < doc_->height; y += step) {
 			int sy = DocToScreen({0.f, float(y)}).y;
-			dc.DrawLine(origin.x, sy, origin.x + scaled.x, sy);
+			if (sy > dirty.GetBottom()) break;
+			if (sy >= dirty.y) dc.DrawLine(visible.x, sy, visible.GetRight() + 1, sy);
 		}
 	};
-	if (pixels) grid(1, wxPen(wxColour(180, 180, 180), 1, wxPENSTYLE_DOT));
+	if (pixels) grid(1, 180);
 	if (show_grid_) {
-		if (GridStep() < view_.grid_interval)
-			grid(GridStep(), wxPen(wxColour(129, 129, 129), 1, wxPENSTYLE_DOT));
-		grid(view_.grid_interval, wxPen(wxColour(115, 115, 115)));
+		int minor = GridStep();
+		if (minor < view_.grid_interval) grid(minor, 129);
+		grid(view_.grid_interval, 115, wxPENSTYLE_SOLID);
 	}
 }
 
