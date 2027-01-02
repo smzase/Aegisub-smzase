@@ -48,6 +48,8 @@
 #include <wx/statbox.h>
 #include <wx/textctrl.h>
 
+#undef CreateDirectory
+
 namespace {
 class DialogShiftTimes final : public wxDialog {
 	agi::Context *context;

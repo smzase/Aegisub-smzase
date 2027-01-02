@@ -107,7 +107,7 @@ PsCanvasPanel::PsCanvasPanel(wxWindow *parent, ToolOptionsState *opts, Callbacks
 	Bind(wxEVT_LEFT_DCLICK, &PsCanvasPanel::OnMouseDClick, this);
 	Bind(wxEVT_SET_CURSOR, [this](wxSetCursorEvent& ev) {
 		if (opts_ && !space_down_ && !xform_.active && !panning_ && !guide_cursor_ &&
-			view_drag_ == ViewDrag::None && ViewportRect().Contains(ev.GetPosition()) &&
+			view_drag_ == ViewDrag::None && ViewportRect().Contains(ev.GetX(), ev.GetY()) &&
 			(opts_->active_tool == ToolId::TypeHorizontal || opts_->active_tool == ToolId::TypeVertical))
 			ev.SetCursor(wxCursor(wxCURSOR_IBEAM));
 		else ev.Skip();

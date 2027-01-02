@@ -46,6 +46,8 @@
 #include <wx/wfstream.h>
 #include <wx/zipstrm.h>
 
+#undef CreateDirectory
+
 namespace {
 enum class FcMode {
 	CheckFontsOnly = 0,

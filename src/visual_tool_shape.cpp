@@ -26,9 +26,11 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <wx/brush.h>
 #include <wx/graphics.h>
 #include <wx/image.h>
 #include <wx/menu.h>
+#include <wx/pen.h>
 #include <wx/settings.h>
 #include <wx/slider.h>
 #include <wx/spinctrl.h>

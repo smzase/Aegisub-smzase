@@ -30,6 +30,7 @@
 
 #include <Windows.h>
 #include <DbgHelp.h>
+#undef CreateDirectory
 
 extern EXCEPTION_POINTERS *wxGlobalSEInformation;
 

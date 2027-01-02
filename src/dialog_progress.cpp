@@ -28,6 +28,7 @@
 #include <libaegisub/util_osx.h>
 
 #include <atomic>
+#include <wx/app.h>
 #include <wx/button.h>
 #include <wx/gauge.h>
 #include <wx/sizer.h>

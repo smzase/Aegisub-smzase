@@ -1,0 +1,236 @@
+name: Build Aegisub smzase
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Use one timestamp even if the runners start on opposite sides of a Monday.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      epoch: ${{ steps.time.outputs.epoch }}
+    steps:
+      - id: time
+        run: echo "epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows-x64
+            runner: windows-latest
+            compiler: windows-x86_64-msvc
+            suffix: -setup.exe
+          - platform: Linux-x64
+            runner: ubuntu-latest
+            compiler: linux-x86_64-gcc
+            suffix: .deb
+          - platform: Mac-arm64
+            runner: macos-15
+            compiler: macos-arm64-clang
+            suffix: .dmg
+    env:
+      SOURCE_DATE_EPOCH: ${{ needs.version.outputs.epoch }}
+      MACOS_TARGET: '13.0'
+      # Read the original CI's remote objects on a cold start. A local snapshot
+      # avoids thousands of individual network requests on subsequent builds.
+      SCCACHE_C_CUSTOM_CACHE_BUSTER: ${{ matrix.compiler }}
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
+      SCCACHE_CACHE_SIZE: 1500M
+      SCCACHE_DIRECT: 'true'
+      SCCACHE_GHA_ENABLED: 'true'
+      SCCACHE_MULTILEVEL_CHAIN: disk,gha
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Restore compiler objects
+        uses: actions/cache@v5
+        with:
+          path: .sccache
+          key: objects-v1-${{ matrix.compiler }}-${{ hashFiles('subprojects/*.wrap', 'subprojects/packagefiles/**', '.github/workflows/build.yml') }}
+          restore-keys: objects-v1-${{ matrix.compiler }}-
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
+        with:
+          version: v0.23.0
+
+      - name: Install build tools
+        run: python -m pip install meson ninja setuptools
+
+      - name: Install Windows dependencies
+        if: runner.os == 'Windows'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release download --repo mlocati/gettext-iconv-windows --pattern 'gettext*-static-64.zip' --output gettext.zip
+          Expand-Archive gettext.zip -DestinationPath gettext
+          "$PWD\gettext\bin" >> $env:GITHUB_PATH
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential dpkg-dev gettext \
+            libx11-dev libfreetype6-dev pkg-config libfontconfig1-dev libass-dev libasound2-dev \
+            libffms2-dev intltool libboost-all-dev libhunspell-dev libcurl4-openssl-dev \
+            libuchardet-dev libwxgtk3.2-dev libportal-gtk3-dev libgl-dev libicu-dev zlib1g-dev
+
+      - name: Restore native FFTW
+        if: runner.os == 'macOS'
+        uses: actions/cache@v5
+        with:
+          path: build/fftw-prefix
+          key: fftw-${{ matrix.platform }}-${{ env.MACOS_TARGET }}-${{ hashFiles('tools/macos-build-fftw.sh') }}
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          test "$(uname -m)" = arm64
+          brew install nasm
+          mkdir -p build
+          tools/macos-build-fftw.sh build "$MACOS_TARGET"
+
+      - name: Cache dependency archives and pinned sources
+        if: runner.os != 'Linux'
+        uses: actions/cache@v5
+        with:
+          path: |
+            subprojects/packagecache
+            subprojects/wxWidgets
+            subprojects/harfbuzz
+            subprojects/boost_1_83_0
+          key: sources-v1-${{ matrix.platform }}-${{ hashFiles('subprojects/*.wrap', 'subprojects/packagefiles/**') }}
+
+      - name: Fetch source dependencies in parallel
+        if: runner.os != 'Linux'
+        shell: bash
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: submodule.fetchJobs
+          GIT_CONFIG_VALUE_0: '6'
+        run: |
+          # Limit shallow clones to this disposable CI checkout.
+          python - <<'PY'
+          from pathlib import Path
+          for wrap in Path('subprojects').glob('*.wrap'):
+              text = wrap.read_text()
+              if text.startswith('[wrap-git]') and 'depth =' not in text:
+                  options = 'depth = 1\n'
+                  if wrap.stem in ('wxWidgets', 'avisynth'):
+                      options += 'method = cmake\n'
+                  wrap.write_text(text.replace('[wrap-git]\n', '[wrap-git]\n' + options))
+          PY
+          deps=(wxWidgets ffmpeg boost icu libass freetype2 fribidi harfbuzz dav1d ffms2
+                hunspell uchardet zlib luajit signalsmith-linear signalsmith-stretch)
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            deps+=(avisynth vapoursynth bestsource nasm xxhash)
+          fi
+          meson subprojects download -j 6 "${deps[@]}"
+
+      - name: Configure Release
+        shell: bash
+        run: |
+          # MSVC /Fp and /Yc prevent sccache from caching the application itself.
+          args=(-Dbuildtype=release -Dtests=false -Db_pch=false)
+          if [[ "$RUNNER_OS" != Linux ]]; then
+            args+=(-Ddefault_library=static -Dlibass:fontconfig=disabled
+                   -Dfribidi:bin=false -Dfribidi:docs=false -Dfribidi:tests=false
+                   -Dharfbuzz:tests=disabled -Dffmpeg:programs=disabled -Dffmpeg:tests=disabled
+                   -Ddav1d:enable_tests=false -Ddav1d:enable_tools=false -Dzlib:tests=disabled)
+          fi
+          case "$RUNNER_OS" in
+            Windows)
+              args+=(--vsenv --force-fallback-for=zlib,harfbuzz,freetype2,fribidi
+                     -Dfallback_nasm=true -Davisynth=enabled -Dbestsource=enabled -Dvapoursynth=enabled
+                     -Dfreetype2:harfbuzz=disabled -Dharfbuzz:freetype=disabled -Dharfbuzz:cairo=disabled
+                     -Dharfbuzz:glib=disabled -Dharfbuzz:gobject=disabled -Dharfbuzz:docs=disabled)
+              ;;
+            Linux)
+              args+=(--prefix=/opt/aegisub-smzase)
+              ;;
+            macOS)
+              args+=(--native-file tools/macos-release.ini -Dmacos_deployment_target="$MACOS_TARGET"
+                     -Dbuild_osx_bundle=true -Dfftw3=enabled -Dpkg_config_path="$PWD/build/fftw-prefix/lib/pkgconfig"
+                     -Dlibpulse=disabled -Dopenal=enabled -Dlibass:libunibreak=disabled
+                     -Dfreetype2:bzip2=disabled -Dfreetype2:brotli=disabled -Dffmpeg:bzlib=disabled -Dffmpeg:lzma=disabled
+                     -Dharfbuzz:gpu=disabled -Dharfbuzz:raster=disabled -Dharfbuzz:subset=disabled
+                     -Dharfbuzz:utilities=disabled -Dharfbuzz:vector=disabled
+                     --force-fallback-for=boost,wxWidgets,libass,zlib,freetype2,fribidi,harfbuzz,ffms2,libavformat,libavcodec,libswscale,libavutil,libswresample,dav1d,hunspell,uchardet,icu-uc,icu-i18n,libcurl)
+              ;;
+          esac
+          meson setup build "${args[@]}"
+
+      - name: Compile
+        run: meson compile -C build
+
+      - name: Read the version embedded in the executable
+        shell: bash
+        run: |
+          version=$(awk -F'"' '/^#define BUILD_GIT_VERSION_STRING / {print $2}' build/git_version.h)
+          [[ "$version" =~ ^[0-9]{2}w[0-9]{2}[a-z]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "PACKAGE=build/Aegisub-smzase-$version-${{ matrix.platform }}" >> "$GITHUB_ENV"
+
+      - name: Package Windows installer and portable edition
+        if: runner.os == 'Windows'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          meson compile -C build win-installer
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          meson compile -C build win-portable
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Move-Item -LiteralPath "build/Aegisub-smzase-$env:VERSION-x64-setup.exe" -Destination "$env:PACKAGE-setup.exe"
+          Move-Item -LiteralPath "build/Aegisub-smzase-$env:VERSION-x64-portable.zip" -Destination "$env:PACKAGE-portable.zip"
+
+      - name: Package Ubuntu binaries
+        if: runner.os == 'Linux'
+        run: bash tools/package-deb.sh "$VERSION" "$PACKAGE.deb"
+
+      - name: Package and check Apple Silicon disk image
+        if: runner.os == 'macOS'
+        env:
+          AEGISUB_BUNDLE_SIGNATURE: '-'
+        run: |
+          test "$(lipo -archs build/aegisub)" = arm64
+          test "$(lipo -archs build/aegisub-image-editor)" = arm64
+          meson compile -C build osx-bundle
+          # hdiutil occasionally fails to attach a disk on hosted runners.
+          for try in {1..5}; do
+            meson compile -C build osx-build-dmg && break
+            if [[ "$try" == 5 ]]; then exit 1; fi
+            sleep 2
+          done
+          mv "build/Aegisub-$VERSION-arm64.dmg" "$PACKAGE.dmg"
+
+      # With archive disabled, each artifact uses the file's own name.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.PACKAGE }}${{ matrix.suffix }}
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          path: ${{ env.PACKAGE }}-portable.zip
+          archive: false
+          if-no-files-found: error

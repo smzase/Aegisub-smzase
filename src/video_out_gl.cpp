@@ -25,6 +25,9 @@
 #include <libaegisub/log.h>
 
 // These must be included before local headers.
+#ifdef _WIN32
+#include <wx/msw/wrapwin.h>
+#endif
 #ifdef HAVE_OPENGL_GL_H
 #include <OpenGL/gl.h>
 #else

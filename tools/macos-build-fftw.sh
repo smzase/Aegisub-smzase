@@ -2,8 +2,8 @@
 
 set -eu
 
-if test "$#" -ne 1; then
-    echo "Usage: $0 MESON_BUILD_DIR" >&2
+if test "$#" -ne 1 && test "$#" -ne 2; then
+    echo "Usage: $0 MESON_BUILD_DIR [NATIVE_DEPLOYMENT_TARGET]" >&2
     exit 2
 fi
 
@@ -13,7 +13,13 @@ if test "$(uname -s)" != "Darwin"; then
 fi
 
 BUILD_DIR="$(cd "$1" && pwd)"
-DEPLOYMENT_TARGET="$(meson introspect --buildoptions "${BUILD_DIR}" | python3 -c '
+BUILD_ARCH="$(uname -m)"
+if test "$#" -eq 2; then
+    # Native CI builds can bootstrap FFTW before the first Meson configuration.
+    DEPLOYMENT_TARGET="$2"
+    ARCH="${BUILD_ARCH}"
+else
+    DEPLOYMENT_TARGET="$(meson introspect --buildoptions "${BUILD_DIR}" | python3 -c '
 import json
 import sys
 
@@ -24,12 +30,7 @@ if len(matches) != 1:
 print(matches[0])
 ')"
 
-FFTW_VERSION="3.3.11"
-FFTW_SHA256="5630c24cdeb33b131612f7eb4b1a9934234754f9f388ff8617458d0be6f239a1"
-FFTW_URL="https://fftw.org/fftw-${FFTW_VERSION}.tar.gz"
-FFTW_PREFIX="${BUILD_DIR}/fftw-prefix"
-FFTW_STAMP="${FFTW_PREFIX}/.aegisub-build"
-ARCH="$(meson introspect --machines "${BUILD_DIR}" | python3 -c '
+    ARCH="$(meson introspect --machines "${BUILD_DIR}" | python3 -c '
 import json
 import sys
 
@@ -38,7 +39,13 @@ if machine["system"] != "darwin":
     raise SystemExit("FFTW macOS bootstrap requires a Darwin host")
 print({"aarch64": "arm64", "x86_64": "x86_64"}.get(machine["cpu_family"], machine["cpu_family"]))
 ')"
-BUILD_ARCH="$(uname -m)"
+fi
+
+FFTW_VERSION="3.3.11"
+FFTW_SHA256="5630c24cdeb33b131612f7eb4b1a9934234754f9f388ff8617458d0be6f239a1"
+FFTW_URL="https://fftw.org/fftw-${FFTW_VERSION}.tar.gz"
+FFTW_PREFIX="${BUILD_DIR}/fftw-prefix"
+FFTW_STAMP="${FFTW_PREFIX}/.aegisub-build"
 EXPECTED_STAMP="fftw=${FFTW_VERSION} arch=${ARCH} build=${BUILD_ARCH} macos=${DEPLOYMENT_TARGET}"
 
 if test -f "${FFTW_STAMP}" && test "$(cat "${FFTW_STAMP}")" = "${EXPECTED_STAMP}"; then
